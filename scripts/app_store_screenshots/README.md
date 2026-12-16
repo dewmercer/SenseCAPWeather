@@ -1,15 +1,24 @@
 # App Store screenshots
 
 `take_screenshots.sh` takes the App Store screenshots for the iPhone, iPad,
-Apple Watch and Mac apps, at sizes App Store Connect accepts, into
-`screenshots/` at the repo root, which is checked in:
+Apple Watch and Mac apps, and records App Store preview videos for the iPhone
+and iPad, at sizes App Store Connect accepts, into `screenshots/` at the repo
+root, which is checked in. Each device's earlier screenshots and preview are
+deleted first:
 
 | Folder | Device | Size (pixels) | Shots |
 |---|---|---|---|
-| `iphone-6.9/` | iPhone 17 Pro Max simulator | 1320 × 2868 | dashboard, station cards, temperature chart, forecast, local forecast |
+| `iphone-6.3/` | iPhone 17 Pro simulator (6.3", Dynamic Island; created if missing) | 1206 × 2622 | dashboard, station cards, temperature chart, forecast, local forecast |
 | `ipad-13/` | iPad Pro 13-inch (M5) simulator | 2064 × 2752 | the same five |
 | `watch-44mm/` | Apple Watch Series 4 (44mm) simulator | 368 × 448 | dashboard, Derived, Sun & Moon |
 | `mac/` | this Mac | 2880 × 1800 | dashboard, station cards, temperature chart, forecast |
+
+And the previews:
+
+| File | Device | Size (pixels) |
+|---|---|---|
+| `app-previews/iphone-6.3.mp4` | iPhone 17 Pro simulator | 886 × 1920 |
+| `app-previews/ipad-13.mp4` | iPad Pro 13-inch (M5) simulator | 1200 × 1600 |
 
 ```
 bash scripts/app_store_screenshots/take_screenshots.sh            # all four
@@ -63,3 +72,28 @@ capture needs Screen Recording permission for your terminal.
 
 Data loads live, so each shot waits `LOAD_WAIT` seconds (12) after launch;
 raise it on a slow connection if a shot shows a spinner.
+
+## Preview videos
+
+Each preview is 15–30 seconds of the app's first run and typical use,
+played by `ScreenshotMode`'s scripted tour (`SCREENSHOT_DEMO=1`, Debug builds
+only):
+
+1. a fresh install, opening on the setup guide;
+2. the sign-in form, filled in character by character with **stand-in
+   values** (`ScreenshotMode.demoDeviceEUI`, `demoAPIID`, `demoAPIKey`), so
+   no real station ID or key appears. The app then signs in with the real
+   credentials, held in memory only; nothing is saved or shared;
+3. the dashboard, a scroll down to the station cards, and the temperature
+   chart;
+4. the station forecast, then the local forecast.
+
+`simctl io recordVideo` records it from launch, and ffmpeg cuts off the
+launch animation (`PREVIEW_LEAD_IN`), keeps at most `PREVIEW_MAX_SECONDS`
+(29.5), and encodes H.264 at 30 fps with a silent stereo AAC track at the
+preview size. The recorder writes no frames while the screen is still, so the
+last frame is repeated to fill the length. The raw recordings stay in the
+gitignored `build/app-preview-recordings/` for re-cutting. The tour's timing
+is in `OnboardingView.runDemo()`, `DashboardView.runDemoTour()` and
+`HomeView`; data loads live, so check each preview ends on the local
+forecast.

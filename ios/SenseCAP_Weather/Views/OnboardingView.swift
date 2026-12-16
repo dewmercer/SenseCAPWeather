@@ -58,6 +58,13 @@ struct OnboardingView: View {
             form
         } else {
             SetupGuideView(buttonTitle: "Continue") { hasSeenSetupGuide = true }
+                // ScreenshotMode's preview-video tour: show the guide briefly,
+                // then continue as if "Continue" had been tapped.
+                .task {
+                    guard ScreenshotMode.isDemo else { return }
+                    try? await Task.sleep(for: .seconds(2.5))
+                    withAnimation { hasSeenSetupGuide = true }
+                }
         }
     }
 
@@ -88,6 +95,10 @@ struct OnboardingView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     SecureField("API Key", text: $apiKey)
+                        // Preview-video tour only: a one-time-code field, so
+                        // iOS doesn't offer to save the stand-in key as a
+                        // password over the dashboard.
+                        .textContentType(ScreenshotMode.isDemo ? .oneTimeCode : nil)
                 }
 
                 Section {
@@ -123,21 +134,55 @@ struct OnboardingView: View {
                 }
             }
             .navigationTitle("SenseCAP Weather")
+            .task { await runDemo() }
             .sheet(isPresented: $showingGuide) {
                 SetupGuideView(buttonTitle: "Done") { showingGuide = false }
             }
         }
     }
 
+    /// ScreenshotMode's preview-video tour (Debug builds only; returns at
+    /// once otherwise): types the stand-in values into the three fields, then
+    /// signs in with ScreenshotMode's real credentials, held in memory only.
+    private func runDemo() async {
+        guard ScreenshotMode.isDemo, let credentials = ScreenshotMode.credentials else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        await type(ScreenshotMode.demoDeviceEUI) { deviceEUI = $0 }
+        await type(ScreenshotMode.demoAPIID) { apiID = $0 }
+        await type(ScreenshotMode.demoAPIKey) { apiKey = $0 }
+        try? await Task.sleep(for: .seconds(0.5))
+        await verifyAndSave(using: credentials)
+    }
+
+    /// Fills a field in one character at a time, like typing, for the
+    /// preview-video tour. The field isn't focused, so no keyboard covers
+    /// the form.
+    ///
+    /// - Parameters:
+    ///   - text: The text to type.
+    ///   - set: Stores the text typed so far in the field's state.
+    private func type(_ text: String, set: (String) -> Void) async {
+        var typed = ""
+        for character in text {
+            typed.append(character)
+            set(typed)
+            try? await Task.sleep(for: .seconds(0.045))
+        }
+        try? await Task.sleep(for: .seconds(0.25))
+    }
+
     /// Validates the entered credentials by attempting a live SenseCAP
     /// fetch, and saves them (advancing past onboarding) only if it
     /// succeeds; otherwise populates `errorMessage`.
-    private func verifyAndSave() async {
+    ///
+    /// - Parameter override: Credentials to verify instead of the fields'
+    ///   contents; only the preview-video tour passes any (see `runDemo()`).
+    private func verifyAndSave(using override: Credentials? = nil) async {
         errorMessage = nil
         isVerifying = true
         defer { isVerifying = false }
 
-        let trimmed = Credentials(
+        let trimmed = override ?? Credentials(
             deviceEUI: deviceEUI.trimmingCharacters(in: .whitespaces),
             apiID: apiID.trimmingCharacters(in: .whitespaces),
             apiKey: apiKey.trimmingCharacters(in: .whitespaces)
