@@ -17,6 +17,7 @@
 #   merging, check `./gradlew :app:dependencies --configuration
 #   releaseRuntimeClasspath`, the licence texts in
 #   android/app/src/main/assets/licenses/, and the release APK (R8 rules).
+#   Kotlin is held below 2.4.30 for CodeQL (see the ignore rule below).
 # - The Windows test project's NuGet packages (MSTest). The Windows app
 #   itself has none.
 #
@@ -45,6 +46,17 @@ updates:
     groups:
       android-minor-and-patch:
         update-types: [minor, patch]
+    # Hold Kotlin below 2.4.30: CodeQL's Java/Kotlin analysis (code scanning)
+    # fails on code compiled by any newer Kotlin ("Kotlin version 2.5.0 is
+    # too recent. CodeQL currently supports versions below 2.4.30"). Raise
+    # or remove this once CodeQL supports a newer version, and keep the
+    # Compose and serialization compiler plugins on the same version, which
+    # both follow `kotlin` in libs.versions.toml.
+    ignore:
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">= 2.4.30"]
+      - dependency-name: "org.jetbrains.kotlin.plugin.*"
+        versions: [">= 2.4.30"]
 
   - package-ecosystem: nuget
     directory: /windows/SenseCAP_WeatherTests
