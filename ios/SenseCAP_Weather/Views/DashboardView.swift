@@ -64,7 +64,7 @@ struct DashboardView: View {
     /// Which tile's history chart sheet is open, or nil.
     @State private var selectedTile: SelectedTile?
     /// The id of the dashboard section scrolled to the top, if any; set only
-    /// by ScreenshotMode (to `"cards"`, the station cards).
+    /// by ScreenshotMode (to `"cards"`, the station cards, or `"tiles"`).
     @State private var scrollTargetID: String?
     /// Whether the Settings sheet (Appearance/Units/Change Device) is open —
     /// see SettingsView.swift.
@@ -197,6 +197,7 @@ struct DashboardView: View {
                     }
 
                     tileGrid
+                        .id("tiles")
                     stationCards
                         .id("cards")
                 }
@@ -259,6 +260,10 @@ struct DashboardView: View {
     /// outside Debug builds). Called once the first readings have loaded,
     /// since the chart needs its reading and the cards need laying out.
     private func applyScreenshotMode() {
+        if ScreenshotMode.isDemo {
+            Task { await runDemoTour() }
+            return
+        }
         if let target = ScreenshotMode.scrollTarget {
             // A moment's delay lets the cards below the tiles lay out first.
             Task {
@@ -270,6 +275,24 @@ struct DashboardView: View {
            let reading = readings.first(where: { $0.measurementID == id }) {
             selectedTile = .reading(reading)
         }
+    }
+
+    /// The dashboard's part of ScreenshotMode's preview-video tour: a moment
+    /// on the tiles, a scroll down to the station cards, the temperature
+    /// chart, then back to the top and on to the forecasts (see HomeView).
+    private func runDemoTour() async {
+        try? await Task.sleep(for: .seconds(3.5))
+        withAnimation(.easeInOut(duration: 1.2)) { scrollTargetID = "cards" }
+        try? await Task.sleep(for: .seconds(4.5))
+        if let temperature = readings.first(where: { $0.measurementID == "4097" }) {
+            selectedTile = .reading(temperature)
+            try? await Task.sleep(for: .seconds(5))
+            selectedTile = nil
+            try? await Task.sleep(for: .seconds(0.7))
+        }
+        withAnimation(.easeInOut(duration: 0.8)) { scrollTargetID = "tiles" }
+        try? await Task.sleep(for: .seconds(0.5))
+        NotificationCenter.default.post(name: ScreenshotMode.tourForecastsNotification, object: nil)
     }
 
     /// Sun & Moon, Derived, Records and Wind Rose cards, then the Radar card.

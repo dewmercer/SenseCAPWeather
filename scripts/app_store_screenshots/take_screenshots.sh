@@ -1,7 +1,22 @@
 #!/bin/bash
-# Takes App Store screenshots of the iPhone, iPad, Apple Watch and Mac apps,
-# at sizes App Store Connect accepts, into screenshots/<device>/ at the repo
-# root (checked in).
+# scripts/app_store_screenshots/take_screenshots.sh
+#
+# Purpose:
+#   Takes App Store screenshots of the iPhone, iPad, Apple Watch and Mac apps,
+#   and records App Store preview videos of the iPhone and iPad apps, at sizes
+#   App Store Connect accepts, into screenshots/ at the repo root (checked in).
+#   Each device's earlier screenshots and preview are deleted first.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
+# The previews (screenshots/app-previews/<device>.mp4) are 15-30 second
+# videos of ScreenshotMode's scripted tour (SCREENSHOT_DEMO): first launch
+# (the setup guide, then the sign-in form filled in with stand-in values),
+# then the dashboard, station cards, a history chart and both forecasts.
+# They're recorded with `simctl io recordVideo` and re-encoded with ffmpeg
+# (H.264, 30 fps, with a silent stereo AAC track) at App Store Connect's
+# preview sizes.
 #
 # The apps are Debug builds launched with ScreenshotMode's environment
 # variables (see ios/SenseCAP_Weather/Models/ScreenshotMode.swift): real
@@ -11,13 +26,14 @@
 # Mac: credentials and units are passed in for each launch only.
 #
 # Usage: bash scripts/app_store_screenshots/take_screenshots.sh [iphone|ipad|watch|mac ...]
-#   With no arguments, does all four. Captioned copies (English captions, from
+#   With no arguments, does all four. iphone and ipad also record the preview. Captioned copies (English captions, from
 #   caption.py) go to screenshots/captioned/<device>/.
 #
 # Credentials come from SCREENSHOT_EUI / SCREENSHOT_API_ID / SCREENSHOT_API_KEY
 # if set, else from the Mac app's widget config (which holds the Mac app's
-# saved credentials). Needs Xcode with the simulators named below, and
-# Python 3 with Pillow for the Mac shots.
+# saved credentials), else from apache/config/config.ini. Needs Xcode with the
+# runtimes named below (the iPhone simulator is created if missing), Python 3
+# with Pillow for the captions, and ffmpeg for the previews.
 
 set -euo pipefail
 
@@ -27,6 +43,10 @@ OUT="$REPO/screenshots"
 # an intermediate step, so they stay in the gitignored build/ folder.
 MAC_WINDOWS="$REPO/build/screenshot-mac-windows"
 DERIVED="${SCREENSHOT_DERIVED_DATA:-$REPO/build/screenshot-derived-data}"
+# Where the preview videos go (checked in), and the raw simulator recordings
+# they're cut from (gitignored, kept for re-cutting).
+PREVIEWS="$OUT/app-previews"
+PREVIEW_RAW="$REPO/build/app-preview-recordings"
 
 # Where the screenshots put the station: Seattle (downtown, near Pike Place).
 LATITUDE=47.6097
@@ -39,8 +59,11 @@ STATION_NAME="Seattle"
 LAUNCH_ARGS=(-AppleLanguages "(en)" -AppleLocale en_US -AppleICUForce24HourTime NO
              -unitTemperature fahrenheit -unitPressure inHg -unitSpeed mph)
 
-# Simulators: iPhone 6.9" (1320x2868), iPad 13" (2064x2752), Watch 44mm (368x448).
-IPHONE_SIM="iPhone 17 Pro Max"
+# Simulators: iPhone 6.3" with Dynamic Island (1206x2622), iPad 13" (2064x2752),
+# Watch 44mm (368x448).
+IPHONE_SIM="iPhone 17 Pro"
+# The iPhone simulator's device type, used to create it when it's missing.
+IPHONE_DEVICE_TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro"
 IPAD_SIM="iPad Pro 13-inch (M5)"
 IOS_RUNTIME="iOS 26.5"
 WATCH_SIM="Apple Watch Series 4 (44mm)"
@@ -56,6 +79,17 @@ WATCH_BUNDLE_ID="org.davemercer.sensecapweather.watchkitapp"
 # Seconds to wait after launch for the app to load its data before capturing.
 LOAD_WAIT=12
 
+# Seconds to record after launching the preview tour (about 26 of tour, plus
+# however long SenseCAP and the forecasts take to load).
+PREVIEW_RECORD_SECONDS=31
+# Seconds cut from the start of each preview: the launch animation.
+PREVIEW_LEAD_IN=1.0
+# Longest preview kept, in seconds (App Store Connect allows 15 to 30).
+PREVIEW_MAX_SECONDS=29.5
+# Preview sizes (App Store Connect's portrait app-preview sizes).
+IPHONE_PREVIEW_SIZE=886x1920
+IPAD_PREVIEW_SIZE=1200x1600
+
 # --- Credentials ----------------------------------------------------------
 
 load_credentials() {
@@ -63,9 +97,18 @@ load_credentials() {
         return
     fi
     local config="$HOME/Library/Group Containers/439DFSB44F.org.davemercer.sensecapweather/widget-config.json"
+    local ini="$REPO/apache/config/config.ini"
+    if [[ ! -f "$config" && -f "$ini" ]]; then
+        # The Apache endpoints' config has the same three values, under [sensecap].
+        local read_ini='import configparser,sys; c=configparser.ConfigParser(); c.read(sys.argv[1]); print(c["sensecap"][sys.argv[2]])'
+        SCREENSHOT_EUI=$(python3 -c "$read_ini" "$ini" device_eui)
+        SCREENSHOT_API_ID=$(python3 -c "$read_ini" "$ini" api_id)
+        SCREENSHOT_API_KEY=$(python3 -c "$read_ini" "$ini" api_key)
+        return
+    fi
     if [[ ! -f "$config" ]]; then
         echo "No credentials: set SCREENSHOT_EUI, SCREENSHOT_API_ID and SCREENSHOT_API_KEY," >&2
-        echo "or set up the Mac app so $config exists." >&2
+        echo "set up the Mac app so $config exists, or create $ini." >&2
         exit 1
     fi
     # Read without echoing: the values only ever live in this process's environment.
@@ -75,6 +118,14 @@ load_credentials() {
 }
 
 # --- Simulators -----------------------------------------------------------
+
+# Creates the iPhone simulator ($IPHONE_SIM on $IOS_RUNTIME) if it's missing.
+ensure_iphone_sim() {
+    sim_udid "$IPHONE_SIM" "$IOS_RUNTIME" >/dev/null 2>&1 && return
+    echo "Creating the $IPHONE_SIM simulator ($IOS_RUNTIME)..."
+    xcrun simctl create "$IPHONE_SIM" "$IPHONE_DEVICE_TYPE" \
+        "com.apple.CoreSimulator.SimRuntime.$(echo "$IOS_RUNTIME" | tr ' .' '--')" >/dev/null
+}
 
 # Prints the UDID of the simulator named $1 on runtime $2.
 sim_udid() {
@@ -151,24 +202,82 @@ build_ios() {
     [[ -d "$IOS_APP" ]] || { echo "iOS build failed" >&2; exit 1; }
 }
 
-# The five iPhone/iPad shots: dashboard, station cards, a history chart, and
-# the station and local forecasts.
+# Deletes device $1's earlier screenshots, captioned copies and preview.
+clear_device() {
+    rm -rf "${OUT:?}/$1" "$OUT/captioned/$1"
+    rm -f "$PREVIEWS/$1.mp4"
+}
+
+# Installs the iOS app afresh on simulator $1 (so the setup guide shows again)
+# and lets it use the simulator's location.
+fresh_install() {
+    local udid=$1
+    xcrun simctl terminate "$udid" "$IOS_BUNDLE_ID" 2>/dev/null || true
+    xcrun simctl uninstall "$udid" "$IOS_BUNDLE_ID" 2>/dev/null || true
+    xcrun simctl install "$udid" "$IOS_APP"
+    xcrun simctl privacy "$udid" grant location "$IOS_BUNDLE_ID" 2>/dev/null || true
+}
+
+# The five iPhone/iPad shots (dashboard, station cards, a history chart, and
+# the station and local forecasts), then the preview video, of simulator $1
+# into folder $2, with the preview cut to size $3 (WIDTHxHEIGHT).
 shoot_ios_device() {
-    local sim=$1
+    local sim=$1 size=$3
     DEVICE_DIR=$2
     local udid
     udid=$(sim_udid "$sim" "$IOS_RUNTIME")
     echo "$sim ($udid):"
+    clear_device "$DEVICE_DIR"
     prepare_sim "$udid"
-    xcrun simctl uninstall "$udid" "$IOS_BUNDLE_ID" 2>/dev/null || true
-    xcrun simctl install "$udid" "$IOS_APP"
-    xcrun simctl privacy "$udid" grant location "$IOS_BUNDLE_ID" 2>/dev/null || true
+    fresh_install "$udid"
     shoot_sim "$udid" "$IOS_BUNDLE_ID" 1-dashboard
     shoot_sim "$udid" "$IOS_BUNDLE_ID" 2-station-cards SCREENSHOT_SCROLL=cards
     shoot_sim "$udid" "$IOS_BUNDLE_ID" 3-temperature-chart SCREENSHOT_CHART=4097
     shoot_sim "$udid" "$IOS_BUNDLE_ID" 4-forecast SCREENSHOT_PAGE=1
     shoot_sim "$udid" "$IOS_BUNDLE_ID" 5-local-forecast SCREENSHOT_PAGE=2
+    record_preview "$udid" "$DEVICE_DIR" "$size"
+}
+
+# Records ScreenshotMode's tour on simulator $1 and cuts it into
+# $PREVIEWS/$2.mp4 at size $3 (WIDTHxHEIGHT): from just after launch, at most
+# $PREVIEW_MAX_SECONDS long, H.264 at 30 fps with a silent stereo AAC track.
+record_preview() {
+    local udid=$1 name=$2 size=$3
+    local raw="$PREVIEW_RAW/$name.mov" out="$PREVIEWS/$name.mp4"
+    local recorder_log="$PREVIEW_RAW/$name.log" i
+    mkdir -p "$PREVIEW_RAW" "$PREVIEWS"
+    fresh_install "$udid"
+    set_status_bar "$udid"
+    xcrun simctl io "$udid" recordVideo --codec=h264 --force "$raw" >"$recorder_log" 2>&1 &
+    local recorder=$!
+    # Launch as soon as the recorder says it has started (within 20 s), so
+    # the launch is at the start of the recording.
+    for i in {1..80}; do
+        grep -q "Recording started" "$recorder_log" && break
+        sleep 0.25
+    done
+    env SIMCTL_CHILD_SCREENSHOT_EUI="$SCREENSHOT_EUI" SIMCTL_CHILD_SCREENSHOT_API_ID="$SCREENSHOT_API_ID" \
+        SIMCTL_CHILD_SCREENSHOT_API_KEY="$SCREENSHOT_API_KEY" SIMCTL_CHILD_SCREENSHOT_LATITUDE="$LATITUDE" \
+        SIMCTL_CHILD_SCREENSHOT_LONGITUDE="$LONGITUDE" SIMCTL_CHILD_SCREENSHOT_STATION_NAME="$STATION_NAME" \
+        SIMCTL_CHILD_SCREENSHOT_DEMO=1 \
+        xcrun simctl launch "$udid" "$IOS_BUNDLE_ID" "${LAUNCH_ARGS[@]}" >/dev/null
+    sleep "$PREVIEW_RECORD_SECONDS"
+    kill -INT "$recorder"
+    wait "$recorder" 2>/dev/null || true
     xcrun simctl terminate "$udid" "$IOS_BUNDLE_ID" 2>/dev/null || true
+    # The recording starts at the launch; skip its animation. It ran
+    # $PREVIEW_RECORD_SECONDS, but the recorder writes no frames while the
+    # screen is still, so a still ending is restored by repeating the last
+    # frame (tpad).
+    local start=$PREVIEW_LEAD_IN length
+    length=$(python3 -c 'import sys; r, s, m = map(float, sys.argv[1:]); print(round(min(m, r - s), 2))' \
+        "$PREVIEW_RECORD_SECONDS" "$start" "$PREVIEW_MAX_SECONDS")
+    ffmpeg -y -loglevel error -ss "$start" -i "$raw" \
+        -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 -t "$length" \
+        -vf "tpad=stop_mode=clone:stop_duration=10,scale=${size%x*}:${size#*x}:flags=lanczos,fps=30,format=yuv420p" \
+        -c:v libx264 -profile:v high -level 4.0 -b:v 10M -maxrate 12M -bufsize 20M \
+        -c:a aac -b:a 256k -ar 44100 -movflags +faststart "$out"
+    echo "  app-previews/$name.mp4 ($size, ${length}s)"
 }
 
 # The three watch shots: the top of the dashboard, the Derived row, and Sun &
@@ -182,6 +291,7 @@ shoot_watch() {
     local app="$DERIVED/watch/Build/Products/Debug-watchsimulator/SenseCAP_Weather.app"
     [[ -d "$app" ]] || { echo "watch build failed" >&2; exit 1; }
     DEVICE_DIR=watch-44mm
+    clear_device "$DEVICE_DIR"
     local udid
     udid=$(sim_udid "$WATCH_SIM" "$WATCH_RUNTIME")
     echo "$WATCH_SIM ($udid):"
@@ -200,11 +310,15 @@ shoot_watch() {
 # one of the Mac App Store's accepted sizes.
 shoot_mac() {
     echo "Building the Mac app (Debug)..."
+    # The app's keychain group needs a provisioning profile, which automatic
+    # signing fetches or creates.
     xcodebuild -project "$REPO/macos/SenseCAP_Weather.xcodeproj" -scheme SenseCAP_Weather -configuration Debug \
-        -derivedDataPath "$DERIVED/mac" build | grep -E 'error:|BUILD (SUCCEEDED|FAILED)' || true
+        -derivedDataPath "$DERIVED/mac" -allowProvisioningUpdates build | grep -E 'error:|BUILD (SUCCEEDED|FAILED)' || true
     local binary="$DERIVED/mac/Build/Products/Debug/SenseCAP Weather.app/Contents/MacOS/SenseCAP Weather"
     [[ -x "$binary" ]] || { echo "Mac build failed" >&2; exit 1; }
     DEVICE_DIR=mac
+    clear_device "$DEVICE_DIR"
+    rm -rf "$MAC_WINDOWS"
     mkdir -p "$OUT/$DEVICE_DIR"
     echo "Mac:"
     # The installed app shares the Debug build's bundle ID; quit it so only one runs.
@@ -277,8 +391,9 @@ load_credentials
 
 for target in "${TARGETS[@]}"; do
     case "$target" in
-        iphone) [[ -n "${IOS_APP:-}" ]] || build_ios; shoot_ios_device "$IPHONE_SIM" iphone-6.9 ;;
-        ipad)   [[ -n "${IOS_APP:-}" ]] || build_ios; shoot_ios_device "$IPAD_SIM" ipad-13 ;;
+        iphone) [[ -n "${IOS_APP:-}" ]] || build_ios; ensure_iphone_sim
+                shoot_ios_device "$IPHONE_SIM" iphone-6.3 "$IPHONE_PREVIEW_SIZE" ;;
+        ipad)   [[ -n "${IOS_APP:-}" ]] || build_ios; shoot_ios_device "$IPAD_SIM" ipad-13 "$IPAD_PREVIEW_SIZE" ;;
         watch)  shoot_watch ;;
         mac)    shoot_mac ;;
         *) echo "Unknown target: $target (use iphone, ipad, watch or mac)" >&2; exit 1 ;;
@@ -286,4 +401,4 @@ for target in "${TARGETS[@]}"; do
 done
 echo "Adding captions (English):"
 python3 "$REPO/scripts/app_store_screenshots/caption.py" "$OUT" "$MAC_WINDOWS"
-echo "Screenshots are in $OUT (plain) and $OUT/captioned"
+echo "Screenshots are in $OUT (plain) and $OUT/captioned; previews in $PREVIEWS"

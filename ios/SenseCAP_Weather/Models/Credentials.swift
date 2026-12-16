@@ -63,8 +63,12 @@ final class CredentialsStore {
         self.defaults = defaults
         // ScreenshotMode's credentials (Debug builds only, and only when the
         // screenshot script sets them) are used in memory, never saved.
-        let saved = Self.load(from: defaults)
-        credentials = ScreenshotMode.credentials ?? saved
+        // ScreenshotMode supplies its own credentials, so the saved ones are
+        // left unread: on a Mac, a build signed differently from the one
+        // that saved them would stop at a keychain password prompt.
+        let saved = ScreenshotMode.credentials == nil ? Self.load(from: defaults) : nil
+        // The preview-video tour starts signed out, to show the sign-in form.
+        credentials = ScreenshotMode.isDemo ? nil : (ScreenshotMode.credentials ?? saved)
         if let stored = defaults.object(forKey: Key.shareAcrossDevices) as? Bool {
             sharesAcrossDevices = stored
         } else {
@@ -84,7 +88,9 @@ final class CredentialsStore {
     /// while this device has no credentials of its own. Read afresh from the
     /// shared store each time.
     var sharedOffer: Credentials? {
-        credentials == nil ? shared.load() : nil
+        // Never during the preview-video tour, which shows the sign-in form.
+        guard !ScreenshotMode.isDemo else { return nil }
+        return credentials == nil ? shared.load() : nil
     }
 
     /// Whether a shared copy exists (this device's or another's).
@@ -114,6 +120,12 @@ final class CredentialsStore {
     ///   - credentials: The values to save.
     ///   - share: Whether to share them with the user's other devices.
     func save(_ credentials: Credentials, share: Bool) {
+        // ScreenshotMode's preview-video tour signs in with credentials held
+        // in memory only: nothing is written, locally or shared.
+        if ScreenshotMode.isDemo {
+            self.credentials = credentials
+            return
+        }
         defaults.set(credentials.deviceEUI, forKey: Key.deviceEUI)
         KeychainStore.set(credentials.apiID, forKey: Key.apiID)
         KeychainStore.set(credentials.apiKey, forKey: Key.apiKey)

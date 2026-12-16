@@ -117,7 +117,7 @@ def compose(shot, caption, width, height, *, font_size, caption_band, corner_rad
 # corner_radius is a fraction of the shot's width (0 = leave as is; the Mac
 # window capture already has its own rounded corners and transparency).
 DEVICES = {
-    "iphone-6.9": ("iphone-6.9", CAPTIONS, dict(font=0.066, band=0.15, corner=0.11)),
+    "iphone-6.3": ("iphone-6.3", CAPTIONS, dict(font=0.066, band=0.15, corner=0.11)),
     "ipad-13": ("ipad-13", CAPTIONS, dict(font=0.052, band=0.13, corner=0.04)),
     "watch-44mm": ("watch-44mm", WATCH_CAPTIONS, dict(font=0.075, band=0.17, corner=0.16)),
     "mac": (None, CAPTIONS, dict(font=0.034, band=0.15, corner=0)),

@@ -23,6 +23,15 @@ struct HomeView: View {
                 .tag(2)
         }
         .tabViewStyle(.page)
+        // ScreenshotMode's preview-video tour (Debug builds only): once the
+        // dashboard's part is done, page on to each forecast in turn.
+        .onReceive(NotificationCenter.default.publisher(for: ScreenshotMode.tourForecastsNotification)) { _ in
+            Task {
+                withAnimation { selectedPage = 1 }
+                try? await Task.sleep(for: .seconds(3.5))
+                withAnimation { selectedPage = 2 }
+            }
+        }
     }
 }
 

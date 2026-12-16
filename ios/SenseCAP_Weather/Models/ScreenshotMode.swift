@@ -22,6 +22,12 @@ import Foundation
 ///   those rows on the watch.
 /// - `SCREENSHOT_CHART`: a SenseCAP measurement ID whose history chart opens
 ///   once readings load, e.g. `4097` for temperature.
+/// - `SCREENSHOT_DEMO`: `1` for the App Store preview video's scripted tour
+///   (iOS only; needs the credentials above). The app starts at the setup
+///   guide and sign-in form, fills the form with the stand-in values below
+///   (never the real credentials, which are used in memory to sign in), then
+///   steps through the dashboard, station cards, a history chart and both
+///   forecasts on its own. Nothing is saved or shared.
 enum ScreenshotMode {
     /// The value of environment variable `name`, trimmed, or nil if it's
     /// unset, empty, or this is a Release build.
@@ -69,4 +75,23 @@ enum ScreenshotMode {
 
     /// The measurement ID whose chart opens once readings load, or nil.
     static var chartMeasurementID: String? { value("SCREENSHOT_CHART") }
+
+    /// Whether the preview video's scripted tour is running: `SCREENSHOT_DEMO`
+    /// is `1` and the credentials it signs in with are set.
+    static var isDemo: Bool { value("SCREENSHOT_DEMO") == "1" && credentials != nil }
+
+    /// The Device EUI the tour types into the sign-in form: the setup guide's
+    /// own placeholder, so no real station's ID appears in the video.
+    static let demoDeviceEUI = "2CF7F1C0XXXXXXXX"
+
+    /// The Application ID the tour types into the sign-in form (made up).
+    static let demoAPIID = "ABCD1234EFGH5678"
+
+    /// The API Key the tour types into the sign-in form (made up; the field
+    /// only shows it as dots).
+    static let demoAPIKey = "demo-api-key-000000"
+
+    /// Posted by the dashboard when its part of the tour is done, telling
+    /// HomeView to page on to the two forecasts.
+    static let tourForecastsNotification = Notification.Name("ScreenshotModeTourForecasts")
 }
