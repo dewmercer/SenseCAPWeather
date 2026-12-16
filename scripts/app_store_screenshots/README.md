@@ -97,3 +97,22 @@ gitignored `build/app-preview-recordings/` for re-cutting. The tour's timing
 is in `OnboardingView.runDemo()`, `DashboardView.runDemoTour()` and
 `HomeView`; data loads live, so check each preview ends on the local
 forecast.
+
+## Product page header
+
+`screenshots/header/` holds the product-page header image at both sizes App
+Store Connect accepts (3840 × 1646 and 5244 × 2950). It's an original
+flat illustration, drawn by `header.py` as SVG and rendered with
+`rsvg-convert` (`brew install librsvg`): a person reading the app on a
+phone, linked through the cloud to a LoRaWAN gateway on a house roof,
+which hears the weather station over LoRa. The phone shows the real
+`screenshots/iphone-6.3/1-dashboard.png`, so rerun it after retaking the
+screenshots:
+
+```
+python3 scripts/app_store_screenshots/header.py screenshots
+```
+
+The taller size shows more sky and ground around the same scene rather
+than cropping it. It deliberately carries no text, so nothing in it needs
+translating and no words get cut off if the store crops it.
