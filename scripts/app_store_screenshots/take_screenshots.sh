@@ -50,8 +50,8 @@ WATCH_RUNTIME="watchOS 10.5"
 # fills a 2880x1800 screenshot with a margin around it.
 MAC_WINDOW_SIZE=1260x732
 
-IOS_BUNDLE_ID="org.davemercer.sensecap-weather.ios"
-WATCH_BUNDLE_ID="org.davemercer.sensecap-weather.ios.watchkitapp"
+IOS_BUNDLE_ID="org.davemercer.sensecapweather"
+WATCH_BUNDLE_ID="org.davemercer.sensecapweather.watchkitapp"
 
 # Seconds to wait after launch for the app to load its data before capturing.
 LOAD_WAIT=12
@@ -62,7 +62,7 @@ load_credentials() {
     if [[ -n "${SCREENSHOT_EUI:-}" && -n "${SCREENSHOT_API_ID:-}" && -n "${SCREENSHOT_API_KEY:-}" ]]; then
         return
     fi
-    local config="$HOME/Library/Group Containers/439DFSB44F.org.davemercer.sensecap-weather/widget-config.json"
+    local config="$HOME/Library/Group Containers/439DFSB44F.org.davemercer.sensecapweather/widget-config.json"
     if [[ ! -f "$config" ]]; then
         echo "No credentials: set SCREENSHOT_EUI, SCREENSHOT_API_ID and SCREENSHOT_API_KEY," >&2
         echo "or set up the Mac app so $config exists." >&2
@@ -208,7 +208,7 @@ shoot_mac() {
     mkdir -p "$OUT/$DEVICE_DIR"
     echo "Mac:"
     # The installed app shares the Debug build's bundle ID; quit it so only one runs.
-    osascript -e 'quit app id "org.davemercer.sensecap-weather.mac"' 2>/dev/null || true
+    osascript -e 'quit app id "org.davemercer.sensecapweather"' 2>/dev/null || true
     # quit returns before the app has gone; wait (up to 10 s) until it has.
     local i
     for i in {1..20}; do
