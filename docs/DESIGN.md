@@ -295,6 +295,13 @@ Very High, else Extreme.
 | Indicator | NVS (`storage/credentials_store.c`) | NVS; Wi-Fi creds in the driver's own NVS store |
 | Daemons | `/etc/sensecap-weather/*.ini`, owned by the unprivileged `sensecap` account | (same file) |
 
+The iOS and Mac apps can also **share credentials through iCloud Keychain**:
+one synchronizable keychain item in the team's shared access group, holding all
+three values as JSON. It's offered when the app starts with no credentials of its
+own, and switched per device at sign-in and in Settings. Local storage is
+unchanged; see ios/README.md's "Sharing credentials between devices". Windows,
+Android, the Indicator and the watch don't take part.
+
 Native apps **verify credentials with a live request during onboarding** before
 saving. watchOS and Indicator have no onboarding UI — they receive credentials
 from the iOS app (WatchConnectivity / BLE respectively; the Android app can also

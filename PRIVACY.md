@@ -49,8 +49,15 @@ passes them to its widgets. The Android widget is part of the app itself,
 so nothing is passed to it. The iPhone and Android apps also send your
 Wi-Fi network name and password, your SenseCAP credentials and your
 language to a SenseCAP Indicator, over an encrypted Bluetooth connection,
-only when you choose to pair one. None of this leaves your devices for
-anywhere else.
+only when you choose to pair one.
+
+On iPhone, iPad and Mac you can also choose to share your SenseCAP
+credentials with your other Apple devices ("Share with my other devices",
+at sign-in and in Settings). They're then synced by Apple's iCloud
+Keychain, which is end-to-end encrypted, so neither Apple nor the developer
+can read them. Turning the option off removes the shared copy.
+
+Apart from that, none of this leaves your devices for anywhere else.
 
 Deleting the app removes its settings, records and cached data (on
 Android, its credentials too). Keychain

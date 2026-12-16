@@ -176,6 +176,52 @@ Still to do in App Store Connect, which needs your account:
 Use the toolbar menu (⋯) → "Change Device / Credentials" on the dashboard to
 clear saved credentials and go through onboarding again.
 
+## Sharing credentials between devices
+
+Credentials can be shared with the user's other Apple devices (iPhone, iPad
+and Mac, on the same Apple Account) through iCloud Keychain, so the SenseCAP
+keys only have to be typed once. iCloud Keychain is end-to-end encrypted;
+nothing goes through a server of ours.
+
+- **The shared item.** One synchronizable keychain item
+  (`Models/SharedCredentialsStore.swift`; `KeychainStore.setShared`): a
+  generic password with service `org.davemercer.sensecapweather.credentials`,
+  account `sharedCredentials`, in access group
+  `439DFSB44F.org.davemercer.sensecapweather.shared`, the group both the iOS
+  and Mac apps list in `keychain-access-groups`. Its data is a small JSON
+  object holding the device EUI, Application ID and API Key together, so a
+  device never sees a half-synced set. A blob that can't be read, or has a
+  blank value, counts as no shared credentials.
+- **Local copies stay as they were.** Each device keeps its own copy (EUI in
+  `UserDefaults`, ID and key in the non-synced keychain). The shared item is
+  only an offer to copy from, so turning sharing off never signs another
+  device out.
+- **Signing in.** The sign-in form has a "Share with my other devices" switch,
+  on by default. After "Get Started" succeeds, the credentials are saved
+  locally and, if the switch is on, as the shared item (replacing any
+  earlier one). If iCloud Keychain refuses the shared write, sign-in still
+  succeeds and the failure is only logged.
+- **A fresh start.** With no local credentials but a shared item present, the
+  app shows "Use saved station?" (`Views/SharedCredentialsOfferView.swift`)
+  instead of the setup guide, naming the station's EUI. "Use These" checks the
+  credentials with a live SenseCAP request before saving them. If they've
+  stopped working, the form opens with the reason. "Enter Different
+  Credentials" goes to the usual guide and form.
+- **Settings.** The same switch, stored per device (`UserDefaults` key
+  `shareCredentialsAcrossDevices`). Turning it on shares the current
+  credentials; turning it off deletes the shared item.
+- **Reset.** "Change Device / Credentials" offers "Reset This Device" (keeps
+  the shared item, which is then offered again) or "Reset and Remove Shared
+  Copy". With no shared item there's just "Reset", as before.
+- **Not included:** the Apple Watch (it still gets its credentials from the
+  iPhone over WatchConnectivity), the widgets (unchanged), and the Windows,
+  Android and Indicator clients, which iCloud Keychain can't reach.
+- **Tests** never write a real shared item through `CredentialsStore`: they
+  pass `FakeSharedCredentialsStore`. `KeychainStoreTests` and
+  `SharedCredentialsStoreTests` do write synchronizable items, under
+  dedicated `org.davemercer.sensecapweather.tests.*` accounts that each test
+  deletes again.
+
 ## Layout
 
 - `Models/` — `Credentials`/`CredentialsStore` (onboarding persistence),

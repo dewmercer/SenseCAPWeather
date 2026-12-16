@@ -27,6 +27,15 @@ struct OnboardingView: View {
     @AppStorage(SetupGuideView.seenKey) private var hasSeenSetupGuide = false
     /// Whether the guide is open as a sheet from the form's "How do I find these?" link.
     @State private var showingGuide = false
+    /// Whether to share the credentials with the user's other Apple devices
+    /// once they're saved; starts from the stored preference.
+    @State private var shareAcrossDevices = true
+    /// Shared credentials from the user's other devices on offer ("Use saved
+    /// station?"), or nil to show the guide/form.
+    @State private var offer: Credentials?
+    /// Whether `offer` and `shareAcrossDevices` have been read from the
+    /// store yet (once, when this view first appears).
+    @State private var hasLoadedState = false
 
     /// Whether all three fields have non-blank content, enabling the submit button.
     private var canSubmit: Bool {
@@ -36,7 +45,19 @@ struct OnboardingView: View {
     }
 
     var body: some View {
-        if hasSeenSetupGuide {
+        if !hasLoadedState {
+            // Read once before showing anything, so the guide doesn't flash
+            // up before the offer replaces it.
+            Color.clear.onAppear {
+                offer = credentialsStore.sharedOffer
+                shareAcrossDevices = credentialsStore.sharesAcrossDevices
+                hasLoadedState = true
+            }
+        } else if let offer {
+            SharedCredentialsOfferView(credentials: offer, isVerifying: isVerifying,
+                                       onUse: { Task { await useOffer(offer) } },
+                                       onEnterDifferent: { self.offer = nil })
+        } else if hasSeenSetupGuide {
             form
         } else {
             SetupGuideView(buttonTitle: "Continue") { hasSeenSetupGuide = true }
@@ -68,6 +89,12 @@ struct OnboardingView: View {
                     TextField("Application ID", text: $apiID)
                         .autocorrectionDisabled()
                     SecureField("API Key", text: $apiKey)
+                }
+
+                Section {
+                    Toggle("Share with my other devices", isOn: $shareAcrossDevices)
+                } footer: {
+                    Text("Uses iCloud Keychain. Your API key stays end-to-end encrypted.")
                 }
 
                 if let errorMessage {
@@ -121,9 +148,28 @@ struct OnboardingView: View {
         let client = SenseCAPClient(credentials: trimmed)
         do {
             _ = try await client.fetchLatestReadings()
-            credentialsStore.save(trimmed)
+            credentialsStore.save(trimmed, share: shareAcrossDevices)
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    /// "Use These" on the offer screen: checks the shared credentials with a
+    /// live SenseCAP fetch and saves them (still shared) if it succeeds.
+    /// Otherwise goes to the form, with the reason shown above it.
+    ///
+    /// - Parameter shared: The shared credentials on offer.
+    private func useOffer(_ shared: Credentials) async {
+        isVerifying = true
+        defer { isVerifying = false }
+        do {
+            _ = try await SenseCAPClient(credentials: shared).fetchLatestReadings()
+            credentialsStore.save(shared, share: true)
+        } catch {
+            let reason = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            errorMessage = String(localized: "The shared credentials didn't work. Enter new ones below.") + "\n" + reason
+            hasSeenSetupGuide = true
+            offer = nil
         }
     }
 }

@@ -318,13 +318,25 @@ struct DashboardView: View {
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView(showingResetConfirmation: $showingResetConfirmation, tiles: tileOrderItems)
+                    .environment(credentialsStore)
             }
             .confirmationDialog(
                 "This clears your saved device EUI and API credentials. You'll be asked for them again.",
                 isPresented: $showingResetConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Reset", role: .destructive) { credentialsStore.clear() }
+                // With a shared copy (iCloud Keychain), choose whether to
+                // remove it from every device too, or keep it to reuse.
+                if credentialsStore.hasSharedCopy {
+                    Button("Reset This Device", role: .destructive) {
+                        credentialsStore.clear(removingShared: false)
+                    }
+                    Button("Reset and Remove Shared Copy", role: .destructive) {
+                        credentialsStore.clear(removingShared: true)
+                    }
+                } else {
+                    Button("Reset", role: .destructive) { credentialsStore.clear(removingShared: false) }
+                }
                 Button("Cancel", role: .cancel) {}
             }
     }
