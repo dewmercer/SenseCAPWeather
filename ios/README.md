@@ -120,7 +120,7 @@ What's in place:
   The prompt can never appear, since nothing starts the scanner.
 - Store-ready icons (1024 px, no alpha), all four iPad orientations (needed
   for iPad multitasking), translated name and permission prompts, and
-  version `1.0.0` build `1`.
+  version `1.1.0` build `1`.
 
 To upload both apps to TestFlight in one go, run
 `bash scripts/testflight/upload_to_testflight.sh` (see
