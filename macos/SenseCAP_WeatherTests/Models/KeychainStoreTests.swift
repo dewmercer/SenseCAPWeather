@@ -9,9 +9,14 @@ final class KeychainStoreTests: XCTestCase {
     /// The dedicated Keychain account name used by every test in this class.
     private let key = "org.davemercer.sensecapweather.tests.keychain-key"
 
-    /// Deletes the test key so no test leaves state behind for the next run.
+    /// The dedicated account name used by the shared (iCloud Keychain) tests.
+    private let sharedKey = "org.davemercer.sensecapweather.tests.shared-key"
+
+    /// Deletes the test keys so no test leaves state behind for the next run.
     override func tearDown() {
         KeychainStore.delete(forKey: key)
+        KeychainStore.deleteShared(forKey: sharedKey)
+        KeychainStore.delete(forKey: sharedKey)
         super.tearDown()
     }
 
@@ -44,5 +49,36 @@ final class KeychainStoreTests: XCTestCase {
     /// Deleting a key that was never set must not throw or crash.
     func testDeletingNonexistentKeyDoesNotThrowOrCrash() {
         KeychainStore.delete(forKey: "org.davemercer.sensecapweather.tests.never-set")
+    }
+
+    // MARK: - Shared (synchronizable) items
+
+    /// Data written with setShared() must read back unchanged via getShared().
+    func testSharedSetThenGetRoundTrips() {
+        XCTAssertTrue(KeychainStore.setShared(Data("blob".utf8), forKey: sharedKey))
+        XCTAssertEqual(KeychainStore.getShared(forKey: sharedKey), Data("blob".utf8))
+    }
+
+    /// A second setShared() for the same key must overwrite the first value.
+    func testSharedSetOverwrites() {
+        XCTAssertTrue(KeychainStore.setShared(Data("a".utf8), forKey: sharedKey))
+        XCTAssertTrue(KeychainStore.setShared(Data("b".utf8), forKey: sharedKey))
+        XCTAssertEqual(KeychainStore.getShared(forKey: sharedKey), Data("b".utf8))
+    }
+
+    /// deleteShared() must remove the shared item, so getShared() returns nil.
+    func testSharedDeleteRemoves() {
+        XCTAssertTrue(KeychainStore.setShared(Data("blob".utf8), forKey: sharedKey))
+        KeychainStore.deleteShared(forKey: sharedKey)
+        XCTAssertNil(KeychainStore.getShared(forKey: sharedKey))
+    }
+
+    /// A local item and a shared item under the same account name must not
+    /// see or overwrite each other.
+    func testSharedAndLocalItemsAreSeparate() {
+        KeychainStore.set("local", forKey: sharedKey)
+        XCTAssertTrue(KeychainStore.setShared(Data("shared".utf8), forKey: sharedKey))
+        XCTAssertEqual(KeychainStore.get(forKey: sharedKey), "local")
+        XCTAssertEqual(KeychainStore.getShared(forKey: sharedKey), Data("shared".utf8))
     }
 }

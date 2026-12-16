@@ -13,6 +13,8 @@ import SwiftUI
 struct SettingsView: View {
     /// Dismisses this sheet, bound to the "Done" toolbar button.
     @Environment(\.dismiss) private var dismiss
+    /// The credentials store, for the "Share with my other devices" switch.
+    @Environment(CredentialsStore.self) private var credentialsStore
 
     /// Set (after dismissing this sheet) by "Change Device / Credentials"
     /// below. DashboardView owns the actual confirmationDialog — bound in
@@ -44,6 +46,14 @@ struct SettingsView: View {
                     } label: {
                         Label("Tile Order", systemImage: "square.grid.2x2")
                     }
+                }
+                Section {
+                    Toggle(isOn: Binding(get: { credentialsStore.isSharing },
+                                         set: { credentialsStore.setSharing($0) })) {
+                        Label("Share with my other devices", systemImage: "key.icloud")
+                    }
+                } footer: {
+                    Text("Uses iCloud Keychain. Turning this off removes the shared copy; your other devices stay signed in.")
                 }
                 Section {
                     Button(role: .destructive) {

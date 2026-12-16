@@ -26,10 +26,14 @@ targets:
     dependencies:
       - target: SenseCAP_Weather Widgets
         embed: true
-    # The App Group shared with the widget extension, used as the keychain
-    # access group for the widgets' copy of the credentials (see
-    # Models/WidgetConfig.swift). Team-ID-prefixed groups need no
-    # provisioning profile on macOS.
+    # The App Group shared with the widget extension, whose container holds
+    # the widgets' copy of the credentials (see Models/WidgetConfig.swift).
+    # Team-ID-prefixed groups need no provisioning profile on macOS.
+    #
+    # The keychain access group is the iOS app's shared group, so credentials
+    # shared through iCloud Keychain (Models/SharedCredentialsStore.swift)
+    # reach this app too. Unlike the App Group it needs a provisioning
+    # profile, which automatic signing creates.
     #
     # The App Sandbox is required for the Mac App Store. Inside it the app
     # needs: outgoing connections (SenseCAP, NWS, Open-Meteo, RainViewer),
@@ -45,6 +49,8 @@ targets:
         com.apple.security.personal-information.location: true
         com.apple.security.application-groups:
           - 439DFSB44F.org.davemercer.sensecapweather
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)org.davemercer.sensecapweather.shared
     info:
       path: SenseCAP_Weather/Info.plist
       properties:

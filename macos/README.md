@@ -118,6 +118,18 @@ independently.
 Use the toolbar menu (⋯) → "Change Device / Credentials" on the dashboard to
 clear saved credentials and go through onboarding again.
 
+Those local copies can be shared with the iPhone and iPad apps (and other
+Macs) through iCloud Keychain: see "Sharing credentials between devices"
+in [ios/README.md](../ios/README.md), which works the same here. For it,
+the app target lists the iOS app's keychain group
+(`$(AppIdentifierPrefix)org.davemercer.sensecapweather.shared`) in
+`keychain-access-groups`, and uses the data-protection keychain for the shared
+item. On macOS that entitlement needs a provisioning profile, which Xcode's
+automatic signing creates: a development profile for Debug builds, the App
+Store profile for TestFlight, and a "Mac Team Direct" profile (granting the
+team's `439DFSB44F.*` groups) for the Developer ID build on GitHub. All three
+were checked on 2026-12-16.
+
 ## Bundle identifier
 
 Deliberately the same as the iOS app's (`org.davemercer.sensecapweather`)
@@ -222,11 +234,13 @@ differences:
   compiles `../ios/Widgets/Shared` against this app's models and offers the
   small and medium sizes. A macOS widget extension must be sandboxed
   (`com.apple.security.app-sandbox` plus `network.client` for SenseCAP). The
-  app's handover of credentials, units and position to the extension **can't
-  use the keychain here**: on macOS, keychain sharing (access groups, or the
+  app's handover of credentials, units and position to the extension **doesn't
+  use the keychain**: on macOS, keychain sharing (access groups, or the
   data-protection keychain at all) needs a provisioning-profile-backed
-  entitlement. Under this project's automatic signing, `SecItemAdd` fails
-  with `errSecMissingEntitlement` (-34018). A Team-ID-prefixed App Group
+  entitlement, and without one `SecItemAdd` fails with
+  `errSecMissingEntitlement` (-34018). The app itself now has one (for
+  iCloud Keychain sharing, see "Where credentials live"), but the widget
+  extension doesn't, and the handover was designed before that. A Team-ID-prefixed App Group
   (`439DFSB44F.org.davemercer.sensecapweather`) needs no profile on macOS, so
   `Models/WidgetConfig.swift` writes the config as `widget-config.json` in
   that group's container, with owner-only (0600) permissions. That's weaker

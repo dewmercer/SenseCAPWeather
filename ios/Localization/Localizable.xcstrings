@@ -3083,6 +3083,52 @@
         }
       }
     },
+    "Enter Different Credentials" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisir d’autres identifiants"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Zugangsdaten eingeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introducir otras credenciales"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci altre credenziali"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere inloggegevens invoeren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserir outras credenciais"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduzir outras credenciais"
+          }
+        }
+      }
+    },
     "Extreme" : {
       "comment" : "NWS alert severity\nUV Index risk level",
       "localizations" : {
@@ -7844,6 +7890,98 @@
         }
       }
     },
+    "Reset This Device" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser cet appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät zurücksetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer este dispositivo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina questo dispositivo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel dit apparaat"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir este dispositivo"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir este dispositivo"
+          }
+        }
+      }
+    },
+    "Reset and Remove Shared Copy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser et supprimer la copie partagée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen und geteilte Kopie entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer y eliminar la copia compartida"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina e rimuovi la copia condivisa"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel en verwijder gedeelde kopie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir e remover cópia compartilhada"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir e remover cópia partilhada"
+          }
+        }
+      }
+    },
     "Reset to Default" : {
       "localizations" : {
         "fr" : {
@@ -8817,6 +8955,52 @@
         }
       }
     },
+    "Share with my other devices" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager avec mes autres appareils"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit meinen anderen Geräten teilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir con mis otros dispositivos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi con i miei altri dispositivi"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delen met mijn andere apparaten"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar com meus outros dispositivos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partilhar com os meus outros dispositivos"
+          }
+        }
+      }
+    },
     "Shows the full National Weather Service alert" : {
       "localizations" : {
         "fr" : {
@@ -9744,6 +9928,52 @@
         }
       }
     },
+    "The shared credentials didn't work. Enter new ones below." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les identifiants partagés n’ont pas fonctionné. Saisissez-en de nouveaux ci-dessous."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die geteilten Zugangsdaten haben nicht funktioniert. Gib unten neue ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las credenciales compartidas no han funcionado. Introduce otras a continuación."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le credenziali condivise non hanno funzionato. Inseriscine di nuove qui sotto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gedeelde inloggegevens werkten niet. Voer hieronder nieuwe in."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As credenciais compartilhadas não funcionaram. Insira novas abaixo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As credenciais partilhadas não funcionaram. Introduza novas abaixo."
+          }
+        }
+      }
+    },
     "The station's battery is low (%lld%%)." : {
       "localizations" : {
         "fr" : {
@@ -10666,6 +10896,190 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Acima do horizonte todo o dia"
+          }
+        }
+      }
+    },
+    "Use These" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les utiliser"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar estas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa queste"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze gebruiken"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar estas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar estas"
+          }
+        }
+      }
+    },
+    "Use saved station?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la station enregistrée ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherte Station verwenden?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar la estación guardada?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usare la stazione salvata?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaard station gebruiken?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar a estação salva?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar a estação guardada?"
+          }
+        }
+      }
+    },
+    "Uses iCloud Keychain. Turning this off removes the shared copy; your other devices stay signed in." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise le trousseau iCloud. Si vous désactivez cette option, la copie partagée est supprimée ; vos autres appareils restent connectés."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwendet den iCloud-Schlüsselbund. Wenn du das ausschaltest, wird die geteilte Kopie entfernt; deine anderen Geräte bleiben angemeldet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa el llavero de iCloud. Si lo desactivas, se elimina la copia compartida; tus otros dispositivos siguen con la sesión iniciada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa il portachiavi iCloud. Disattivandolo, la copia condivisa viene rimossa; gli altri tuoi dispositivi restano connessi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruikt de iCloud-sleutelhanger. Als je dit uitzet, wordt de gedeelde kopie verwijderd; je andere apparaten blijven ingelogd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa as Chaves do iCloud. Desativar remove a cópia compartilhada; seus outros dispositivos continuam conectados."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa as Chaves em iCloud. Desativar remove a cópia partilhada; os seus outros dispositivos continuam com sessão iniciada."
+          }
+        }
+      }
+    },
+    "Uses iCloud Keychain. Your API key stays end-to-end encrypted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise le trousseau iCloud. Votre clé d’API reste chiffrée de bout en bout."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwendet den iCloud-Schlüsselbund. Dein API-Schlüssel bleibt Ende-zu-Ende-verschlüsselt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa el llavero de iCloud. Tu clave de API sigue cifrada de extremo a extremo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa il portachiavi iCloud. La tua chiave API resta crittografata end-to-end."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruikt de iCloud-sleutelhanger. Je API-sleutel blijft end-to-end versleuteld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa as Chaves do iCloud. Sua chave de API continua com criptografia de ponta a ponta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa as Chaves em iCloud. A sua chave de API continua encriptada ponto a ponto."
           }
         }
       }
@@ -12144,6 +12558,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "As suas credenciais ficam nos seus próprios dispositivos e só são enviadas à SenseCAP para obter as leituras da sua estação."
+          }
+        }
+      }
+    },
+    "Your other devices shared the credentials for station %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres appareils ont partagé les identifiants de la station %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine anderen Geräte haben die Zugangsdaten für die Station %@ geteilt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros dispositivos han compartido las credenciales de la estación %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi altri dispositivi hanno condiviso le credenziali della stazione %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je andere apparaten hebben de inloggegevens voor station %@ gedeeld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus outros dispositivos compartilharam as credenciais da estação %@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os seus outros dispositivos partilharam as credenciais da estação %@."
           }
         }
       }
