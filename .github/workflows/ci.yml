@@ -1,0 +1,141 @@
+# .github/workflows/ci.yml
+#
+# Purpose:
+#   Runs every platform's unit tests on each push to main and each pull
+#   request: the Apache CGI scripts and the daemons (Python), the Indicator's
+#   host-side C tests, the Android JVM tests, the Windows MSTest suite, and the
+#   iOS and Mac XCTest suites. Nothing is built for release or published.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
+# What the runners can't do, and so is left out:
+# - Mac: the tests that write the iCloud-synchronizable keychain item need
+#   the app's keychain-access-groups entitlement, which needs a provisioning
+#   profile from the Apple Developer account, and the widget-config test
+#   needs the App Group container entitlement. The Mac job builds unsigned
+#   and skips those tests (MAC_SKIP below); they run locally with
+#   -allowProvisioningUpdates.
+# - Release signing (Developer ID, the Android release key) and anything
+#   that needs real SenseCAP credentials: CI holds no secrets.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only: the jobs only check out and test.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Apache and daemons (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax-check
+        run: |
+          python3 -m py_compile apache/cgi-bin/*.py
+          python3 -m py_compile daemons/include/src/*.py daemons/poller/src/*.py \
+            daemons/notifier/src/*.py daemons/publishers/*/src/*.py
+      - name: Apache tests
+        run: python3 -m unittest discover -s apache/tests -v
+      - name: Daemon tests
+        run: |
+          for d in daemons/include daemons/poller daemons/notifier daemons/publishers/*; do
+            echo "::group::$d"
+            python3 -m unittest discover -s "$d/tests" -v
+            echo "::endgroup::"
+          done
+
+  indicator:
+    name: Indicator host tests (C)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash indicator/host_tests/run.sh
+
+  android:
+    name: Android unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      # The Gradle daemon asks for JDK 25 (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      # Without android/keystore.properties the build falls back to the debug
+      # key, which is all the unit tests need.
+      - run: ./gradlew testDebugUnitTest --no-daemon
+
+  windows:
+    name: Windows unit tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      # The suite scopes its Credential Manager entries and settings file to
+      # SENSECAP_WEATHER_STORAGE_SCOPE=tests (AssemblyStorageScope.cs).
+      - run: dotnet test windows/SenseCAP_WeatherTests/SenseCAP_WeatherTests.csproj
+
+  ios:
+    name: iOS unit tests
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      # Any available iPhone simulator on the newest installed iOS runtime.
+      - name: Pick a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          ios = sorted((r for r in runtimes if ".iOS-" in r), key=lambda r: [int(x) for x in r.split(".iOS-")[1].split("-")])
+          print(next(d["udid"] for d in runtimes[ios[-1]] if d["name"].startswith("iPhone")))')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      # Simulator builds sign to run locally, with no team, so the keychain
+      # tests run as they do on a developer's Mac.
+      - run: >
+          xcodebuild -project ios/SenseCAP_Weather.xcodeproj -scheme SenseCAP_Weather
+          -destination "id=${{ steps.sim.outputs.udid }}"
+          -derivedDataPath "$RUNNER_TEMP/dd-ios" test
+
+  mac:
+    name: Mac unit tests
+    runs-on: macos-26
+    env:
+      # The tests that need the shared keychain group's or the App Group's
+      # entitlement (see the header comment).
+      MAC_SKIP: >-
+        -skip-testing:SenseCAP_WeatherTests/KeychainStoreTests/testSharedSetThenGetRoundTrips
+        -skip-testing:SenseCAP_WeatherTests/KeychainStoreTests/testSharedSetOverwrites
+        -skip-testing:SenseCAP_WeatherTests/KeychainStoreTests/testSharedDeleteRemoves
+        -skip-testing:SenseCAP_WeatherTests/KeychainStoreTests/testSharedAndLocalItemsAreSeparate
+        -skip-testing:SenseCAP_WeatherTests/SharedCredentialsStoreTests/testLiveStoreSaveLoadDelete
+        -skip-testing:SenseCAP_WeatherTests/SharedCredentialsStoreTests/testLiveStoreLoadIgnoresGarbage
+        -skip-testing:SenseCAP_WeatherTests/WidgetConfigTests/testRoundTrip
+    steps:
+      - uses: actions/checkout@v4
+      - run: >
+          xcodebuild -project macos/SenseCAP_Weather.xcodeproj -scheme SenseCAP_Weather
+          -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac"
+          CODE_SIGNING_ALLOWED=NO $MAC_SKIP test
