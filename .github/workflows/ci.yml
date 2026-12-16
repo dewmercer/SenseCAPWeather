@@ -41,8 +41,8 @@ jobs:
     name: Apache and daemons (Python)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Syntax-check
@@ -64,7 +64,7 @@ jobs:
     name: Indicator host tests (C)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash indicator/host_tests/run.sh
 
   android:
@@ -74,13 +74,13 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The Gradle daemon asks for JDK 25 (gradle/gradle-daemon-jvm.properties).
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       # Without android/keystore.properties the build falls back to the debug
       # key, which is all the unit tests need.
       - run: ./gradlew testDebugUnitTest --no-daemon
@@ -89,8 +89,8 @@ jobs:
     name: Windows unit tests
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
       # The suite scopes its Credential Manager entries and settings file to
@@ -101,7 +101,7 @@ jobs:
     name: iOS unit tests
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Any available iPhone simulator on the newest installed iOS runtime.
       - name: Pick a simulator
         id: sim
@@ -134,7 +134,7 @@ jobs:
         -skip-testing:SenseCAP_WeatherTests/SharedCredentialsStoreTests/testLiveStoreLoadIgnoresGarbage
         -skip-testing:SenseCAP_WeatherTests/WidgetConfigTests/testRoundTrip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: >
           xcodebuild -project macos/SenseCAP_Weather.xcodeproj -scheme SenseCAP_Weather
           -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac"
