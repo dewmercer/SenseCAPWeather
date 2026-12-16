@@ -1,0 +1,55 @@
+# .github/dependabot.yml
+#
+# Purpose:
+#   Tells Dependabot which of the repo's dependencies to keep up to date, and
+#   how often. Security fixes are raised as soon as an advisory appears (the
+#   repository's "Dependabot security updates" setting); this file adds
+#   weekly version updates on top, grouped so each ecosystem opens at most
+#   one routine pull request a week.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
+# Covered:
+# - GitHub Actions used by .github/workflows/.
+# - Android's Gradle dependencies (android/gradle/libs.versions.toml). A
+#   library update can change its licence or what it pulls in: before
+#   merging, check `./gradlew :app:dependencies --configuration
+#   releaseRuntimeClasspath`, the licence texts in
+#   android/app/src/main/assets/licenses/, and the release APK (R8 rules).
+# - The Windows test project's NuGet packages (MSTest). The Windows app
+#   itself has none.
+#
+# Not covered: the iOS app's one Swift package (ESPProvision, declared in
+# ios/project.yml). Dependabot only reads Package.swift manifests, which an
+# XcodeGen project doesn't have, so check ESPProvision's releases by hand.
+# The Apple, Windows app, Indicator, Apache and daemon code has no other
+# third-party dependencies.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    # Minor and patch updates together; each major update gets its own pull
+    # request, since those are the ones likely to need code changes.
+    groups:
+      android-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: nuget
+    directory: /windows/SenseCAP_WeatherTests
+    schedule:
+      interval: weekly
+    groups:
+      windows-tests:
+        patterns: ["*"]

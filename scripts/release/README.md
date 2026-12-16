@@ -105,3 +105,10 @@ The Windows `.exe` isn't code-signed: that needs a code-signing
 certificate from a certificate authority, which costs money. Until it's
 signed, Windows SmartScreen warns on first run ("Windows protected your
 PC" → **More info** → **Run anyway**), and the release notes say so.
+
+## Planned: a Windows installer
+
+Future Windows releases are to ship as an installer built with
+[Inno Setup](https://jrsoftware.org/isinfo.php), in place of the two
+zips. Not done yet: `build_release.sh` still makes the zips, and nothing
+in the repo builds an installer.
