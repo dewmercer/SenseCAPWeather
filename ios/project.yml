@@ -73,7 +73,7 @@ targets:
       path: SenseCAP_Weather/SenseCAP_Weather.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)org.davemercer.sensecap-weather.shared
+          - $(AppIdentifierPrefix)org.davemercer.sensecapweather.shared
     info:
       path: SenseCAP_Weather/Info.plist
       properties:
@@ -117,7 +117,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecap-weather.ios
+        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecapweather
         PRODUCT_NAME: SenseCAP_Weather
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -162,7 +162,7 @@ targets:
       - target: SenseCAP_Weather
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecap-weather.ios.tests
+        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecapweather.tests
         SWIFT_VERSION: "6.0"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: 439DFSB44F
@@ -187,7 +187,7 @@ targets:
       path: SenseCAP_Weather Watch App/SenseCAP_Weather Watch App.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)org.davemercer.sensecap-weather.shared
+          - $(AppIdentifierPrefix)org.davemercer.sensecapweather.shared
     info:
       path: SenseCAP_Weather Watch App/Info.plist
       properties:
@@ -200,11 +200,11 @@ targets:
         "MinimumOSVersion~ipad": "9.0"
         CFBundleDisplayName: SenseCAP Weather
         WKApplication: true
-        WKCompanionAppBundleIdentifier: org.davemercer.sensecap-weather.ios
+        WKCompanionAppBundleIdentifier: org.davemercer.sensecapweather
         WKRunsIndependentlyOfCompanionApp: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecap-weather.ios.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecapweather.watchkitapp
         PRODUCT_NAME: SenseCAP_Weather
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "1.0.0"
@@ -250,7 +250,7 @@ targets:
       path: Widgets/SenseCAP_Weather Widgets.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)org.davemercer.sensecap-weather.shared
+          - $(AppIdentifierPrefix)org.davemercer.sensecapweather.shared
     info:
       path: Widgets/iOS-Info.plist
       properties:
@@ -264,7 +264,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecap-weather.ios.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecapweather.widgets
         PRODUCT_NAME: SenseCAP_Weather_Widgets
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "1.0.0"
@@ -308,7 +308,7 @@ targets:
       path: Widgets/SenseCAP_Weather Watch Widgets.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)org.davemercer.sensecap-weather.shared
+          - $(AppIdentifierPrefix)org.davemercer.sensecapweather.shared
     info:
       path: Widgets/watchOS-Info.plist
       properties:
@@ -322,7 +322,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecap-weather.ios.watchkitapp.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecapweather.watchkitapp.widgets
         PRODUCT_NAME: SenseCAP_Weather_Watch_Widgets
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "1.0.0"
@@ -347,7 +347,7 @@ targets:
       - target: SenseCAP_Weather Watch App
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecap-weather.ios.watchkitapp.tests
+        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.sensecapweather.watchkitapp.tests
         SWIFT_VERSION: "6.0"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: 439DFSB44F

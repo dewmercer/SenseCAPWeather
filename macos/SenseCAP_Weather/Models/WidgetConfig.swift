@@ -54,7 +54,7 @@ struct WidgetConfig: Codable, Equatable {
 enum WidgetConfigStore {
     /// The App Group shared with the widget extension (see
     /// SenseCAP_Weather.entitlements).
-    static let appGroup = "439DFSB44F.org.davemercer.sensecap-weather"
+    static let appGroup = "439DFSB44F.org.davemercer.sensecapweather"
 
     /// The file inside the group container.
     static let fileName = "widget-config.json"

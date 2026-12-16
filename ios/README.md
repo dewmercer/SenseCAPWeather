@@ -87,16 +87,17 @@ device-specific settings are SDK-conditional (`[sdk=iphoneos*]` /
 
 The project is set up for App Store Connect builds (TestFlight and the App
 Store) alongside the ad-hoc builds above; nothing about day-to-day signing
-changes. One App Store Connect app record covers the iOS app, its watch app
-and both widget extensions, all under bundle ID
-`org.davemercer.sensecap-weather.ios` (the watch app and widgets are
-`.ios.watchkitapp`, `.ios.widgets` and `.ios.watchkitapp.widgets`). The Mac
-app is a separate record with its own ID,
-`org.davemercer.sensecap-weather.mac`, so the two don't share one record
-(no universal purchase). The keychain access group
-the iOS targets share keeps its original name,
-`org.davemercer.sensecap-weather.shared`, so credentials saved before the
-iOS ID changed are still found.
+changes. The iOS app and the Mac app share one bundle ID,
+`org.davemercer.sensecapweather`, so one App Store Connect app record
+covers both (a universal purchase): the iOS app, its watch app and both
+widget extensions, plus the Mac app and its widget. The watch app and
+widgets are `.watchkitapp`, `.widgets` and `.watchkitapp.widgets`; the Mac
+widget is also `.widgets`, which is fine since the two are built for
+different platforms. The iOS targets share the keychain access group
+`org.davemercer.sensecapweather.shared`. Neither credentials saved in the
+old `org.davemercer.sensecap-weather.shared` group nor settings kept in
+UserDefaults under the old `.ios` ID (such as units) carry over, so an
+existing install starts fresh and needs onboarding again.
 
 What's in place:
 
@@ -143,9 +144,9 @@ together; it feeds every Info.plist's `CFBundleVersion`) and regenerate.
 Still to do in App Store Connect, which needs your account:
 
 - **Create the app record** for bundle ID
-  `org.davemercer.sensecap-weather.ios` (register the four App IDs above
-  first if the export can't), with a privacy policy URL, which every app
-  needs.
+  `org.davemercer.sensecapweather` (register the App IDs above first if
+  the export can't), with a privacy policy URL, which every app needs. Add
+  the macOS platform to the same record for the Mac app.
 - **App Privacy:** "Data Not Collected" matches the manifest. The app sends
   the station's or your location to the NWS and Open-Meteo to fetch
   forecasts, but nothing reaches a server of ours; confirm you're happy
@@ -789,7 +790,7 @@ the widgets go back to "Open SenseCAP Weather to set up".
 The handover goes through the **keychain**, not an App Group. This project's
 wildcard ad-hoc profile (`439DFSB44F.*`) can't carry an App Group, but it does
 grant keychain sharing. So each app and its extension list
-`$(AppIdentifierPrefix)org.davemercer.sensecap-weather.shared` as their first
+`$(AppIdentifierPrefix)org.davemercer.sensecapweather.shared` as their first
 `keychain-access-groups` entry (in each target's `.entitlements`, generated
 from `project.yml`). New keychain items land in that first group by default,
 which is why `KeychainStore` needs no access-group parameter. Items saved

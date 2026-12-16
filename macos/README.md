@@ -227,7 +227,7 @@ differences:
   data-protection keychain at all) needs a provisioning-profile-backed
   entitlement. Under this project's automatic signing, `SecItemAdd` fails
   with `errSecMissingEntitlement` (-34018). A Team-ID-prefixed App Group
-  (`439DFSB44F.org.davemercer.sensecap-weather`) needs no profile on macOS, so
+  (`439DFSB44F.org.davemercer.sensecapweather`) needs no profile on macOS, so
   `Models/WidgetConfig.swift` writes the config as `widget-config.json` in
   that group's container, with owner-only (0600) permissions. That's weaker
   than the keychain, because any process running as the same user can read
@@ -246,13 +246,12 @@ apps.
 
 ## App Store and TestFlight
 
-The Mac app has its own App Store Connect record, for bundle ID
-`org.davemercer.sensecap-weather.mac` (its widget is `.mac.widgets`; the
-iOS app uses `org.davemercer.sensecap-weather.ios`, so the two are separate
-listings, not a universal purchase). The App Group the app and widget share
-keeps its original name, `439DFSB44F.org.davemercer.sensecap-weather`: a
-group's name doesn't have to match either bundle ID. See [ios/README.md](../ios/README.md)'s
-"App Store and TestFlight" for the checklist both records need (privacy policy, App Privacy,
+The Mac app shares the iOS app's bundle ID,
+`org.davemercer.sensecapweather` (its widget is `.widgets`, as on iOS), so
+both are one App Store Connect record, a universal purchase; add the macOS
+platform to that record. The app and widget share the App Group
+`439DFSB44F.org.davemercer.sensecapweather`. See [ios/README.md](../ios/README.md)'s
+"App Store and TestFlight" for the checklist the record needs (privacy policy, App Privacy,
 export compliance, review credentials, the "SenseCAP" name).
 
 What's in place for the Mac:
@@ -265,7 +264,7 @@ What's in place for the Mac:
   store), and its keychain items. A copy installed before the sandbox kept
   its settings, Records history and credentials outside the container, so
   the first sandboxed build starts fresh unless those are copied in (to
-  `~/Library/Containers/org.davemercer.sensecap-weather.mac/Data/Library/`).
+  `~/Library/Containers/org.davemercer.sensecapweather/Data/Library/`).
 - **Privacy manifest.** `Privacy/PrivacyInfo.xcprivacy` (a copy of the iOS
   one) is built into the app and the widget.
 - **Distribution signing.** `ExportOptions-AppStore.plist` exports for App

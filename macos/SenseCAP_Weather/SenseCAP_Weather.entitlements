@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>439DFSB44F.org.davemercer.sensecap-weather</string>
+		<string>439DFSB44F.org.davemercer.sensecapweather</string>
 	</array>
 	<key>com.apple.security.network.client</key>
 	<true/>
