@@ -82,7 +82,7 @@ public sealed class SenseCAPClientTests
     {
         _handler.Handler = _ => JsonResponse(200, """{"code": "1", "msg": "device not found"}""");
 
-        var ex = await Assert.ThrowsExceptionAsync<SenseCAPException>(() => _client.FetchLatestReadingsAsync());
+        var ex = await Assert.ThrowsExactlyAsync<SenseCAPException>(() => _client.FetchLatestReadingsAsync());
         Assert.AreEqual(SenseCAPErrorKind.Api, ex.Kind);
         Assert.AreEqual("device not found", ex.Message);
     }
@@ -93,7 +93,7 @@ public sealed class SenseCAPClientTests
     {
         _handler.Handler = _ => new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("") };
 
-        var ex = await Assert.ThrowsExceptionAsync<SenseCAPException>(() => _client.FetchLatestReadingsAsync());
+        var ex = await Assert.ThrowsExactlyAsync<SenseCAPException>(() => _client.FetchLatestReadingsAsync());
         Assert.AreEqual(SenseCAPErrorKind.Http, ex.Kind);
         Assert.AreEqual(500, ex.HttpStatusCode);
     }
@@ -104,7 +104,7 @@ public sealed class SenseCAPClientTests
     {
         _handler.Handler = _ => JsonResponse(200, "not json");
 
-        var ex = await Assert.ThrowsExceptionAsync<SenseCAPException>(() => _client.FetchLatestReadingsAsync());
+        var ex = await Assert.ThrowsExactlyAsync<SenseCAPException>(() => _client.FetchLatestReadingsAsync());
         Assert.AreEqual(SenseCAPErrorKind.Decoding, ex.Kind);
     }
 
@@ -227,7 +227,7 @@ public sealed class SenseCAPClientTests
     {
         _handler.Handler = _ => JsonResponse(200, """{"code": "0", "data": [{}]}""");
 
-        var ex = await Assert.ThrowsExceptionAsync<SenseCAPException>(() => _client.FetchDeviceInfoAsync());
+        var ex = await Assert.ThrowsExactlyAsync<SenseCAPException>(() => _client.FetchDeviceInfoAsync());
         Assert.AreEqual(SenseCAPErrorKind.Api, ex.Kind);
         StringAssert.Contains(ex.Message, "no position on file");
     }
@@ -294,7 +294,7 @@ public sealed class SenseCAPClientTests
     public void ParseExtremesApiErrorThrows()
     {
         var body = System.Text.Encoding.UTF8.GetBytes("""{"code": "11", "msg": "bad key"}""");
-        Assert.ThrowsException<SenseCAPException>(() => SenseCAPClient.ParseExtremes(body));
+        Assert.ThrowsExactly<SenseCAPException>(() => SenseCAPClient.ParseExtremes(body));
     }
 
     /// <summary>ValueRange.Of must be null for no values, else the true min/max.</summary>

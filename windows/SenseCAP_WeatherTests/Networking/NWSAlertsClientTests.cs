@@ -72,7 +72,7 @@ public sealed class NWSAlertsClientTests
     public async Task ServerErrorThrows()
     {
         _handler.RespondWith(503, "");
-        var ex = await Assert.ThrowsExceptionAsync<NWSException>(() => _client.FetchActiveAsync(47.6, -122.3));
+        var ex = await Assert.ThrowsExactlyAsync<NWSException>(() => _client.FetchActiveAsync(47.6, -122.3));
         Assert.AreEqual(NWSErrorKind.Http, ex.Kind);
         Assert.AreEqual(503, ex.HttpStatusCode);
     }

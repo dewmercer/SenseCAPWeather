@@ -16,6 +16,11 @@
 #   needs the App Group container entitlement. The Mac job builds unsigned
 #   and skips those tests (MAC_SKIP below); they run locally with
 #   -allowProvisioningUpdates.
+# - iOS: the Simulator build signs with no team, so it has no
+#   keychain-access-groups entitlement either and every shared
+#   (synchronizable) keychain write fails. The iOS job skips the same shared
+#   keychain tests (IOS_SKIP below); they run locally, where the Simulator
+#   build is signed with the team.
 # - Release signing (Developer ID, the Android release key) and anything
 #   that needs real SenseCAP credentials: CI holds no secrets.
 
@@ -100,6 +105,16 @@ jobs:
   ios:
     name: iOS unit tests
     runs-on: macos-26
+    env:
+      # The tests that need the shared keychain group's entitlement (see the
+      # header comment).
+      IOS_SKIP: >-
+        -skip-testing:SenseCAP_WeatherTests/KeychainStoreTests/testSharedSetThenGetRoundTrips
+        -skip-testing:SenseCAP_WeatherTests/KeychainStoreTests/testSharedSetOverwrites
+        -skip-testing:SenseCAP_WeatherTests/KeychainStoreTests/testSharedDeleteRemoves
+        -skip-testing:SenseCAP_WeatherTests/KeychainStoreTests/testSharedAndLocalItemsAreSeparate
+        -skip-testing:SenseCAP_WeatherTests/SharedCredentialsStoreTests/testLiveStoreSaveLoadDelete
+        -skip-testing:SenseCAP_WeatherTests/SharedCredentialsStoreTests/testLiveStoreLoadIgnoresGarbage
     steps:
       - uses: actions/checkout@v7
       # Any available iPhone simulator on the newest installed iOS runtime.
@@ -112,12 +127,13 @@ jobs:
           ios = sorted((r for r in runtimes if ".iOS-" in r), key=lambda r: [int(x) for x in r.split(".iOS-")[1].split("-")])
           print(next(d["udid"] for d in runtimes[ios[-1]] if d["name"].startswith("iPhone")))')
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
-      # Simulator builds sign to run locally, with no team, so the keychain
-      # tests run as they do on a developer's Mac.
+      # Simulator builds sign to run locally, with no team, so the local
+      # keychain tests run as they do on a developer's Mac; the shared ones
+      # are skipped.
       - run: >
           xcodebuild -project ios/SenseCAP_Weather.xcodeproj -scheme SenseCAP_Weather
           -destination "id=${{ steps.sim.outputs.udid }}"
-          -derivedDataPath "$RUNNER_TEMP/dd-ios" test
+          -derivedDataPath "$RUNNER_TEMP/dd-ios" $IOS_SKIP test
 
   mac:
     name: Mac unit tests

@@ -57,6 +57,6 @@ public class StationStatusTests
         Assert.AreEqual(Healthy, SenseCAPClient.ParseStationStatus(Encoding.UTF8.GetBytes(json)));
         var low = """{"code":"0","data":[{"online_status":0,"battery_status":0,"battery_digit":9,"report_frequency":-1}]}""";
         Assert.AreEqual(new StationStatus(false, true, 9, null), SenseCAPClient.ParseStationStatus(Encoding.UTF8.GetBytes(low)));
-        Assert.ThrowsException<SenseCAPException>(() => SenseCAPClient.ParseStationStatus(Encoding.UTF8.GetBytes("""{"code":"0","data":[]}""")));
+        Assert.ThrowsExactly<SenseCAPException>(() => SenseCAPClient.ParseStationStatus(Encoding.UTF8.GetBytes("""{"code":"0","data":[]}""")));
     }
 }

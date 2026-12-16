@@ -23,7 +23,7 @@ public class RainViewerClientTests
     /// <summary>A body without radar.past is rejected.</summary>
     [TestMethod]
     public void RejectsUnexpectedShape() =>
-        Assert.ThrowsException<System.Text.Json.JsonException>(() => RainViewerClient.ParseMaps(Encoding.UTF8.GetBytes("""{"host":"x"}""")));
+        Assert.ThrowsExactly<System.Text.Json.JsonException>(() => RainViewerClient.ParseMaps(Encoding.UTF8.GetBytes("""{"host":"x"}""")));
 
     /// <summary>(0, 0) is the centre of the world at any zoom; Seattle at zoom 6 is in tile (10, 22).</summary>
     [TestMethod]

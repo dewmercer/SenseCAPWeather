@@ -79,7 +79,7 @@ public sealed class NWSClientTests
     {
         _handler.Handler = _ => JsonResponse(200, "{}");
 
-        var ex = await Assert.ThrowsExceptionAsync<NWSException>(() => _client.FetchHourlyAsync(0, 0));
+        var ex = await Assert.ThrowsExactlyAsync<NWSException>(() => _client.FetchHourlyAsync(0, 0));
         Assert.AreEqual(NWSErrorKind.NoForecastForLocation, ex.Kind);
     }
 
@@ -89,7 +89,7 @@ public sealed class NWSClientTests
     {
         _handler.Handler = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("") };
 
-        var ex = await Assert.ThrowsExceptionAsync<NWSException>(() => _client.FetchHourlyAsync(0, 0));
+        var ex = await Assert.ThrowsExactlyAsync<NWSException>(() => _client.FetchHourlyAsync(0, 0));
         Assert.AreEqual(NWSErrorKind.Http, ex.Kind);
         Assert.AreEqual(503, ex.HttpStatusCode);
     }
