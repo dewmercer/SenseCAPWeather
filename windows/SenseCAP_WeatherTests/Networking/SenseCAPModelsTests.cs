@@ -79,6 +79,6 @@ public sealed class SenseCAPModelsTests
     public void MissingCodeThrows()
     {
         const string json = """{"data": []}""";
-        Assert.ThrowsException<JsonException>(() => JsonSerializer.Deserialize<LatestTelemetryResponse>(json));
+        Assert.ThrowsExactly<JsonException>(() => JsonSerializer.Deserialize<LatestTelemetryResponse>(json));
     }
 }
