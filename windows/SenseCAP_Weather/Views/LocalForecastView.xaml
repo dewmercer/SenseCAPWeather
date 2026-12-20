@@ -19,6 +19,8 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,16">
             <TextBlock Text="Local Forecast" FontSize="22" FontWeight="Bold" />
             <TextBlock Text="7-Day Forecast" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,0" />
+            <!-- Names the chosen model; hidden for Automatic (see UpdateModelCaption). -->
+            <TextBlock x:Name="ModelCaptionText" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Visibility="Collapsed" Margin="0,2,0,0" />
         </StackPanel>
 
         <Grid Grid.Row="1">

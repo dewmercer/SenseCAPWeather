@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Net;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SenseCAP_Weather.Models;
 using SenseCAP_Weather.Networking;
 using SenseCAP_WeatherTests.Support;
 
@@ -68,5 +69,79 @@ public sealed class ForecastServiceTests
         var periods = await _service.FetchHourlyAsync(47.6, -122.3);
         Assert.AreEqual(68, periods[0].Temperature);
         Assert.IsFalse(openMeteoWasCalled);
+    }
+
+    /// <summary>A named model must go straight to Open-Meteo for a US location: zero requests may reach NWS.</summary>
+    [TestMethod]
+    public async Task NamedModelSkipsNws()
+    {
+        var urls = new List<string>();
+        _handler.Handler = request =>
+        {
+            urls.Add(request.RequestUri!.ToString());
+            return JsonResponse(200, OpenMeteoHourlyBody);
+        };
+
+        var periods = await _service.FetchHourlyAsync(47.6, -122.3, model: ForecastModel.Ecmwf);
+        Assert.AreEqual(50, periods[0].Temperature);
+        Assert.IsFalse(urls.Any(u => u.Contains("weather.gov")));
+        Assert.IsTrue(urls.All(u => u.Contains("models=ecmwf_ifs025")));
+    }
+
+    /// <summary>If the chosen model's Open-Meteo request fails, the error surfaces; NWS must not be tried as a silent fallback.</summary>
+    [TestMethod]
+    public async Task NamedModelFailureDoesNotFallBackToNws()
+    {
+        var urls = new List<string>();
+        _handler.Handler = request =>
+        {
+            urls.Add(request.RequestUri!.ToString());
+            return JsonResponse(500, "{}");
+        };
+
+        try
+        {
+            await _service.FetchDailyAsync(47.6, -122.3, model: ForecastModel.Gfs);
+            Assert.Fail("expected an Open-Meteo failure");
+        }
+        catch (OpenMeteoForecastException)
+        {
+            // Expected: the failure surfaces instead of falling back to NWS.
+        }
+        Assert.IsFalse(urls.Any(u => u.Contains("weather.gov")));
+    }
+
+    /// <summary>Automatic (the default) keeps today's NWS-first behaviour.</summary>
+    [TestMethod]
+    public async Task AutomaticStillTriesNwsFirst()
+    {
+        var urls = new List<string>();
+        _handler.Handler = request =>
+        {
+            urls.Add(request.RequestUri!.ToString());
+            return JsonResponse(503, "{}");
+        };
+
+        try { await _service.FetchHourlyAsync(47.6, -122.3, model: ForecastModel.Automatic); } catch { }
+        Assert.IsTrue(urls[0].Contains("weather.gov"));
+    }
+
+    /// <summary>A cancelled token with a named model must surface as cancellation, not a generic failure.</summary>
+    [TestMethod]
+    public async Task NamedModelCancellationPropagates()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        _handler.Handler = _ => JsonResponse(200, OpenMeteoHourlyBody);
+
+        try
+        {
+            await _service.FetchHourlyAsync(1, 2, model: ForecastModel.Icon, cancellationToken: cts.Token);
+            Assert.Fail("expected cancellation");
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected: cancellation must not be reported as an Open-Meteo failure.
+        }
     }
 }

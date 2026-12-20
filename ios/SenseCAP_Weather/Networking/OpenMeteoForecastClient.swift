@@ -54,10 +54,11 @@ actor OpenMeteoForecastClient {
     ///   - latitude: Location latitude, decimal degrees.
     ///   - longitude: Location longitude, decimal degrees.
     ///   - hours: How many upcoming hourly periods to return. Defaults to 24.
+    ///   - model: Open-Meteo model id sent as the `models` parameter (e.g. "ecmwf_ifs025"); nil lets Open-Meteo choose.
     /// - Returns: Up to `hours` hourly forecast periods, in chronological order.
     /// - Throws: `OpenMeteoForecastError` on any request/response failure.
-    func fetchHourly(latitude: Double, longitude: Double, hours: Int = 24) async throws -> [HourlyForecastPeriod] {
-        let data = try await fetch(query: [
+    func fetchHourly(latitude: Double, longitude: Double, hours: Int = 24, model: String? = nil) async throws -> [HourlyForecastPeriod] {
+        let data = try await fetch(query: Self.withModel(model, [
             "latitude": String(latitude),
             "longitude": String(longitude),
             "hourly": "temperature_2m,precipitation_probability,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m",
@@ -65,7 +66,7 @@ actor OpenMeteoForecastClient {
             "wind_speed_unit": "mph",
             "forecast_days": "7",
             "timezone": "UTC",
-        ])
+        ]))
 
         guard
             let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -84,7 +85,10 @@ actor OpenMeteoForecastClient {
 
         let periods: [HourlyForecastPeriod] = times.indices.compactMap { index in
             guard let time = Self.parseOpenMeteoTime(times[index]) else { return nil }
-            let code = (codes[safe: index] as? NSNumber)?.intValue ?? 0
+            let rawCode = (codes[safe: index] as? NSNumber)?.intValue
+            // A model with a short horizon (e.g. Météo-France) returns all-null entries past it: skip them rather than show a blank "Clear sky".
+            if rawCode == nil && (temperatures[safe: index] as? NSNumber) == nil { return nil }
+            let code = rawCode ?? 0
             let isDaytime = ((isDayFlags[safe: index] as? NSNumber)?.intValue ?? 1) == 1
             let windSpeed = (windSpeeds?[safe: index] as? NSNumber)?.doubleValue
             let windGust = (windGusts?[safe: index] as? NSNumber)?.doubleValue
@@ -110,10 +114,11 @@ actor OpenMeteoForecastClient {
     ///   - latitude: Location latitude, decimal degrees.
     ///   - longitude: Location longitude, decimal degrees.
     ///   - days: How many upcoming calendar dates to return. Defaults to 7.
+    ///   - model: Open-Meteo model id sent as the `models` parameter; nil lets Open-Meteo choose.
     /// - Returns: Up to `days` daily forecast entries, in chronological order.
     /// - Throws: `OpenMeteoForecastError` on any request/response failure.
-    func fetchDaily(latitude: Double, longitude: Double, days: Int = 7) async throws -> [DailyForecastPeriod] {
-        let data = try await fetch(query: [
+    func fetchDaily(latitude: Double, longitude: Double, days: Int = 7, model: String? = nil) async throws -> [DailyForecastPeriod] {
+        let data = try await fetch(query: Self.withModel(model, [
             "latitude": String(latitude),
             "longitude": String(longitude),
             "daily": "weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant",
@@ -121,7 +126,7 @@ actor OpenMeteoForecastClient {
             "wind_speed_unit": "mph",
             "forecast_days": "7",
             "timezone": "UTC",
-        ])
+        ]))
 
         guard
             let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -143,7 +148,10 @@ actor OpenMeteoForecastClient {
             // they land safely inside the right calendar day regardless of
             // the device's own timezone offset.
             guard let date = Self.parseOpenMeteoDate(times[index]) else { return nil }
-            let code = (codes[safe: index] as? NSNumber)?.intValue ?? 0
+            let rawCode = (codes[safe: index] as? NSNumber)?.intValue
+            // Same as hourly: an entry with no code and no temperatures at all is past the model's horizon.
+            if rawCode == nil && (highs[safe: index] as? NSNumber) == nil && (lows[safe: index] as? NSNumber) == nil { return nil }
+            let code = rawCode ?? 0
             let windSpeed = (windSpeeds?[safe: index] as? NSNumber)?.doubleValue
             let windGust = (windGusts?[safe: index] as? NSNumber)?.doubleValue
 
@@ -160,6 +168,19 @@ actor OpenMeteoForecastClient {
             )
         }
         return Array(periods.prefix(days))
+    }
+
+    /// Adds the `models` query parameter when a model id is given.
+    ///
+    /// - Parameters:
+    ///   - model: Open-Meteo model id, or nil for none.
+    ///   - query: The base query items.
+    /// - Returns: `query`, plus `models` when `model` is non-nil.
+    private static func withModel(_ model: String?, _ query: [String: String]) -> [String: String] {
+        guard let model else { return query }
+        var result = query
+        result["models"] = model
+        return result
     }
 
     /// Open-Meteo returns naive "YYYY-MM-DDTHH:mm" wall-clock strings in the

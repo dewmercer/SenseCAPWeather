@@ -264,4 +264,8 @@
         <item quantity="other">In %1$d giorni dal %2$s.</item>
         <item quantity="many">In %1$d giorni dal %2$s.</item>
     </plurals>
+    <string name="forecast_source">Fonte delle previsioni</string>
+    <string name="forecast_source_automatic">Automatico (NWS, poi Open-Meteo)</string>
+    <string name="forecast_model_caption">Modello: %1$s</string>
+    <string name="forecast_source_footer">Scegliere un modello specifico esclude il National Weather Service per le previsioni. Le allerte meteo continuano a provenire dal National Weather Service.</string>
 </resources>

@@ -42,10 +42,14 @@ actor ForecastService {
     ///   - latitude: Location latitude, decimal degrees.
     ///   - longitude: Location longitude, decimal degrees.
     ///   - hours: How many upcoming hourly periods to return. Defaults to 24.
+    ///   - model: `.automatic` (default) tries NWS first; any other model goes straight to Open-Meteo with no NWS attempt and no fallback.
     /// - Returns: Hourly forecast periods from whichever source succeeded.
-    /// - Throws: `CancellationError` if the NWS request was cancelled;
-    ///   otherwise whatever error the Open-Meteo fallback raises if it also fails.
-    func fetchHourly(latitude: Double, longitude: Double, hours: Int = 24) async throws -> [HourlyForecastPeriod] {
+    /// - Throws: `CancellationError` if the request was cancelled;
+    ///   for a named model, whatever Open-Meteo raises; otherwise whatever error the Open-Meteo fallback raises if it also fails.
+    func fetchHourly(latitude: Double, longitude: Double, hours: Int = 24, model: ForecastModel = .automatic) async throws -> [HourlyForecastPeriod] {
+        if let id = model.openMeteoID {
+            return try await openMeteoClient.fetchHourly(latitude: latitude, longitude: longitude, hours: hours, model: id)
+        }
         do {
             return try await nwsClient.fetchHourly(latitude: latitude, longitude: longitude, hours: hours)
         } catch is CancellationError {
@@ -62,10 +66,14 @@ actor ForecastService {
     ///   - latitude: Location latitude, decimal degrees.
     ///   - longitude: Location longitude, decimal degrees.
     ///   - days: How many upcoming calendar days to return. Defaults to 7.
+    ///   - model: `.automatic` (default) tries NWS first; any other model goes straight to Open-Meteo with no NWS attempt and no fallback.
     /// - Returns: Daily forecast periods from whichever source succeeded.
-    /// - Throws: `CancellationError` if the NWS request was cancelled;
-    ///   otherwise whatever error the Open-Meteo fallback raises if it also fails.
-    func fetchDaily(latitude: Double, longitude: Double, days: Int = 7) async throws -> [DailyForecastPeriod] {
+    /// - Throws: `CancellationError` if the request was cancelled;
+    ///   for a named model, whatever Open-Meteo raises; otherwise whatever error the Open-Meteo fallback raises if it also fails.
+    func fetchDaily(latitude: Double, longitude: Double, days: Int = 7, model: ForecastModel = .automatic) async throws -> [DailyForecastPeriod] {
+        if let id = model.openMeteoID {
+            return try await openMeteoClient.fetchDaily(latitude: latitude, longitude: longitude, days: days, model: id)
+        }
         do {
             return try await nwsClient.fetchDaily(latitude: latitude, longitude: longitude, days: days)
         } catch is CancellationError {

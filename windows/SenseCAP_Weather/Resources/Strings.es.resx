@@ -203,4 +203,8 @@
   <data name="{0} min" xml:space="preserve"><value>{0} min</value></data>
   <data name="{0} mm/day" xml:space="preserve"><value>{0} mm/día</value></data>
   <data name="{0}, {1}% lit" xml:space="preserve"><value>{0}, iluminada al {1} %</value></data>
+  <data name="Forecast Source" xml:space="preserve"><value>Fuente del pronóstico</value></data>
+  <data name="Automatic (NWS, then Open-Meteo)" xml:space="preserve"><value>Automático (NWS, luego Open-Meteo)</value></data>
+  <data name="Model: {0}" xml:space="preserve"><value>Modelo: {0}</value></data>
+  <data name="Choosing a specific model skips the National Weather Service for forecasts. Weather alerts still come from the National Weather Service." xml:space="preserve"><value>Elegir un modelo concreto omite el National Weather Service para los pronósticos. Las alertas meteorológicas siguen viniendo del National Weather Service.</value></data>
 </root>

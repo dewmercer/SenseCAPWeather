@@ -59,6 +59,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     private string _tileOrderStorage = "";
     private string _hiddenTilesStorage = "";
     private HistoryRange _windRoseRange = HistoryRange.Day;
+    private ForecastModel _forecastModel = ForecastModel.Automatic;
 
     /// <summary>The SenseCAP device EUI, or null if onboarding hasn't completed yet.</summary>
     public string? DeviceEUI
@@ -116,6 +117,18 @@ public sealed class AppSettings : INotifyPropertyChanged
         set => SetProperty(ref _windRoseRange, value);
     }
 
+    /// <summary>
+    /// Which weather model supplies forecasts (Settings → Forecast source).
+    /// Persisted as its cross-platform storage string (key <c>forecastModel</c>
+    /// elsewhere) so a model removed in a later version reads as Automatic
+    /// instead of invalidating the whole settings file.
+    /// </summary>
+    public ForecastModel ForecastModel
+    {
+        get => _forecastModel;
+        set => SetProperty(ref _forecastModel, value);
+    }
+
     /// <summary>The three unit choices bundled together, for <see cref="ReadingFormatter"/> call sites.</summary>
     public UnitPreferences UnitPreferences => new(TemperatureUnit, PressureUnit, SpeedUnit);
 
@@ -144,6 +157,7 @@ public sealed class AppSettings : INotifyPropertyChanged
                     settings._tileOrderStorage = stored.TileOrder ?? "";
                     settings._hiddenTilesStorage = stored.HiddenTiles ?? "";
                     settings._windRoseRange = stored.WindRoseRange ?? HistoryRange.Day;
+                    settings._forecastModel = ForecastModelExtensions.FromStorage(stored.ForecastModel);
                 }
             }
         }
@@ -178,7 +192,7 @@ public sealed class AppSettings : INotifyPropertyChanged
             {
                 Directory.CreateDirectory(directory);
             }
-            var stored = new StoredSettings(DeviceEUI, Theme, TemperatureUnit, PressureUnit, SpeedUnit, TileOrderStorage, HiddenTilesStorage, WindRoseRange);
+            var stored = new StoredSettings(DeviceEUI, Theme, TemperatureUnit, PressureUnit, SpeedUnit, TileOrderStorage, HiddenTilesStorage, WindRoseRange, ForecastModel.ToStorage());
             // Written to a sibling temp file and moved into place, so an
             // interrupted write (a crash, a power loss) leaves the previous
             // settings intact rather than a truncated file that Load() would
@@ -199,5 +213,6 @@ public sealed class AppSettings : INotifyPropertyChanged
     /// <summary>The on-disk JSON shape. <c>TileOrder</c>/<c>HiddenTiles</c> are the custom tile order's and the hidden tiles' stored forms, and <c>WindRoseRange</c> the Wind Rose card's range, each null when absent (a file from before that feature existed).</summary>
     private sealed record StoredSettings(
         string? DeviceEUI, AppTheme Theme, TemperatureUnit TemperatureUnit, PressureUnit PressureUnit, SpeedUnit SpeedUnit,
-        string? TileOrder = null, string? HiddenTiles = null, HistoryRange? WindRoseRange = null);
+        string? TileOrder = null, string? HiddenTiles = null, HistoryRange? WindRoseRange = null,
+        string? ForecastModel = null);
 }

@@ -44,13 +44,22 @@ public sealed class ForecastService
 
     /// <summary>
     /// Fetches the hourly forecast for a coordinate, trying NWS first and
-    /// falling back to Open-Meteo on any non-cancellation failure.
+    /// falling back to Open-Meteo on any non-cancellation failure. A model other
+    /// than <see cref="ForecastModel.Automatic"/> skips NWS entirely and asks
+    /// Open-Meteo for that model, with no fallback.
     /// </summary>
+    /// <param name="model">The forecast source; <see cref="ForecastModel.Automatic"/> by default.</param>
     /// <returns>Hourly forecast periods from whichever source succeeded.</returns>
-    /// <exception cref="OperationCanceledException">If the NWS request was cancelled.</exception>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
+    /// <exception cref="OpenMeteoForecastException">For a named <paramref name="model"/>, if Open-Meteo fails (no NWS fallback); for Automatic, if the Open-Meteo fallback also fails.</exception>
     public async Task<IReadOnlyList<HourlyForecastPeriod>> FetchHourlyAsync(
-        double latitude, double longitude, int hours = 24, CancellationToken cancellationToken = default)
+        double latitude, double longitude, int hours = 24, CancellationToken cancellationToken = default,
+        ForecastModel model = ForecastModel.Automatic)
     {
+        if (model.OpenMeteoId() is { } hourlyId)
+        {
+            return await _openMeteoClient.FetchHourlyAsync(latitude, longitude, hours, cancellationToken, hourlyId).ConfigureAwait(false);
+        }
         try
         {
             return await _nwsClient.FetchHourlyAsync(latitude, longitude, hours, cancellationToken).ConfigureAwait(false);
@@ -67,13 +76,21 @@ public sealed class ForecastService
 
     /// <summary>
     /// Fetches the daily forecast for a coordinate, trying NWS first and
-    /// falling back to Open-Meteo on any non-cancellation failure.
+    /// falling back to Open-Meteo on any non-cancellation failure. A model other
+    /// than <see cref="ForecastModel.Automatic"/> skips NWS entirely, with no fallback.
     /// </summary>
+    /// <param name="model">The forecast source; <see cref="ForecastModel.Automatic"/> by default.</param>
     /// <returns>Daily forecast periods from whichever source succeeded.</returns>
-    /// <exception cref="OperationCanceledException">If the NWS request was cancelled.</exception>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
+    /// <exception cref="OpenMeteoForecastException">For a named <paramref name="model"/>, if Open-Meteo fails (no NWS fallback); for Automatic, if the Open-Meteo fallback also fails.</exception>
     public async Task<IReadOnlyList<DailyForecastPeriod>> FetchDailyAsync(
-        double latitude, double longitude, int days = 7, CancellationToken cancellationToken = default)
+        double latitude, double longitude, int days = 7, CancellationToken cancellationToken = default,
+        ForecastModel model = ForecastModel.Automatic)
     {
+        if (model.OpenMeteoId() is { } dailyId)
+        {
+            return await _openMeteoClient.FetchDailyAsync(latitude, longitude, days, cancellationToken, dailyId).ConfigureAwait(false);
+        }
         try
         {
             return await _nwsClient.FetchDailyAsync(latitude, longitude, days, cancellationToken).ConfigureAwait(false);

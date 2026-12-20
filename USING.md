@@ -201,6 +201,13 @@ the gear button.
   speed can also be shown in smoots per fortnight, the smoot being the
   height of an MIT student whose classmates used him to measure a bridge
   in 1958. The watch and widgets follow the iPhone's choices.
+- **Forecast Source** (iPhone, iPad, Mac, Windows and Android): where the
+  forecasts come from. *Automatic* uses the US National Weather Service, and
+  Open-Meteo outside the US. Or pick one weather model (ECMWF IFS, NOAA GFS,
+  DWD ICON, Environment Canada GEM, Météo-France, UK Met Office, JMA or
+  Open-Meteo's Best Match) to get every forecast from it, even in the US. The
+  forecast screens then show which model they used. Weather alerts always
+  come from the National Weather Service.
 - **Tile Order:** drag tiles into the order you want (on Android, move them
   with the up and down arrows), and switch off any you don't need. **Reset
   to Default** brings them all back.

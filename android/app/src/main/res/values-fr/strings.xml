@@ -264,4 +264,8 @@
         <item quantity="other">Sur %1$d jours depuis le %2$s.</item>
         <item quantity="many">Sur %1$d jours depuis le %2$s.</item>
     </plurals>
+    <string name="forecast_source">Source des prévisions</string>
+    <string name="forecast_source_automatic">Automatique (NWS, puis Open-Meteo)</string>
+    <string name="forecast_model_caption">Modèle : %1$s</string>
+    <string name="forecast_source_footer">Choisir un modèle précis court-circuite le National Weather Service pour les prévisions. Les alertes météo continuent de provenir du National Weather Service.</string>
 </resources>

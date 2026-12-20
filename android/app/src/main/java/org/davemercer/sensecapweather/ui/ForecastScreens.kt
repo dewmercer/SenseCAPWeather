@@ -57,6 +57,7 @@ import org.davemercer.sensecapweather.models.AQIForecast
 import org.davemercer.sensecapweather.models.AQIRisk
 import org.davemercer.sensecapweather.models.DailyForecastPeriod
 import org.davemercer.sensecapweather.models.DevicePosition
+import org.davemercer.sensecapweather.models.ForecastModel
 import org.davemercer.sensecapweather.models.ForecastUnitConversion
 import org.davemercer.sensecapweather.models.HourlyForecastPeriod
 import org.davemercer.sensecapweather.networking.AirQualityClient
@@ -71,11 +72,14 @@ private data class ForecastData(
     val aqi: AQIForecast = AQIForecast.EMPTY,
 )
 
-/** Loads a 7-day forecast (NWS, falling back to Open-Meteo) plus the AQI forecast for [position]. */
-private suspend fun loadForecast(position: DevicePosition): ForecastData = coroutineScope {
+/**
+ * Loads a 7-day forecast plus the AQI forecast for [position]. [model] Automatic = NWS, falling back to
+ * Open-Meteo; any other model = that Open-Meteo model only.
+ */
+private suspend fun loadForecast(position: DevicePosition, model: ForecastModel): ForecastData = coroutineScope {
     val service = ForecastService()
-    val hourly = async { service.fetchHourly(position.latitude, position.longitude, 24 * 7) }
-    val daily = async { service.fetchDaily(position.latitude, position.longitude) }
+    val hourly = async { service.fetchHourly(position.latitude, position.longitude, 24 * 7, model) }
+    val daily = async { service.fetchDaily(position.latitude, position.longitude, model = model) }
     val h = hourly.await()
     val d = daily.await()
     val aqi = runCatching { AirQualityClient().fetchForecast(position.latitude, position.longitude) }.getOrDefault(AQIForecast.EMPTY)
@@ -91,11 +95,11 @@ fun ForecastScreen() {
     ForecastPage(
         title = stringResource(R.string.forecast),
         subtitle = name?.let { stringResource(R.string.forecast_at, it) },
-    ) {
+    ) { model ->
         val credentials = app.credentials.credentials.value ?: return@ForecastPage null // reset under us: nothing to show
         val info = SenseCAPClient(credentials).fetchDeviceInfo()
         name = info.name
-        loadForecast(info.position)
+        loadForecast(info.position, model)
     }
 }
 
@@ -115,8 +119,8 @@ fun LocalForecastScreen(active: Boolean) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    ForecastPage(title = stringResource(R.string.local_forecast), subtitle = null) {
-        loadForecast(LocationProvider.current(context))
+    ForecastPage(title = stringResource(R.string.local_forecast), subtitle = null) { model ->
+        loadForecast(LocationProvider.current(context), model)
     }
 }
 
@@ -127,34 +131,48 @@ fun LocalForecastScreen(active: Boolean) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ForecastPage(title: String, subtitle: String?, load: suspend () -> ForecastData?) {
+private fun ForecastPage(title: String, subtitle: String?, load: suspend (ForecastModel) -> ForecastData?) {
     val context = LocalContext.current
     val app = context.applicationContext as SenseCAPApplication
     val units by app.settings.units.collectAsStateWithLifecycle()
+    val model by app.settings.forecastModel.collectAsStateWithLifecycle()
     var data by remember { mutableStateOf(ForecastData()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<DailyForecastPeriod?>(null) }
     var noHours by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // Counts refreshes: only the newest one may publish its result, so a slower load for an old model
+    // (or a pull-to-refresh started before a model change) can't overwrite newer data or hide the spinner.
+    val generation = remember { intArrayOf(0) }
     val refresh: suspend () -> Unit = {
+        val mine = ++generation[0]
         loading = true
         try {
-            load()?.let {
-                data = it
-                error = null
+            load(model)?.let {
+                if (mine == generation[0]) {
+                    data = it
+                    error = null
+                }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: LocationProvider.LocationException) {
-            error = e.message
+            if (mine == generation[0]) error = e.message
         } catch (e: Exception) {
-            error = errorMessage(context, e, Service.NWS)
+            // A named model never touches NWS, so its failures are Open-Meteo's.
+            if (mine == generation[0]) error = errorMessage(context, e, if (model == ForecastModel.AUTOMATIC) Service.NWS else Service.OPEN_METEO)
         } finally {
-            loading = false
+            if (mine == generation[0]) loading = false
         }
     }
-    LaunchedEffect(Unit) { refresh() }
+    // Keyed on the model so changing the forecast source in Settings reloads instead of showing stale data;
+    // the previous model's cards are dropped at once so they never sit under the new model's caption.
+    LaunchedEffect(model) {
+        data = ForecastData()
+        error = null
+        refresh()
+    }
     fun hours(day: DailyForecastPeriod) = data.hourly.filter { Format.sameDay(it.time, day.date) }
 
     Scaffold(topBar = {
@@ -186,7 +204,13 @@ private fun ForecastPage(title: String, subtitle: String?, load: suspend () -> F
                     }
                     else -> {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            Text(stringResource(R.string.seven_day_forecast), style = MaterialTheme.typography.titleMedium)
+                            Column {
+                                Text(stringResource(R.string.seven_day_forecast), style = MaterialTheme.typography.titleMedium)
+                                // Name the model only when the user picked one; Automatic stays unlabelled.
+                                model.label?.let {
+                                    Text(stringResource(R.string.forecast_model_caption, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                         items(data.daily, key = { it.date.epochSecond }) { day ->
                             DayForecastCard(day, data.aqi.dailyAQI(day.date), units) {

@@ -42,6 +42,11 @@ struct SettingsView: View {
                         Label("Units", systemImage: "ruler")
                     }
                     NavigationLink {
+                        ForecastSourceSettingsView()
+                    } label: {
+                        Label("Forecast Source", systemImage: "cloud.sun")
+                    }
+                    NavigationLink {
                         TileOrderSettingsView(tiles: tiles)
                     } label: {
                         Label("Tile Order", systemImage: "square.grid.2x2")
@@ -155,6 +160,35 @@ struct UnitsSettingsView: View {
             }
         }
         .navigationTitle("Units")
+    }
+}
+
+/// The Settings screen's "Forecast Source" page — pick Automatic (NWS, then
+/// Open-Meteo) or one specific Open-Meteo weather model for the Forecast and
+/// Local Forecast screens. Weather alerts always come from NWS regardless.
+struct ForecastSourceSettingsView: View {
+    /// The stored choice — see ForecastModel.swift. Unknown values read as Automatic.
+    @AppStorage(ForecastModel.storageKey) private var forecastModelRaw = ForecastModel.defaultStorageValue
+
+    var body: some View {
+        List {
+            Section {
+                // Bound through fromStorage so an unrecognised stored value shows Automatic selected, matching how forecasts behave.
+                Picker("Forecast Source", selection: Binding(
+                    get: { ForecastModel.fromStorage(forecastModelRaw) },
+                    set: { forecastModelRaw = $0.storageValue }
+                )) {
+                    ForEach(ForecastModel.allCases) { model in
+                        Text(model.displayName).tag(model)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } footer: {
+                Text("Choosing a specific model skips the National Weather Service for forecasts. Weather alerts still come from the National Weather Service.")
+            }
+        }
+        .navigationTitle("Forecast Source")
     }
 }
 

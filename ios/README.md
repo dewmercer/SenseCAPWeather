@@ -500,6 +500,13 @@ file, rather than the two copies diverging.
 
 ## Settings screen
 
+**Forecast Source** (added in 1.2.0): a third `NavigationLink`,
+`ForecastSourceSettingsView`, stores `ForecastModel` (`Models/ForecastModel.swift`)
+under `@AppStorage("forecastModel")`. `ForecastView`/`LocalForecastView` read it,
+pass it to `ForecastService`, and reload when it changes (`.task(id:)`).
+Automatic = NWS then Open-Meteo; any named model goes to Open-Meteo only, with no
+NWS attempt and no fallback. NWS alerts are unaffected.
+
 The dashboard's ellipsis (⋯) toolbar button opens `SettingsView.swift`'s
 `SettingsView` — a sheet whose top-level page is just a short list of
 `NavigationLink`s (**Appearance**, **Units**) plus the destructive "Change

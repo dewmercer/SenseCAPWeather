@@ -157,6 +157,8 @@ built-in "medium/large" snapping to give it a sensible default size.
 
 ## Settings screen
 
+The **Forecast Source** page (1.2.0) is a copy of iOS's — see `ios/README.md`'s "Settings screen".
+
 Same `Views/SettingsView.swift` structure as iOS — see
 [`ios/README.md`](../ios/README.md)'s "Settings screen" section for the
 full story (the ellipsis toolbar button opens a sheet whose top-level page

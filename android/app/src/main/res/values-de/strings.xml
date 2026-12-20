@@ -263,4 +263,8 @@
         <item quantity="one">Über %1$d Tag seit %2$s.</item>
         <item quantity="other">Über %1$d Tage seit %2$s.</item>
     </plurals>
+    <string name="forecast_source">Vorhersagequelle</string>
+    <string name="forecast_source_automatic">Automatisch (NWS, dann Open-Meteo)</string>
+    <string name="forecast_model_caption">Modell: %1$s</string>
+    <string name="forecast_source_footer">Wenn Sie ein bestimmtes Modell wählen, wird der National Weather Service für Vorhersagen übersprungen. Wetterwarnungen kommen weiterhin vom National Weather Service.</string>
 </resources>

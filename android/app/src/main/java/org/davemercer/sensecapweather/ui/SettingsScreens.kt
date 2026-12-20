@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -64,6 +65,7 @@ import org.davemercer.sensecapweather.formatting.TemperatureUnit
 import org.davemercer.sensecapweather.formatting.sortedByLabel
 import org.davemercer.sensecapweather.indicator.AddIndicatorScreen
 import org.davemercer.sensecapweather.models.AppTheme
+import org.davemercer.sensecapweather.models.ForecastModel
 import org.davemercer.sensecapweather.models.MeasurementInfo
 import org.davemercer.sensecapweather.models.TileOrder
 import org.davemercer.sensecapweather.widget.WidgetUpdater
@@ -79,6 +81,7 @@ fun SettingsNavigation(route: Route, state: DashboardState, onNavigate: (Route) 
         Route.SETTINGS -> SettingsRoot(onNavigate, back)
         Route.APPEARANCE -> AppearanceScreen(back)
         Route.UNITS -> UnitsScreen(back)
+        Route.FORECAST_SOURCE -> ForecastSourceScreen(back)
         Route.TILE_ORDER -> TileOrderScreen(state, back)
         Route.ADD_INDICATOR -> AddIndicatorScreen(back)
         Route.ABOUT -> AboutScreen(back) { onNavigate(Route.LICENSES) }
@@ -120,6 +123,7 @@ private fun SettingsRoot(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
         Column(modifier.verticalScroll(rememberScrollState())) {
             NavRow(Icons.Filled.Contrast, stringResource(R.string.appearance)) { onNavigate(Route.APPEARANCE) }
             NavRow(Icons.Filled.Straighten, stringResource(R.string.units)) { onNavigate(Route.UNITS) }
+            NavRow(Icons.Filled.WbSunny, stringResource(R.string.forecast_source)) { onNavigate(Route.FORECAST_SOURCE) }
             NavRow(Icons.Filled.GridView, stringResource(R.string.tile_order)) { onNavigate(Route.TILE_ORDER) }
             HorizontalDivider()
             NavRow(Icons.Filled.SettingsInputAntenna, stringResource(R.string.add_sensecap_indicator), stringResource(R.string.add_indicator_footer)) {
@@ -202,6 +206,26 @@ private fun UnitsScreen(onBack: () -> Unit) {
             sortedByLabel(SpeedUnit.entries) { context.getString(it.labelRes) }.forEach {
                 RadioRow(stringResource(it.labelRes), units.speed == it) { app.settings.setSpeedUnit(it) }
             }
+        }
+    }
+}
+
+/** Settings → Forecast Source: Automatic (NWS, then Open-Meteo) or one Open-Meteo weather model. Alerts always come from NWS. */
+@Composable
+private fun ForecastSourceScreen(onBack: () -> Unit) {
+    val app = LocalContext.current.applicationContext as SenseCAPApplication
+    val model by app.settings.forecastModel.collectAsStateWithLifecycle()
+    SubPage(stringResource(R.string.forecast_source), onBack) { modifier ->
+        Column(modifier.verticalScroll(rememberScrollState())) {
+            ForecastModel.entries.forEach {
+                RadioRow(it.label ?: stringResource(R.string.forecast_source_automatic), model == it) { app.settings.setForecastModel(it) }
+            }
+            Text(
+                stringResource(R.string.forecast_source_footer),
+                Modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

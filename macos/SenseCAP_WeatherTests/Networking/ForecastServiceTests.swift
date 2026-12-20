@@ -79,4 +79,77 @@ final class ForecastServiceTests: XCTestCase {
         XCTAssertEqual(days.count, 1)
         XCTAssertEqual(days[0].high, 80)
     }
+
+    /// A named model must go straight to Open-Meteo for a US location: zero requests may reach NWS.
+    func testNamedModelSkipsNWS() async throws {
+        let seen = ForecastRequestLog()
+        MockURLProtocol.requestHandler = { request in
+            seen.add(request.url!.absoluteString)
+            return (200, #"{"hourly": {"time": ["2024-01-01T00:00"], "temperature_2m": [55], "weather_code": [3], "is_day": [1]}}"#.data(using: .utf8)!, [:])
+        }
+        let periods = try await service.fetchHourly(latitude: 47.6, longitude: -122.3, hours: 1, model: .ecmwf)
+        XCTAssertEqual(periods.first?.temperature, 55)
+        XCTAssertFalse(seen.urls.contains { $0.contains("api.weather.gov") })
+        XCTAssertTrue(seen.urls.allSatisfy { $0.contains("models=ecmwf_ifs025") })
+    }
+
+    /// If the chosen model's Open-Meteo request fails, the error surfaces; NWS must not be tried as a silent fallback.
+    func testNamedModelFailureDoesNotFallBackToNWS() async {
+        let seen = ForecastRequestLog()
+        MockURLProtocol.requestHandler = { request in
+            seen.add(request.url!.absoluteString)
+            return (500, Data(), [:])
+        }
+        do {
+            _ = try await service.fetchDaily(latitude: 47.6, longitude: -122.3, days: 1, model: .gfs)
+            XCTFail("expected a throw")
+        } catch OpenMeteoForecastError.http(let code) {
+            XCTAssertEqual(code, 500)
+        } catch {
+            XCTFail("expected OpenMeteoForecastError.http(500), got \(error)")
+        }
+        XCTAssertFalse(seen.urls.contains { $0.contains("api.weather.gov") })
+    }
+
+    /// Automatic (the default) keeps today's NWS-first behaviour.
+    func testAutomaticStillTriesNWSFirst() async throws {
+        let seen = ForecastRequestLog()
+        MockURLProtocol.requestHandler = { request in
+            seen.add(request.url!.absoluteString)
+            return (503, Data(), [:])
+        }
+        _ = try? await service.fetchHourly(latitude: 47.6, longitude: -122.3, hours: 1, model: .automatic)
+        XCTAssertTrue(seen.urls.first?.contains("api.weather.gov") ?? false)
+    }
+
+    /// A cancelled task using a named model must surface as cancellation, not a generic failure.
+    func testNamedModelCancellationPropagates() async {
+        MockURLProtocol.requestHandler = { _ in throw URLError(.cancelled) }
+        let svc: ForecastService = service
+        let task = Task { try await svc.fetchHourly(latitude: 1, longitude: 2, hours: 1, model: .icon) }
+        task.cancel()
+        do {
+            _ = try await task.value
+            XCTFail("expected cancellation")
+        } catch is CancellationError {
+        } catch {
+            XCTAssertTrue((error as? URLError)?.code == .cancelled || error is CancellationError)
+        }
+    }
+}
+
+/// Thread-safe list of request URLs seen by a MockURLProtocol handler.
+final class ForecastRequestLog: @unchecked Sendable {
+    /// Guards `storage`.
+    private let lock = NSLock()
+    /// The recorded URL strings, in arrival order.
+    private var storage: [String] = []
+
+    /// Records one request URL.
+    ///
+    /// - Parameter url: The absolute URL string of the request.
+    func add(_ url: String) { lock.lock(); storage.append(url); lock.unlock() }
+
+    /// A snapshot of the recorded URLs.
+    var urls: [String] { lock.lock(); defer { lock.unlock() }; return storage }
 }

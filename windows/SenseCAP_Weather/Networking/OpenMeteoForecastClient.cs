@@ -67,9 +67,10 @@ public sealed class OpenMeteoForecastClient
     /// <summary>
     /// Fetches the next <paramref name="hours"/> hourly forecast periods for a coordinate.
     /// </summary>
+    /// <param name="model">Open-Meteo model id sent as the <c>models</c> parameter (e.g. "ecmwf_ifs025"); null lets Open-Meteo choose.</param>
     /// <exception cref="OpenMeteoForecastException">On any request/response failure.</exception>
     public async Task<IReadOnlyList<HourlyForecastPeriod>> FetchHourlyAsync(
-        double latitude, double longitude, int hours = 24, CancellationToken cancellationToken = default)
+        double latitude, double longitude, int hours = 24, CancellationToken cancellationToken = default, string? model = null)
     {
         using var document = await FetchAsync(new Dictionary<string, string>
         {
@@ -80,7 +81,7 @@ public sealed class OpenMeteoForecastClient
             ["wind_speed_unit"] = "mph",
             ["forecast_days"] = "7",
             ["timezone"] = "UTC",
-        }, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken, model).ConfigureAwait(false);
 
         var root = document.RootElement;
         if (!root.TryGetProperty("hourly", out var hourly) || hourly.ValueKind != JsonValueKind.Object
@@ -103,7 +104,13 @@ public sealed class OpenMeteoForecastClient
             {
                 continue;
             }
-            var code = GetInt(codes, index) ?? 0;
+            var rawCode = GetInt(codes, index);
+            // A model with a short horizon (e.g. Météo-France) returns all-null entries past it: skip them rather than show a blank "Clear sky".
+            if (rawCode == null && GetInt(temperatures, index) == null)
+            {
+                continue;
+            }
+            var code = rawCode ?? 0;
             var isDaytime = (GetInt(isDayFlags, index) ?? 1) == 1;
             var windSpeed = GetDouble(windSpeeds, index);
             var windGust = GetDouble(windGusts, index);
@@ -125,9 +132,10 @@ public sealed class OpenMeteoForecastClient
     /// <summary>
     /// Fetches the next <paramref name="days"/> calendar days of daily (high/low) forecast for a coordinate.
     /// </summary>
+    /// <param name="model">Open-Meteo model id sent as the <c>models</c> parameter; null lets Open-Meteo choose.</param>
     /// <exception cref="OpenMeteoForecastException">On any request/response failure.</exception>
     public async Task<IReadOnlyList<DailyForecastPeriod>> FetchDailyAsync(
-        double latitude, double longitude, int days = 7, CancellationToken cancellationToken = default)
+        double latitude, double longitude, int days = 7, CancellationToken cancellationToken = default, string? model = null)
     {
         using var document = await FetchAsync(new Dictionary<string, string>
         {
@@ -138,7 +146,7 @@ public sealed class OpenMeteoForecastClient
             ["wind_speed_unit"] = "mph",
             ["forecast_days"] = "7",
             ["timezone"] = "UTC",
-        }, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken, model).ConfigureAwait(false);
 
         var root = document.RootElement;
         if (!root.TryGetProperty("daily", out var daily) || daily.ValueKind != JsonValueKind.Object
@@ -164,7 +172,13 @@ public sealed class OpenMeteoForecastClient
             {
                 continue;
             }
-            var code = GetInt(codes, index) ?? 0;
+            var rawCode = GetInt(codes, index);
+            // Same as hourly: an entry with no code and no temperatures at all is past the model's horizon.
+            if (rawCode == null && GetInt(highs, index) == null && GetInt(lows, index) == null)
+            {
+                continue;
+            }
+            var code = rawCode ?? 0;
             var windSpeed = GetDouble(windSpeeds, index);
             var windGust = GetDouble(windGusts, index);
 
@@ -251,11 +265,16 @@ public sealed class OpenMeteoForecastClient
     /// <summary>
     /// Builds and sends a GET request against the Open-Meteo forecast API.
     /// </summary>
+    /// <param name="query">The base query parameters.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <param name="model">Open-Meteo model id added as the <c>models</c> parameter; null adds none.</param>
     /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     /// <exception cref="OpenMeteoForecastException"><see cref="OpenMeteoForecastErrorKind.Network"/> for any other transport failure, <see cref="OpenMeteoForecastErrorKind.Http"/> for a non-200 status.</exception>
-    private async Task<JsonDocument> FetchAsync(IReadOnlyDictionary<string, string> query, CancellationToken cancellationToken)
+    private async Task<JsonDocument> FetchAsync(IReadOnlyDictionary<string, string> query, CancellationToken cancellationToken, string? model = null)
     {
-        var queryString = string.Join("&", query.Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));
+        // A given model id is sent as Open-Meteo's `models` parameter; null lets Open-Meteo choose.
+        var effective = model == null ? query : new Dictionary<string, string>(query) { ["models"] = model };
+        var queryString = string.Join("&", effective.Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));
         using var request = new HttpRequestMessage(HttpMethod.Get, $"{Host}?{queryString}");
         request.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
 
