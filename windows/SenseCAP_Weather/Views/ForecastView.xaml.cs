@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using SenseCAP_Weather.Models;
@@ -22,8 +23,40 @@ public partial class ForecastView : UserControl
     {
         InitializeComponent();
         Loc.TranslateTree(this);
-        Loaded += async (_, _) => await LoadAsync();
-        Unloaded += (_, _) => _loadCts?.Cancel();
+        Loaded += async (_, _) =>
+        {
+            // Unsubscribe first: Loaded can fire more than once without an Unloaded in between.
+            AppSettings.Instance.PropertyChanged -= OnSettingsChanged;
+            AppSettings.Instance.PropertyChanged += OnSettingsChanged;
+            await LoadAsync();
+        };
+        Unloaded += (_, _) =>
+        {
+            AppSettings.Instance.PropertyChanged -= OnSettingsChanged;
+            _loadCts?.Cancel();
+        };
+    }
+
+    /// <summary>Reloads the forecast when the user picks a different forecast source in Settings, so the screen never shows one model's data under another's caption.</summary>
+    /// <param name="sender">The settings singleton.</param>
+    /// <param name="e">Names the changed property; only <c>ForecastModel</c> triggers a reload.</param>
+    private async void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AppSettings.ForecastModel))
+        {
+            // Drop the previous model's cards at once so they never sit under the new caption while the reload runs.
+            DaysPanel.Children.Clear();
+            _hourly = [];
+            await Dispatcher.InvokeAsync(LoadAsync).Task.Unwrap();
+        }
+    }
+
+    /// <summary>Shows "Model: &lt;name&gt;" under the 7-Day Forecast heading when a specific model is chosen; hides it for Automatic.</summary>
+    private void UpdateModelCaption()
+    {
+        var model = AppSettings.Instance.ForecastModel;
+        ModelCaptionText.Text = Loc.F("Model: {0}", model.DisplayName());
+        ModelCaptionText.Visibility = model == ForecastModel.Automatic ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private async Task LoadAsync()
@@ -31,6 +64,8 @@ public partial class ForecastView : UserControl
         _loadCts?.Cancel();
         var cts = new CancellationTokenSource();
         _loadCts = cts;
+        UpdateModelCaption();
+        var model = AppSettings.Instance.ForecastModel;
 
         if (App.CredentialsStore.Current is not { } credentials)
         {
@@ -52,8 +87,8 @@ public partial class ForecastView : UserControl
             // returns whatever's available. This lets any of the 7-Day
             // Forecast's cards show its own hourly breakdown without a
             // second network round trip.
-            var hourlyTask = _forecastService.FetchHourlyAsync(info.Position.Latitude, info.Position.Longitude, 24 * 7, cts.Token);
-            var dailyTask = _forecastService.FetchDailyAsync(info.Position.Latitude, info.Position.Longitude, cancellationToken: cts.Token);
+            var hourlyTask = _forecastService.FetchHourlyAsync(info.Position.Latitude, info.Position.Longitude, 24 * 7, cts.Token, model);
+            var dailyTask = _forecastService.FetchDailyAsync(info.Position.Latitude, info.Position.Longitude, cancellationToken: cts.Token, model: model);
             await Task.WhenAll(hourlyTask, dailyTask);
             if (cts.Token.IsCancellationRequested)
             {
@@ -83,6 +118,9 @@ public partial class ForecastView : UserControl
         }
         catch (Exception ex)
         {
+            // Drop the previous cards so they never sit under a new model's caption beside the error.
+            DaysPanel.Children.Clear();
+            _hourly = [];
             ErrorText.Text = Loc.F("Forecast unavailable: {0}", ex.Message);
             ErrorText.Visibility = Visibility.Visible;
         }

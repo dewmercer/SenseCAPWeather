@@ -265,6 +265,15 @@ the user's chosen unit at render time, regex-parsing the wind text.
   `OpenMeteoForecastClient` (global, WMO weather-code vocabulary) for any
   non-cancellation failure — essential for the Local Forecast tab, which uses the
   device's own GPS location.
+- **Forecast source (iOS / macOS / Windows / Android, since 1.2.0)**: a setting
+  (`forecastModel`, same key and values on every platform) chooses *Automatic*
+  (the NWS-then-Open-Meteo behaviour above, the default) or one Open-Meteo
+  weather model (`best_match`, `ecmwf_ifs025`, `gfs_seamless`, `icon_seamless`,
+  `gem_seamless`, `meteofrance_seamless`, `ukmo_seamless`, `jma_seamless`). A
+  named model skips NWS entirely — even in the US — and is sent to Open-Meteo as
+  its `models` parameter; if that request fails the error is shown, with no
+  silent fall-back to NWS. The forecast screens caption the chosen model. NWS
+  *alerts* use their own client and are unaffected. Apache stays NWS-only.
 - **watchOS / Indicator**: no forecast screen.
 
 Each forecast card also shows an AQI figure from Open-Meteo where its shorter

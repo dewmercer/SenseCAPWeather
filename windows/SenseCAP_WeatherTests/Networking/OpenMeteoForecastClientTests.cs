@@ -98,4 +98,46 @@ public sealed class OpenMeteoForecastClientTests
         Assert.AreEqual(55, days[0].Low);
         Assert.AreEqual(WeatherIconKey.Sun, days[0].IconKey);
     }
+
+    /// <summary>A given model id must be sent as the <c>models</c> query parameter.</summary>
+    [TestMethod]
+    public async Task ModelParameterAddedWhenGiven()
+    {
+        var urls = new List<string>();
+        _handler.Handler = request =>
+        {
+            urls.Add(request.RequestUri!.ToString());
+            return JsonResponse("""{"hourly": {"time": ["2024-01-01T00:00"], "temperature_2m": [55], "weather_code": [3], "is_day": [1]}}""");
+        };
+        await _client.FetchHourlyAsync(1, 2, 1, model: "ecmwf_ifs025");
+        Assert.AreEqual(1, urls.Count);
+        StringAssert.Contains(urls[0], "models=ecmwf_ifs025");
+    }
+
+    /// <summary>With no model given, no <c>models</c> parameter may be sent.</summary>
+    [TestMethod]
+    public async Task NoModelParameterByDefault()
+    {
+        var urls = new List<string>();
+        _handler.Handler = request =>
+        {
+            urls.Add(request.RequestUri!.ToString());
+            return JsonResponse("""{"daily": {"time": ["2024-01-01"], "temperature_2m_max": [80], "temperature_2m_min": [60], "weather_code": [0]}}""");
+        };
+        await _client.FetchDailyAsync(1, 2, 1);
+        Assert.IsFalse(urls[0].Contains("models="));
+    }
+
+    /// <summary>Models with a short horizon (e.g. Météo-France) return all-null entries past it; those must be dropped, not rendered as sunny days with no temperatures.</summary>
+    [TestMethod]
+    public async Task PeriodsWithNoDataAreDropped()
+    {
+        _handler.Handler = _ => JsonResponse("""{"hourly": {"time": ["2024-01-01T00:00", "2024-01-01T01:00"], "temperature_2m": [55, null], "weather_code": [3, null], "is_day": [1, null]}}""");
+        var hours = await _client.FetchHourlyAsync(0, 0, 2);
+        Assert.AreEqual(1, hours.Count);
+
+        _handler.Handler = _ => JsonResponse("""{"daily": {"time": ["2024-01-01", "2024-01-02"], "temperature_2m_max": [80, null], "temperature_2m_min": [60, null], "weather_code": [0, null]}}""");
+        var days = await _client.FetchDailyAsync(0, 0, 2);
+        Assert.AreEqual(1, days.Count);
+    }
 }

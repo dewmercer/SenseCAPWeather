@@ -2,11 +2,15 @@ package org.davemercer.sensecapweather.networking
 
 import kotlinx.coroutines.test.runTest
 import org.davemercer.sensecapweather.R
+import org.davemercer.sensecapweather.models.ForecastModel
 import org.davemercer.sensecapweather.models.HistoryRange
 import org.davemercer.sensecapweather.models.NWSAlertSeverity
 import org.davemercer.sensecapweather.models.WeatherIconKey
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -271,5 +275,64 @@ class ForecastClientsTest {
             else 200 to """{"daily": {"time": ["2024-01-01"], "temperature_2m_max": [80], "temperature_2m_min": [60], "weather_code": [0]}}"""
         }
         assertEquals(80, service.fetchDaily(47.6, -122.3, 1).single().high)
+    }
+
+    // Forecast source (named model)
+
+    private val omHourly = """{"hourly": {"time": ["2024-01-01T00:00"], "temperature_2m": [55], "weather_code": [3], "is_day": [1]}}"""
+
+    /** A given model id must be sent as the `models` query parameter; none by default. */
+    @Test fun modelParameterAddedWhenGivenAndAbsentByDefault() = runTest {
+        mock.respond { 200 to omHourly }
+        openMeteo.fetchHourly(1.0, 2.0, 1, model = "ecmwf_ifs025")
+        assertTrue(mock.requests.single().url.query!!.contains("models=ecmwf_ifs025"))
+        mock.requests.clear()
+        openMeteo.fetchHourly(1.0, 2.0, 1)
+        assertFalse(mock.requests.single().url.query!!.contains("models="))
+    }
+
+    /** A named model must go straight to Open-Meteo for a US location: zero requests may reach NWS. */
+    @Test fun namedModelSkipsNws() = runTest {
+        mock.respond { 200 to omHourly }
+        assertEquals(55, service.fetchHourly(47.6, -122.3, 1, ForecastModel.ECMWF).single().temperature)
+        assertFalse(mock.requests.any { it.url.encodedPath.startsWith("/nws") })
+        assertTrue(mock.requests.all { it.url.query!!.contains("models=ecmwf_ifs025") })
+    }
+
+    /** If the chosen model's Open-Meteo request fails, the error surfaces; NWS must not be tried as a silent fallback. */
+    @Test fun namedModelFailureDoesNotFallBackToNws() = runTest {
+        mock.respond { 500 to "" }
+        try {
+            service.fetchDaily(47.6, -122.3, 1, ForecastModel.GFS); fail()
+        } catch (_: ServiceException.Http) {
+        }
+        assertFalse(mock.requests.any { it.url.encodedPath.startsWith("/nws") })
+    }
+
+    /** Automatic (the default) keeps today's NWS-first behaviour. */
+    @Test fun automaticStillTriesNwsFirst() = runTest {
+        mock.respond { 503 to "" }
+        try {
+            service.fetchHourly(47.6, -122.3, 1, ForecastModel.AUTOMATIC)
+        } catch (_: Exception) {
+        }
+        assertTrue(mock.requests.first().url.encodedPath.startsWith("/nws"))
+    }
+
+    /** Cancelling a named-model fetch must end as a cancellation, never as a swallowed failure. */
+    @Test fun namedModelCancellationPropagates() = runTest {
+        mock.respond { 200 to omHourly }
+        val job = launch(start = CoroutineStart.LAZY) { service.fetchHourly(1.0, 2.0, 1, ForecastModel.ICON) }
+        job.cancel()
+        job.join()
+        assertTrue(job.isCancelled)
+    }
+
+    /** Models with a short horizon (e.g. Météo-France) return all-null entries past it; those must be dropped, not rendered as sunny days with no temperatures. */
+    @Test fun openMeteoPeriodsWithNoDataAreDropped() = runTest {
+        mock.respond { 200 to """{"hourly": {"time": ["2024-01-01T00:00", "2024-01-01T01:00"], "temperature_2m": [55, null], "weather_code": [3, null], "is_day": [1, null]}}""" }
+        assertEquals(1, openMeteo.fetchHourly(0.0, 0.0, 2).size)
+        mock.respond { 200 to """{"daily": {"time": ["2024-01-01", "2024-01-02"], "temperature_2m_max": [80, null], "temperature_2m_min": [60, null], "weather_code": [0, null]}}""" }
+        assertEquals(1, openMeteo.fetchDaily(0.0, 0.0, 2).size)
     }
 }

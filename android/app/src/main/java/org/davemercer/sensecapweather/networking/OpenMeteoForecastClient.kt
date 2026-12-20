@@ -22,13 +22,15 @@ import java.time.Instant
 class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, private val baseUrl: String = HOST) {
     /**
      * @param hours how many hours to return.
+     * @param model Open-Meteo model id sent as the `models` parameter (e.g. "ecmwf_ifs025"); null lets Open-Meteo choose.
      * @return up to [hours] hourly periods.
      * @throws ServiceException on failure or a missing required array.
      */
-    suspend fun fetchHourly(latitude: Double, longitude: Double, hours: Int = 24): List<HourlyForecastPeriod> {
+    suspend fun fetchHourly(latitude: Double, longitude: Double, hours: Int = 24, model: String? = null): List<HourlyForecastPeriod> {
         val root = get(
             latitude, longitude,
             "hourly" to "temperature_2m,precipitation_probability,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m",
+            model,
         )
         val hourly = root.optJSONObject("hourly") ?: throw ServiceException.Malformed()
         val times = hourly.required("time")
@@ -41,7 +43,10 @@ class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, priv
         val directions = hourly.optJSONArray("wind_direction_10m")
         return (0 until times.length()).mapNotNull { i ->
             val time = (times.at(i) as? String)?.let(::parseOpenMeteoTime) ?: return@mapNotNull null
-            val code = (codes.at(i) as? Number)?.toInt() ?: 0
+            val rawCode = (codes.at(i) as? Number)?.toInt()
+            // A model with a short horizon (e.g. Météo-France) returns all-null entries past it: skip them rather than show a blank "Clear sky".
+            if (rawCode == null && (temperatures.at(i) as? Number) == null) return@mapNotNull null
+            val code = rawCode ?: 0
             val daytime = ((isDay.at(i) as? Number)?.toInt() ?: 1) == 1
             val speed = (speeds.at(i) as? Number)?.toDouble()
             HourlyForecastPeriod(
@@ -61,12 +66,14 @@ class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, priv
 
     /**
      * @param days how many days to return.
+     * @param model Open-Meteo model id sent as the `models` parameter; null lets Open-Meteo choose.
      * @return up to [days] daily periods, each dated noon UTC of its day.
      */
-    suspend fun fetchDaily(latitude: Double, longitude: Double, days: Int = 7): List<DailyForecastPeriod> {
+    suspend fun fetchDaily(latitude: Double, longitude: Double, days: Int = 7, model: String? = null): List<DailyForecastPeriod> {
         val root = get(
             latitude, longitude,
             "daily" to "weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant",
+            model,
         )
         val daily = root.optJSONObject("daily") ?: throw ServiceException.Malformed()
         val times = daily.required("time")
@@ -78,7 +85,10 @@ class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, priv
         val directions = daily.optJSONArray("wind_direction_10m_dominant")
         return (0 until times.length()).mapNotNull { i ->
             val date = (times.at(i) as? String)?.let { runCatching { Instant.parse("${it}T12:00:00Z") }.getOrNull() } ?: return@mapNotNull null
-            val code = (codes.at(i) as? Number)?.toInt() ?: 0
+            val rawCode = (codes.at(i) as? Number)?.toInt()
+            // Same as hourly: an entry with no code and no temperatures at all is past the model's horizon.
+            if (rawCode == null && (highs.at(i) as? Number) == null && (lows.at(i) as? Number) == null) return@mapNotNull null
+            val code = rawCode ?: 0
             val speed = (speeds.at(i) as? Number)?.toDouble()
             DailyForecastPeriod(
                 date = date,
@@ -98,14 +108,14 @@ class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, priv
     /** A required array, or Malformed. */
     private fun JSONObject.required(key: String): JSONArray = optJSONArray(key) ?: throw ServiceException.Malformed()
 
-    /** GETs the endpoint for a position in °F/mph/UTC with one extra parameter. */
-    private suspend fun get(latitude: Double, longitude: Double, extra: Pair<String, String>): JSONObject {
+    /** GETs the endpoint for a position in °F/mph/UTC with one extra parameter, plus `models` when [model] is given. */
+    private suspend fun get(latitude: Double, longitude: Double, extra: Pair<String, String>, model: String? = null): JSONObject {
         val url = urlWithQuery(
             baseUrl,
             listOf(
                 "latitude" to "$latitude", "longitude" to "$longitude", extra,
                 "temperature_unit" to "fahrenheit", "wind_speed_unit" to "mph", "forecast_days" to "7", "timezone" to "UTC",
-            ),
+            ) + listOfNotNull(model?.let { "models" to it }),
         )
         return parseObject(fetchText(http, url, mapOf("Accept" to "application/json")).second)
     }

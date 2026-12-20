@@ -44,7 +44,22 @@ public partial class SettingsWindow : Window
         SpeedCombo.ItemsSource = UnitExtensions.SpeedUnitsSortedByLabel.Select(u => u.Label()).ToList();
         SpeedCombo.SelectedIndex = UnitExtensions.SpeedUnitsSortedByLabel.ToList().IndexOf(AppSettings.Instance.SpeedUnit);
 
+        ForecastModelCombo.ItemsSource = Enum.GetValues<ForecastModel>().Select(m => m.DisplayName()).ToList();
+        ForecastModelCombo.SelectedIndex = Enum.GetValues<ForecastModel>().ToList().IndexOf(AppSettings.Instance.ForecastModel);
+
         _initializing = false;
+    }
+
+    /// <summary>Saves the chosen forecast source; the open forecast screens reload via AppSettings.PropertyChanged.</summary>
+    /// <param name="sender">The combo box.</param>
+    /// <param name="e">Selection change details.</param>
+    private void ForecastModelCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_initializing || ForecastModelCombo.SelectedIndex < 0)
+        {
+            return;
+        }
+        AppSettings.Instance.ForecastModel = Enum.GetValues<ForecastModel>()[ForecastModelCombo.SelectedIndex];
     }
 
     private void ThemeRadio_Checked(object sender, RoutedEventArgs e)

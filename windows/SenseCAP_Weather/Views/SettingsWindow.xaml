@@ -31,6 +31,11 @@
                 <TextBlock Text="WIND SPEED" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,6" />
                 <ComboBox x:Name="SpeedCombo" Margin="0,0,0,20" Padding="8" SelectionChanged="SpeedCombo_SelectionChanged" />
 
+                <TextBlock Text="FORECAST SOURCE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,6" />
+                <ComboBox x:Name="ForecastModelCombo" Margin="0,0,0,4" Padding="8" SelectionChanged="ForecastModelCombo_SelectionChanged" />
+                <TextBlock Text="Choosing a specific model skips the National Weather Service for forecasts. Weather alerts still come from the National Weather Service."
+                           TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,20" />
+
                 <!-- Tile Order: mirrors ios/macOS's TileOrderSettingsView. Move Up/Down buttons rather than drag-and-drop, which a WPF ListBox doesn't support out of the box, and a Hide/Show button in place of the per-row switches; each change is saved immediately (see TileOrder.cs). -->
                 <TextBlock Text="TILE ORDER" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,6" />
                 <TextBlock x:Name="TileOrderEmptyText" Text="The dashboard's tiles will appear here once its readings have loaded." TextWrapping="Wrap"

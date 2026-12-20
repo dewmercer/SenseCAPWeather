@@ -41,6 +41,7 @@ Windows, or that WPF does differently from SwiftUI:
   CredWrite/CredRead/CredDelete) via P/Invoke — the closest Windows
   equivalent of Keychain Services, storing the API ID/key under the
   current Windows user's own credential store.
+- **Forecast source (1.2.0)**: `AppSettings.ForecastModel`, stored in the same JSON file as its cross-platform string (so an unknown or removed model reads as Automatic instead of breaking the file); picked in the Settings window's *Forecast source* box, and the open forecast views reload on change.
 - **UserDefaults/`@AppStorage` → a small JSON settings file**:
   `Models/AppSettings.cs` persists the device EUI, display theme, and unit
   preferences to `%LOCALAPPDATA%\SenseCAP_Weather\settings.json`, and raises

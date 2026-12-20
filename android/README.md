@@ -185,7 +185,7 @@ uninstalled:
 |---|---|
 | Device EUI | `shared_prefs/credentials.xml` |
 | Application ID, API key | `shared_prefs/credentials.xml`, AES-GCM encrypted under the Keystore key `sensecap_credentials` |
-| Theme, units, tile order, wind-rose range, setup-guide flag | `shared_prefs/settings.xml` |
+| Theme, units, forecast source (`forecastModel`), tile order, wind-rose range, setup-guide flag | `shared_prefs/settings.xml` |
 | Records (daily summaries per device, up to 90 days) | `files/records/records-<EUI>.json` |
 | Widget's last reading and the station position | `shared_prefs/widget.xml` |
 | Radar map tiles (OpenStreetMap), cached by osmdroid | `cache/osmdroid/` (Android may clear it when space runs low) |

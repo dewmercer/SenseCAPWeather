@@ -263,4 +263,8 @@
         <item quantity="one">Over %1$d dag sinds %2$s.</item>
         <item quantity="other">Over %1$d dagen sinds %2$s.</item>
     </plurals>
+    <string name="forecast_source">Prognosebron</string>
+    <string name="forecast_source_automatic">Automatisch (NWS, daarna Open-Meteo)</string>
+    <string name="forecast_model_caption">Model: %1$s</string>
+    <string name="forecast_source_footer">Als je een specifiek model kiest, wordt de National Weather Service voor voorspellingen overgeslagen. Weerwaarschuwingen komen nog steeds van de National Weather Service.</string>
 </resources>

@@ -45,6 +45,10 @@ struct ForecastView: View {
 
     /// Fetches the NWS (or Open-Meteo fallback) forecast.
     private let forecastService = ForecastService()
+    /// The user's chosen forecast source (Settings → Forecast Source); Automatic = NWS, then Open-Meteo.
+    @AppStorage(ForecastModel.storageKey) private var forecastModelRaw = ForecastModel.defaultStorageValue
+    /// `forecastModelRaw` parsed; an unknown stored value reads as Automatic.
+    private var forecastModel: ForecastModel { ForecastModel.fromStorage(forecastModelRaw) }
     /// Fetches Open-Meteo air-quality data.
     private let airQualityClient = AirQualityClient()
 
@@ -76,7 +80,13 @@ struct ForecastView: View {
             .navigationTitle("Forecast")
             .navigationSubtitle(deviceName.map { String(localized: "at \($0)", comment: "Forecast subtitle: the station's name") } ?? "")
             .refreshable { await loadDetached() }
-            .task { await loadDetached() }
+            .task(id: forecastModelRaw) { await loadDetached() }
+            // Drop the previous model's cards at once so they never sit under the new model's caption while the reload runs.
+            .onChange(of: forecastModelRaw) { _, _ in
+                hourly = []
+                daily = []
+                errorMessage = nil
+            }
             .sheet(item: $selectedDay) { day in
                 DayHourlyForecastView(day: day, hours: hourlyPeriods(for: day), aqiForecast: aqiForecast)
             }
@@ -91,6 +101,12 @@ struct ForecastView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("7-Day Forecast")
                 .font(.headline)
+            // Name the model only when the user picked one; Automatic stays unlabelled as before.
+            if forecastModel != .automatic {
+                Text("Model: \(forecastModel.displayName)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 10)], spacing: 10) {
                 ForEach(daily) { day in
                     Button {
@@ -144,6 +160,10 @@ struct ForecastView: View {
         guard let client else { return }
         isLoading = true
         defer { isLoading = false }
+        // The model this load was started for. Changing the forecast source in Settings starts a new load,
+        // but this one runs in an unstructured Task (see loadDetached) and isn't cancelled, so it must not
+        // overwrite the newer model's forecast if it finishes last.
+        let requestedModel = forecastModel
         do {
             let info = try await client.fetchDeviceInfo()
             // Set as soon as we have it, same as DashboardView's own
@@ -156,9 +176,10 @@ struct ForecastView: View {
             // .prefix(hours)) rather than erroring. This lets any of the
             // 7-Day Forecast's cards show its own hourly breakdown without
             // a second network round trip — see hourlyPeriods(for:).
-            async let hourlyResult = forecastService.fetchHourly(latitude: info.position.latitude, longitude: info.position.longitude, hours: 24 * 7)
-            async let dailyResult = forecastService.fetchDaily(latitude: info.position.latitude, longitude: info.position.longitude)
+            async let hourlyResult = forecastService.fetchHourly(latitude: info.position.latitude, longitude: info.position.longitude, hours: 24 * 7, model: forecastModel)
+            async let dailyResult = forecastService.fetchDaily(latitude: info.position.latitude, longitude: info.position.longitude, model: forecastModel)
             let (fetchedHourly, fetchedDaily) = try await (hourlyResult, dailyResult)
+            guard requestedModel == forecastModel else { return }
             hourly = fetchedHourly
             daily = fetchedDaily
             errorMessage = nil
@@ -174,6 +195,7 @@ struct ForecastView: View {
             // leave whatever's already on screen alone rather than
             // clobbering it with a spurious "cancelled" error.
         } catch {
+            guard requestedModel == forecastModel else { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }

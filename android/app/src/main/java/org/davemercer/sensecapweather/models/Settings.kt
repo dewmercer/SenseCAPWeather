@@ -33,10 +33,14 @@ class SettingsRepository(context: Context) {
     private val _tileOrder = MutableStateFlow(TileOrder.decode(prefs.getString(TileOrder.STORAGE_KEY, "") ?: ""))
     private val _hiddenTiles = MutableStateFlow(TileOrder.decode(prefs.getString(TileOrder.HIDDEN_STORAGE_KEY, "") ?: ""))
     private val _windRoseRange = MutableStateFlow(HistoryRange.fromStorage(prefs.getString(KEY_WIND_ROSE_RANGE, null)))
+    private val _forecastModel = MutableStateFlow(ForecastModel.fromStorage(prefs.getString(ForecastModel.STORAGE_KEY, null)))
     private val _seenGuide = MutableStateFlow(prefs.getBoolean(KEY_SEEN_GUIDE, false))
 
     /** Light/Dark/System. */
     val theme: StateFlow<AppTheme> = _theme
+
+    /** Which weather model supplies forecasts (Automatic = NWS, then Open-Meteo). */
+    val forecastModel: StateFlow<ForecastModel> = _forecastModel
 
     /** Display units. */
     val units: StateFlow<UnitPreferences> = _units
@@ -82,6 +86,15 @@ class SettingsRepository(context: Context) {
     fun setSpeedUnit(unit: SpeedUnit) {
         prefs.edit().putString(UnitPreferenceKeys.SPEED, unit.storageValue).apply()
         _units.value = _units.value.copy(speed = unit)
+    }
+
+    /**
+     * Saves the forecast source; open forecast screens reload because they collect [forecastModel].
+     * @param model the model to use from now on.
+     */
+    fun setForecastModel(model: ForecastModel) {
+        prefs.edit().putString(ForecastModel.STORAGE_KEY, model.storageValue).apply()
+        _forecastModel.value = model
     }
 
     /**

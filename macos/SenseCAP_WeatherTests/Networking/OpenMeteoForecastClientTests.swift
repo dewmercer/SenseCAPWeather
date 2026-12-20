@@ -171,4 +171,40 @@ final class OpenMeteoForecastClientTests: XCTestCase {
         XCTAssertEqual(periods.count, 2)
         XCTAssertEqual(periods[1].iconKey, .sun) // code fell back to 0 (Clear) -> sun
     }
+
+    /// A given model id must be sent as the `models` query parameter.
+    func testModelParameterAddedWhenGiven() async throws {
+        let seen = ForecastRequestLog()
+        MockURLProtocol.requestHandler = { request in
+            seen.add(request.url!.absoluteString)
+            return (200, #"{"hourly": {"time": ["2024-01-01T00:00"], "temperature_2m": [55], "weather_code": [3], "is_day": [1]}}"#.data(using: .utf8)!, [:])
+        }
+        _ = try await client.fetchHourly(latitude: 1, longitude: 2, hours: 1, model: "ecmwf_ifs025")
+        XCTAssertTrue(seen.urls.allSatisfy { $0.contains("models=ecmwf_ifs025") })
+        XCTAssertEqual(seen.urls.count, 1)
+    }
+
+    /// With no model given, no `models` parameter may be sent (today's behaviour).
+    func testNoModelParameterByDefault() async throws {
+        let seen = ForecastRequestLog()
+        MockURLProtocol.requestHandler = { request in
+            seen.add(request.url!.absoluteString)
+            return (200, #"{"daily": {"time": ["2024-01-01"], "temperature_2m_max": [80], "temperature_2m_min": [60], "weather_code": [0]}}"#.data(using: .utf8)!, [:])
+        }
+        _ = try await client.fetchDaily(latitude: 1, longitude: 2, days: 1)
+        XCTAssertFalse(seen.urls.joined().contains("models="))
+    }
+
+    /// Models with a short horizon (e.g. Météo-France) return all-null entries past it; those must be dropped, not rendered as sunny days with no temperatures.
+    func testPeriodsWithNoDataAreDropped() async throws {
+        let hourlyBody = #"{"hourly": {"time": ["2024-01-01T00:00", "2024-01-01T01:00"], "temperature_2m": [55, null], "weather_code": [3, null], "is_day": [1, null]}}"#.data(using: .utf8)!
+        MockURLProtocol.requestHandler = { _ in (200, hourlyBody, [:]) }
+        let hours = try await client.fetchHourly(latitude: 0, longitude: 0, hours: 2)
+        XCTAssertEqual(hours.count, 1)
+
+        let dailyBody = #"{"daily": {"time": ["2024-01-01", "2024-01-02"], "temperature_2m_max": [80, null], "temperature_2m_min": [60, null], "weather_code": [0, null]}}"#.data(using: .utf8)!
+        MockURLProtocol.requestHandler = { _ in (200, dailyBody, [:]) }
+        let days = try await client.fetchDaily(latitude: 0, longitude: 0, days: 2)
+        XCTAssertEqual(days.count, 1)
+    }
 }
