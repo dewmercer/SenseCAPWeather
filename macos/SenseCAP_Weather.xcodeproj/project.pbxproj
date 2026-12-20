@@ -824,7 +824,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather.widgets;
 				PRODUCT_NAME = SenseCAP_Weather_Widgets;
 				SDKROOT = macosx;
@@ -852,7 +852,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather;
 				PRODUCT_MODULE_NAME = SenseCAP_Weather;
 				PRODUCT_NAME = "SenseCAP Weather";
@@ -922,7 +922,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather;
 				PRODUCT_MODULE_NAME = SenseCAP_Weather;
 				PRODUCT_NAME = "SenseCAP Weather";
@@ -1013,7 +1013,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather.widgets;
 				PRODUCT_NAME = SenseCAP_Weather_Widgets;
 				SDKROOT = macosx;
