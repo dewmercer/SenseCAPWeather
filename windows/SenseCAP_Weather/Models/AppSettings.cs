@@ -60,6 +60,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     private string _hiddenTilesStorage = "";
     private HistoryRange _windRoseRange = HistoryRange.Day;
     private ForecastModel _forecastModel = ForecastModel.Automatic;
+    private WindArrowConvention _windArrowConvention = WindArrowConvention.From;
 
     /// <summary>The SenseCAP device EUI, or null if onboarding hasn't completed yet.</summary>
     public string? DeviceEUI
@@ -129,6 +130,18 @@ public sealed class AppSettings : INotifyPropertyChanged
         set => SetProperty(ref _forecastModel, value);
     }
 
+    /// <summary>
+    /// Which way the Wind Direction chart's arrows and compass needle point
+    /// (Settings → Wind arrows): where the wind is coming from (the default) or
+    /// going. Persisted as its cross-platform storage string (key
+    /// <c>windArrowConvention</c> elsewhere).
+    /// </summary>
+    public WindArrowConvention WindArrowConvention
+    {
+        get => _windArrowConvention;
+        set => SetProperty(ref _windArrowConvention, value);
+    }
+
     /// <summary>The three unit choices bundled together, for <see cref="ReadingFormatter"/> call sites.</summary>
     public UnitPreferences UnitPreferences => new(TemperatureUnit, PressureUnit, SpeedUnit);
 
@@ -158,6 +171,7 @@ public sealed class AppSettings : INotifyPropertyChanged
                     settings._hiddenTilesStorage = stored.HiddenTiles ?? "";
                     settings._windRoseRange = stored.WindRoseRange ?? HistoryRange.Day;
                     settings._forecastModel = ForecastModelExtensions.FromStorage(stored.ForecastModel);
+                    settings._windArrowConvention = WindArrowConventionExtensions.FromStorage(stored.WindArrowConvention);
                 }
             }
         }
@@ -192,7 +206,7 @@ public sealed class AppSettings : INotifyPropertyChanged
             {
                 Directory.CreateDirectory(directory);
             }
-            var stored = new StoredSettings(DeviceEUI, Theme, TemperatureUnit, PressureUnit, SpeedUnit, TileOrderStorage, HiddenTilesStorage, WindRoseRange, ForecastModel.ToStorage());
+            var stored = new StoredSettings(DeviceEUI, Theme, TemperatureUnit, PressureUnit, SpeedUnit, TileOrderStorage, HiddenTilesStorage, WindRoseRange, ForecastModel.ToStorage(), WindArrowConvention.ToStorage());
             // Written to a sibling temp file and moved into place, so an
             // interrupted write (a crash, a power loss) leaves the previous
             // settings intact rather than a truncated file that Load() would
@@ -214,5 +228,5 @@ public sealed class AppSettings : INotifyPropertyChanged
     private sealed record StoredSettings(
         string? DeviceEUI, AppTheme Theme, TemperatureUnit TemperatureUnit, PressureUnit PressureUnit, SpeedUnit SpeedUnit,
         string? TileOrder = null, string? HiddenTiles = null, HistoryRange? WindRoseRange = null,
-        string? ForecastModel = null);
+        string? ForecastModel = null, string? WindArrowConvention = null);
 }

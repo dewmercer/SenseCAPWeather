@@ -49,6 +49,7 @@ import org.davemercer.sensecapweather.models.HistoryPoint
 import org.davemercer.sensecapweather.models.HistoryRange
 import org.davemercer.sensecapweather.models.MeasurementInfo
 import org.davemercer.sensecapweather.models.RainAccumulation
+import org.davemercer.sensecapweather.models.WindArrows
 import org.davemercer.sensecapweather.networking.AirQualityClient
 import org.davemercer.sensecapweather.networking.SenseCAPClient
 import java.time.Instant
@@ -81,12 +82,16 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
     var range by remember { mutableStateOf(HistoryRange.DAY) }
     var points by remember { mutableStateOf<List<HistoryPoint>>(emptyList()) }
     var rawRain by remember { mutableStateOf<List<HistoryPoint>>(emptyList()) }
+    // Wind Direction only: Wind Speed readings (m/s) that colour the arrows; empty if unavailable.
+    var windSpeeds by remember { mutableStateOf<List<HistoryPoint>>(emptyList()) }
+    val convention by app.settings.windArrowConvention.collectAsStateWithLifecycle()
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var viewport by remember { mutableStateOf<ChartViewport?>(null) }
     var selected by remember { mutableStateOf<HistoryPoint?>(null) }
     val measurementID = (source as? ChartSource.SenseCAP)?.measurementID
     val isRain = measurementID == RainAccumulation.MEASUREMENT_ID
+    val isWind = measurementID == WindArrows.DIRECTION_ID
 
     LaunchedEffect(range) {
         loading = true
@@ -98,14 +103,26 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
                         val raw = client.fetchHistory(source.measurementID, range, RainAccumulation.TRAILING_WINDOW_SECONDS)
                         points = RainAccumulation.trailingTotals(raw, displayStart = Instant.now().minusSeconds(range.spanSeconds))
                         rawRain = raw
+                        windSpeeds = emptyList()
                     } else {
                         points = client.fetchHistory(source.measurementID, range)
                         rawRain = emptyList()
+                        // Wind speed only colours the arrows, so a failure here leaves them gray.
+                        windSpeeds = if (isWind) {
+                            try {
+                                client.fetchHistory(WindArrows.SPEED_ID, range)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                emptyList()
+                            }
+                        } else emptyList()
                     }
                 }
                 is ChartSource.AirQuality -> {
                     points = AirQualityClient().fetchHistory(source.position.latitude, source.position.longitude, range)
                     rawRain = emptyList()
+                    windSpeeds = emptyList()
                 }
             }
             error = null
@@ -150,6 +167,24 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
         }
         else -> null
     }
+    /**
+     * Wind Direction only: the Wind Speed reading (m/s) taken within ten minutes of a time.
+     * @param date the time to look near.
+     * @return the nearest speed, or null if none is that close.
+     */
+    fun speedNear(date: Instant): Double? =
+        WindArrows.nearest(windSpeeds, date)?.takeIf { kotlin.math.abs(it.date.epochSecond - date.epochSecond) <= 10 * 60 }?.value
+
+    /**
+     * Wind Direction only: "NNE 25°", plus " · 8.0 mph" when a speed reading is available.
+     * @param point a direction reading (degrees).
+     * @return the compass point, bearing and, if known, wind speed in the display unit.
+     */
+    fun windDescription(point: HistoryPoint): String {
+        val text = "${Format.compass(context, point.value)} ${Math.round(point.value)}°"
+        val speed = speedNear(point.date)?.let { ReadingFormatter.chartValue(WindArrows.SPEED_ID, it, "m/s", units) }
+        return if (speed == null) text else "$text · ${String.format(Locale.ROOT, "%.1f", speed.first)} ${speed.second}"
+    }
     val span = vp?.zoomSpan ?: range.spanSeconds.toDouble()
     val xSkeleton = when {
         span <= 36 * 3600 -> "jm"
@@ -177,7 +212,31 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
                     }
                     points.isEmpty() || vp == null -> Caption(stringResource(R.string.no_data_for_range))
                     else -> Column(Modifier.alpha(if (loading) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (isWind) {
+                            // A bearing's min/max is meaningless, so the compass takes Min/Max's place.
+                            val shown = selected ?: visible.lastOrNull() ?: converted.last()
+                            val trailFrom = shown.date.epochSecond - vp.visibleSpan / 4
+                            val earlier = converted.filter { it.date.epochSecond >= trailFrom && it.date < shown.date }
+                            val trail = if (earlier.size > 10) List(10) { earlier[Math.round(it * (earlier.size - 1) / 9.0).toInt()] } else earlier
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                WindCompass(shown.value, trail.map { it.value }, windSpeedColor(speedNear(shown.date)), convention)
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(windDescription(shown), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Caption(Format.dateShortTime(shown.date))
+                                    Row {
+                                        FilledTonalIconButton({ viewport = vp.zoomed(vp.visibleSpan / 2) }, enabled = vp.canZoomIn) {
+                                            Icon(Icons.Filled.ZoomIn, stringResource(R.string.zoom_in))
+                                        }
+                                        FilledTonalIconButton({ viewport = vp.zoomed(vp.visibleSpan * 2) }, enabled = vp.isZoomed) {
+                                            Icon(Icons.Filled.ZoomOut, stringResource(R.string.zoom_out))
+                                        }
+                                        FilledTonalIconButton({ viewport = vp.reset() }, enabled = vp.isZoomed) {
+                                            Icon(Icons.Filled.Refresh, stringResource(R.string.reset_zoom))
+                                        }
+                                    }
+                                }
+                            }
+                        } else Row(verticalAlignment = Alignment.CenterVertically) {
                             Extreme(stringResource(R.string.min), visible.minOfOrNull { it.value }?.let(::format), Icons.Filled.ArrowDownward)
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
                                 FilledTonalIconButton({ viewport = vp.zoomed(vp.visibleSpan / 2) }, enabled = vp.canZoomIn) {
@@ -201,7 +260,7 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
                                 Text(total?.let(::format) ?: "—", style = MaterialTheme.typography.titleSmall)
                             }
                         }
-                        selected?.let {
+                        if (!isWind) selected?.let {
                             Caption("${Format.dateShortTime(it.date)} · ${format(it.value)}") // same formatting as Min/Max
                         }
                         LineChart(
@@ -211,7 +270,17 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
                             onSelect = { selected = it },
                             selected = selected?.let { s -> converted.firstOrNull { it.date == s.date } },
                             modifier = Modifier.fillMaxWidth().weight(1f),
+                            // Arrows are bucketed over the whole range so they stay put while scrolling and
+                            // only thin out or fill in as the zoom changes (about 24 across the window).
+                            windStrip = if (isWind) {
+                                val count = Math.ceil(vp.fullSpan / vp.visibleSpan * 24).toInt()
+                                WindStrip(
+                                    WindArrows.arrows(points, windSpeeds, Instant.ofEpochSecond(vp.fullStart.toLong()), Instant.ofEpochSecond(vp.fullEnd.toLong()), count),
+                                    convention,
+                                )
+                            } else null,
                         )
+                        if (isWind) WindLegend(units, convention)
                     }
                 }
             }

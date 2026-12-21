@@ -55,6 +55,11 @@ struct HistoryChartView: View {
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    /// Wind Direction only: which way the strip's arrows and the compass needle point — Settings → Wind Arrows.
+    @AppStorage(WindArrowConvention.storageKey) private var windArrowConventionRaw = WindArrowConvention.defaultStorageValue
+    /// Wind Direction only: the Wind Speed ("4105") readings for the same range, in m/s, used to colour the
+    /// arrows. Empty for every other chart, and when the speed fetch fails (the arrows then show gray).
+    @State private var windSpeedPoints: [HistoryPoint] = []
     /// Whether a load is currently in flight.
     @State private var isLoading = false
     /// Message to show if the last load failed, or nil.
@@ -143,14 +148,23 @@ struct HistoryChartView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         VStack(spacing: 12) {
-                            extremesRow
-                                .padding(.horizontal)
+                            if isWindDirection {
+                                windHeader
+                                    .padding(.horizontal)
+                            } else {
+                                extremesRow
+                                    .padding(.horizontal)
+                            }
                             if isRainAccumulation {
                                 rainTotalRow
                                     .padding(.horizontal)
                             }
                             chart
                                 .padding(.horizontal)
+                            if isWindDirection {
+                                windLegend
+                                    .padding(.horizontal)
+                            }
                         }
                         .opacity(isLoading ? 0.4 : 1)
                     }
@@ -188,11 +202,27 @@ struct HistoryChartView: View {
         return measurementID == RainAccumulation.measurementID
     }
 
+    /// True when this chart is showing Wind Direction, which gets an arrow
+    /// strip and a compass instead of a line — a bearing's numeric value
+    /// wraps at north (350° to 10° is a 20° change, not 340°), so a line
+    /// misleads.
+    private var isWindDirection: Bool {
+        guard case .sensecap(let measurementID) = source else { return false }
+        return measurementID == WindArrows.directionID
+    }
+
+    /// The user's chosen arrow convention, parsed from storage.
+    private var windArrowConvention: WindArrowConvention {
+        WindArrowConvention.fromStorage(windArrowConventionRaw)
+    }
+
     /// This chart's y-axis domain: zero to 10% above the highest plotted
     /// value for Rain Accumulation, the data range padded 10% above and
-    /// below for `paddedYAxisMeasurementIDs`, or nil to let Swift Charts
-    /// pick its own automatic domain for everything else.
+    /// below for `paddedYAxisMeasurementIDs`, a fixed 0...1 for Wind
+    /// Direction (its arrows all sit on one row), or nil to let Swift
+    /// Charts pick its own automatic domain for everything else.
     private var paddedYDomain: ClosedRange<Double>? {
+        if isWindDirection { return 0...1 }
         // Rainfall is a quantity, not a level: "no rain" is a meaningful
         // zero and the filled area under the line should be read against it,
         // so this axis is anchored at 0 rather than fitted to the data's own
@@ -226,15 +256,21 @@ struct HistoryChartView: View {
     /// the conditional `.chartYScale(domain:)` can be applied only when
     /// `paddedYDomain` is non-nil without duplicating every other modifier.
     private var chartMarks: some View {
-        Chart(convertedPoints) { point in
-            AreaMark(x: .value("Time", point.date), y: .value("Value", point.value))
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(Color.accentColor.opacity(0.12))
+        Chart {
+            if isWindDirection {
+                windArrowMarks
+            } else {
+                ForEach(convertedPoints) { point in
+                    AreaMark(x: .value("Time", point.date), y: .value("Value", point.value))
+                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(Color.accentColor.opacity(0.12))
 
-            LineMark(x: .value("Time", point.date), y: .value("Value", point.value))
-                .interpolationMethod(.catmullRom)
-                .foregroundStyle(Color.accentColor)
-                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    LineMark(x: .value("Time", point.date), y: .value("Value", point.value))
+                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(Color.accentColor)
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                }
+            }
         }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 5)) { _ in
@@ -243,7 +279,9 @@ struct HistoryChartView: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading)
+            if !isWindDirection {
+                AxisMarks(position: .leading)
+            }
         }
         .chartXScale(domain: fullDomain ?? Date()...Date().addingTimeInterval(60))
         // Scrolling is only switched on while zoomed: a scrollable chart
@@ -528,13 +566,148 @@ struct HistoryChartView: View {
             Text(point.date.formatted(date: .abbreviated, time: .shortened))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-            Text("\(ReadingFormatter.formatValue(point.value)) \(unit)")
+            Text(isWindDirection ? windDescription(for: point) : "\(ReadingFormatter.formatValue(point.value)) \(unit)")
                 .font(.caption.weight(.semibold))
         }
         .padding(8)
         .background(.background, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
         .fixedSize()
+    }
+
+    // MARK: - Wind Direction (arrow strip + compass)
+
+    /// How many arrows fit across the visible window — about this many
+    /// show at once, whatever the zoom, so each stays legible on a phone.
+    private static let windArrowsOnScreen = 24
+
+    /// The arrow strip's arrows, bucketed so each covers `visibleSpan /
+    /// windArrowsOnScreen` seconds. Bucketing runs over the whole loaded
+    /// range (not just the visible part) so the arrows stay put while the
+    /// chart is scrolled, and thin out or fill in only when zoom changes.
+    private var windArrows: [WindArrow] {
+        guard let full = fullDomain, visibleSpan > 0 else { return [] }
+        let count = Int((fullSpan / visibleSpan * Double(Self.windArrowsOnScreen)).rounded(.up))
+        return WindArrows.arrows(directions: points, speeds: windSpeedPoints, in: full, targetCount: count)
+    }
+
+    /// The arrow marks: one rotated, speed-coloured arrow per bucket on a
+    /// single row, plus a vertical rule at the crosshair.
+    @ChartContentBuilder
+    private var windArrowMarks: some ChartContent {
+        ForEach(windArrows) { arrow in
+            PointMark(x: .value("Time", arrow.date), y: .value("Row", 0.5))
+                .symbol {
+                    WindArrowShape()
+                        .fill(WindSpeedPalette.color(forMPS: arrow.speedMPS))
+                        .frame(width: 11, height: 20)
+                        .rotationEffect(.degrees(windArrowConvention.rotation(forWindDirection: arrow.degrees)))
+                }
+        }
+        if let selectedDate, let nearest = nearestPoint(to: selectedDate) {
+            RuleMark(x: .value("Selected", nearest.date))
+                .foregroundStyle(.secondary.opacity(0.5))
+        }
+    }
+
+    /// The reading the compass shows: the one under the crosshair, else
+    /// the newest on screen.
+    private var compassPoint: HistoryPoint? {
+        if let selectedDate, let nearest = nearestPoint(to: selectedDate) { return nearest }
+        return visiblePoints.last ?? points.last
+    }
+
+    /// Bearings of up to ten earlier readings before `compassPoint`,
+    /// oldest first, drawn as the compass's fading trail — spread evenly
+    /// over the preceding quarter of the visible window so the trail shows
+    /// how the wind has been turning, not just the last few minutes.
+    private var compassTrail: [Double] {
+        guard let current = compassPoint else { return [] }
+        let from = current.date.addingTimeInterval(-visibleSpan / 4)
+        let earlier = points.filter { $0.date >= from && $0.date < current.date }
+        guard earlier.count > 10 else { return earlier.map(\.value) }
+        let step = Double(earlier.count - 1) / 9
+        return (0..<10).map { earlier[Int((Double($0) * step).rounded())].value }
+    }
+
+    /// The speed reading (m/s) taken closest to `date`, if one was taken within ten minutes of it.
+    private func windSpeedMPS(near date: Date) -> Double? {
+        guard let nearest = WindArrows.nearest(in: windSpeedPoints, to: date),
+              abs(nearest.date.timeIntervalSince(date)) <= 10 * 60 else { return nil }
+        return nearest.value
+    }
+
+    /// "NNE 25°" or, when a speed reading is available, "NNE 25° · 8.0 mph".
+    ///
+    /// - Parameter point: A direction reading (degrees).
+    /// - Returns: The compass point, bearing and, if known, wind speed in the display unit.
+    private func windDescription(for point: HistoryPoint) -> String {
+        var text = "\(WindCompassView.pointLabel(point.value)) \(Int(point.value.rounded()))°"
+        if let mps = windSpeedMPS(near: point.date) {
+            let speed = ReadingFormatter.chartValue(measurementID: WindArrows.speedID, rawValue: mps, fallbackUnit: "m/s", preferences: preferences)
+            text += " · \(String(format: "%.1f", speed.value)) \(speed.unit)"
+        }
+        return text
+    }
+
+    /// The compass dial beside a readout (bearing, speed, time) and the zoom controls, replacing Min/Max.
+    private var windHeader: some View {
+        let point = compassPoint
+        return HStack(spacing: 16) {
+            WindCompassView(
+                degrees: point?.value,
+                trail: compassTrail,
+                color: WindSpeedPalette.color(forMPS: point.flatMap { windSpeedMPS(near: $0.date) }),
+                convention: windArrowConvention
+            )
+            .frame(width: 92, height: 92)
+            VStack(alignment: .leading, spacing: 8) {
+                if let point {
+                    Text(windDescription(for: point))
+                        .font(.headline)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(point.date.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                zoomControls
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// The caption under the strip: which way the arrows point, and what their colours mean.
+    private var windLegend: some View {
+        let edges = WindArrows.speedBandEdgesMPS.map {
+            ReadingFormatter.chartValue(measurementID: WindArrows.speedID, rawValue: $0, fallbackUnit: "m/s", preferences: preferences)
+        }
+        let speedUnit = edges.first?.unit ?? "m/s"
+        let labels = [
+            "< \(String(format: "%.2g", edges[0].value))",
+            "\(String(format: "%.2g", edges[0].value))–\(String(format: "%.2g", edges[1].value))",
+            "\(String(format: "%.2g", edges[1].value))–\(String(format: "%.2g", edges[2].value))",
+            "≥ \(String(format: "%.2g", edges[2].value))"
+        ]
+        return VStack(spacing: 4) {
+            HStack(spacing: 10) {
+                ForEach(0..<labels.count, id: \.self) { band in
+                    HStack(spacing: 3) {
+                        WindArrowShape()
+                            .fill(WindSpeedPalette.color(forBand: band))
+                            .frame(width: 6, height: 11)
+                        Text(labels[band])
+                    }
+                }
+                Text(speedUnit)
+            }
+            Text(windArrowConvention == .from ? "Arrows point where the wind is coming from." : "Arrows point where the wind is going.")
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     /// Finds the plotted point closest in time to `date`, for crosshair snapping.
@@ -595,13 +768,24 @@ struct HistoryChartView: View {
                     displayStart: Date().addingTimeInterval(-range.spanSeconds)
                 )
                 rawRainPoints = raw
+                windSpeedPoints = []
             case .sensecap(let measurementID):
                 guard let client else { return }
                 points = try await client.fetchHistory(measurementID: measurementID, range: range)
                 rawRainPoints = []
+                if measurementID == WindArrows.directionID {
+                    // Wind speed only colours the arrows, so a failure here
+                    // just leaves them gray rather than failing the chart.
+                    let speeds = try? await client.fetchHistory(measurementID: WindArrows.speedID, range: range)
+                    try Task.checkCancellation()
+                    windSpeedPoints = speeds ?? []
+                } else {
+                    windSpeedPoints = []
+                }
             case .airQuality(let position):
                 points = try await airQualityClient.fetchHistory(latitude: position.latitude, longitude: position.longitude, range: range)
                 rawRainPoints = []
+                windSpeedPoints = []
             }
             errorMessage = nil
             resetZoom()

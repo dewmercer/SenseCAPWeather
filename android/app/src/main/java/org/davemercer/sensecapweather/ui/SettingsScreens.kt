@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.SettingsInputAntenna
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.WbCloudy
@@ -68,6 +69,7 @@ import org.davemercer.sensecapweather.models.AppTheme
 import org.davemercer.sensecapweather.models.ForecastModel
 import org.davemercer.sensecapweather.models.MeasurementInfo
 import org.davemercer.sensecapweather.models.TileOrder
+import org.davemercer.sensecapweather.models.WindArrowConvention
 import org.davemercer.sensecapweather.widget.WidgetUpdater
 
 /** The project's source code. */
@@ -82,6 +84,7 @@ fun SettingsNavigation(route: Route, state: DashboardState, onNavigate: (Route) 
         Route.APPEARANCE -> AppearanceScreen(back)
         Route.UNITS -> UnitsScreen(back)
         Route.FORECAST_SOURCE -> ForecastSourceScreen(back)
+        Route.WIND_ARROWS -> WindArrowsScreen(back)
         Route.TILE_ORDER -> TileOrderScreen(state, back)
         Route.ADD_INDICATOR -> AddIndicatorScreen(back)
         Route.ABOUT -> AboutScreen(back) { onNavigate(Route.LICENSES) }
@@ -124,6 +127,7 @@ private fun SettingsRoot(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
             NavRow(Icons.Filled.Contrast, stringResource(R.string.appearance)) { onNavigate(Route.APPEARANCE) }
             NavRow(Icons.Filled.Straighten, stringResource(R.string.units)) { onNavigate(Route.UNITS) }
             NavRow(Icons.Filled.WbSunny, stringResource(R.string.forecast_source)) { onNavigate(Route.FORECAST_SOURCE) }
+            NavRow(Icons.Filled.Navigation, stringResource(R.string.wind_arrows)) { onNavigate(Route.WIND_ARROWS) }
             NavRow(Icons.Filled.GridView, stringResource(R.string.tile_order)) { onNavigate(Route.TILE_ORDER) }
             HorizontalDivider()
             NavRow(Icons.Filled.SettingsInputAntenna, stringResource(R.string.add_sensecap_indicator), stringResource(R.string.add_indicator_footer)) {
@@ -222,6 +226,25 @@ private fun ForecastSourceScreen(onBack: () -> Unit) {
             }
             Text(
                 stringResource(R.string.forecast_source_footer),
+                Modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Settings → Wind Arrows: whether the Wind Direction chart's arrows (and compass needle) point to where the wind is coming from (default) or going. */
+@Composable
+private fun WindArrowsScreen(onBack: () -> Unit) {
+    val app = LocalContext.current.applicationContext as SenseCAPApplication
+    val convention by app.settings.windArrowConvention.collectAsStateWithLifecycle()
+    SubPage(stringResource(R.string.wind_arrows), onBack) { modifier ->
+        Column(modifier.verticalScroll(rememberScrollState())) {
+            RadioRow(stringResource(R.string.wind_arrows_from), convention == WindArrowConvention.FROM) { app.settings.setWindArrowConvention(WindArrowConvention.FROM) }
+            RadioRow(stringResource(R.string.wind_arrows_to), convention == WindArrowConvention.TO) { app.settings.setWindArrowConvention(WindArrowConvention.TO) }
+            Text(
+                stringResource(R.string.wind_arrows_footer),
                 Modifier.padding(16.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

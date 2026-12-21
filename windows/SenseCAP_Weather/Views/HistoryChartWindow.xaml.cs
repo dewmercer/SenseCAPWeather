@@ -52,6 +52,8 @@ public partial class HistoryChartWindow : Window
     /// <summary>Rain Accumulation only: the raw since-reset "4213" readings (mm, ascending, including the 24 hours of lead-in before the charted range) that <see cref="_rawPoints"/>' trailing totals were computed from — kept so Redraw() can measure the rain in whatever window is on screen (see <see cref="RainAccumulation.Total"/>). Empty for every other chart.</summary>
     private IReadOnlyList<HistoryPoint> _rawRainPoints = [];
     private string _unit = "";
+    /// <summary>Wind Direction only: the Wind Speed ("4105") readings for the same range, in m/s, used to colour the arrows. Empty for every other chart, and when the speed fetch fails (the arrows then draw gray).</summary>
+    private IReadOnlyList<HistoryPoint> _windSpeedPoints = [];
     /// <summary>The plotted (converted) points behind the current drawing, kept around so mouse-move can find the nearest one without recomputing.</summary>
     private readonly List<(Point Screen, HistoryPoint Point)> _plotted = [];
 
@@ -143,6 +145,7 @@ public partial class HistoryChartWindow : Window
         {
             IReadOnlyList<HistoryPoint> points;
             IReadOnlyList<HistoryPoint> rawRain = [];
+            IReadOnlyList<HistoryPoint> windSpeeds = [];
             if (_source.IsAirQuality)
             {
                 points = await _airQualityClient.FetchHistoryAsync(_source.Position!.Latitude, _source.Position.Longitude, range, token);
@@ -168,6 +171,19 @@ public partial class HistoryChartWindow : Window
                 else
                 {
                     points = await client.FetchHistoryAsync(_source.MeasurementID!, range, token);
+                    if (_source.MeasurementID == WindArrows.DirectionID)
+                    {
+                        // Wind speed only colours the arrows, so a failure
+                        // here just leaves them gray rather than failing the chart.
+                        try
+                        {
+                            windSpeeds = await client.FetchHistoryAsync(WindArrows.SpeedID, range, token);
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            windSpeeds = [];
+                        }
+                    }
                 }
             }
             else
@@ -180,6 +196,7 @@ public partial class HistoryChartWindow : Window
             }
             _rawPoints = points;
             _rawRainPoints = rawRain;
+            _windSpeedPoints = windSpeeds;
             // A new range never opens zoomed into the previous one's window.
             _zoom = null;
             Redraw();
@@ -226,6 +243,11 @@ public partial class HistoryChartWindow : Window
         _crosshairLine = null;
         _crosshairDot = null;
         _tooltip = null;
+        // Min/Max is the default header; a Wind Direction chart swaps it for the compass (DrawWindChart).
+        MinPanel.Visibility = Visibility.Visible;
+        MaxPanel.Visibility = Visibility.Visible;
+        WindCompassPanel.Visibility = Visibility.Collapsed;
+        WindLegendPanel.Visibility = Visibility.Collapsed;
 
         if (_rawPoints.Count == 0)
         {
@@ -274,6 +296,16 @@ public partial class HistoryChartWindow : Window
         var spanX = Math.Max(1, maxX - minX);
         var visible = converted.Where(p => p.Date >= _drawnDomain.Start && p.Date <= _drawnDomain.End).ToList();
         UpdateZoomButtons();
+
+        if (IsWind)
+        {
+            // Arrow strip + compass instead of a line: a bearing's numeric
+            // value wraps at north (350° to 10° is a 20° change, not 340°),
+            // so a line misleads.
+            RainTotalPanel.Visibility = Visibility.Collapsed;
+            DrawWindChart(plotLeft, plotTop, plotWidth, plotHeight, minX, spanX, visible);
+            return;
+        }
 
         // Taken from the visible points only, before any axis padding/
         // zero-anchoring below widens minY/maxY: the true extremes of what's
@@ -656,7 +688,7 @@ public partial class HistoryChartWindow : Window
         });
         tooltipPanel.Children.Add(new TextBlock
         {
-            Text = $"{ReadingFormatter.FormatValue(nearest.Point.Value)} {_unit}",
+            Text = IsWind ? WindDescription(nearest.Point) : $"{ReadingFormatter.FormatValue(nearest.Point.Value)} {_unit}",
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
         });
@@ -672,15 +704,232 @@ public partial class HistoryChartWindow : Window
         Canvas.SetLeft(_tooltip, Math.Clamp(nearest.Screen.X - 50, 0, Math.Max(0, ChartCanvas.ActualWidth - 100)));
         Canvas.SetTop(_tooltip, 4);
         ChartCanvas.Children.Add(_tooltip);
+        if (IsWind)
+        {
+            UpdateCompass(nearest.Point);
+        }
     }
 
-    private void ChartCanvas_MouseLeave(object sender, MouseEventArgs e) => RemoveCrosshair();
+    private void ChartCanvas_MouseLeave(object sender, MouseEventArgs e)
+    {
+        RemoveCrosshair();
+        if (IsWind)
+        {
+            UpdateCompass(null);
+        }
+    }
 
     private void RemoveCrosshair()
     {
         if (_crosshairLine != null) ChartCanvas.Children.Remove(_crosshairLine);
         if (_crosshairDot != null) ChartCanvas.Children.Remove(_crosshairDot);
         if (_tooltip != null) ChartCanvas.Children.Remove(_tooltip);
+    }
+
+    // ---- Wind Direction (arrow strip + compass) --------------------------
+
+    /// <summary>How many arrows fit across the visible window — about this many show at once, whatever the zoom, so each stays legible. Mirrors HistoryChartView.swift's <c>windArrowsOnScreen</c>.</summary>
+    private const int WindArrowsOnScreen = 24;
+
+    /// <summary>True when this chart is showing Wind Direction, which gets an arrow strip and a compass instead of a line.</summary>
+    private bool IsWind => !_source.IsAirQuality && _source.MeasurementID == WindArrows.DirectionID;
+
+    /// <summary>The colour for a wind-speed band (calm to strong); index 4 is "no speed known".</summary>
+    private static readonly Color[] SpeedColors = [Colors.Teal, Colors.DodgerBlue, Colors.Orange, Colors.Red, Colors.Gray];
+
+    /// <summary>The colour for a wind speed.</summary>
+    /// <param name="mps">Wind speed in m/s, or null if unknown.</param>
+    /// <returns>The speed band's brush, or gray when <paramref name="mps"/> is null.</returns>
+    private static Brush SpeedBrush(double? mps) =>
+        new SolidColorBrush(SpeedColors[mps is { } speed ? WindArrows.SpeedBand(speed) : SpeedColors.Length - 1]);
+
+    /// <summary>Builds the arrow outline: tip up, notched tail, centred on (0, 0).</summary>
+    /// <param name="width">Arrow width in pixels; &gt; 0.</param>
+    /// <param name="height">Arrow height in pixels; &gt; 0.</param>
+    /// <param name="centerY">Y of the arrow's visual centre relative to its (0, 0) pivot; 0 for a centred arrow.</param>
+    /// <param name="brush">Fill.</param>
+    /// <returns>A polygon to position with Canvas.Left/Top and rotate with a RotateTransform about (0, 0).</returns>
+    private static Polygon ArrowShape(double width, double height, double centerY, Brush brush)
+    {
+        var top = centerY - height / 2;
+        var bottom = centerY + height / 2;
+        return new Polygon
+        {
+            Fill = brush,
+            Points = [new Point(0, top), new Point(width / 2, bottom), new Point(0, bottom - height * 0.25), new Point(-width / 2, bottom)],
+        };
+    }
+
+    /// <summary>The Wind Speed reading (m/s) closest to a time, if one was taken within ten minutes of it.</summary>
+    /// <param name="date">The time to look near.</param>
+    /// <returns>The speed in m/s, or null.</returns>
+    private double? WindSpeedNear(DateTimeOffset date) =>
+        WindArrows.Nearest(_windSpeedPoints, date) is { } nearest && Math.Abs((nearest.Date - date).TotalMinutes) <= 10 ? nearest.Value : null;
+
+    /// <summary>"NNE 25°" or, when a speed reading is available, "NNE 25° · 8.0 mph".</summary>
+    /// <param name="point">A direction reading (degrees).</param>
+    /// <returns>The compass point, bearing and, if known, the wind speed in the display unit.</returns>
+    private string WindDescription(HistoryPoint point)
+    {
+        var label = MeasurementInfo.LocalizedCompassPoint(MeasurementInfo.CompassLabel(point.Value));
+        var text = $"{label} {Math.Round(point.Value):0}°";
+        if (WindSpeedNear(point.Date) is { } mps)
+        {
+            var (value, unit) = ReadingFormatter.ChartValue(WindArrows.SpeedID, mps, "m/s", AppSettings.Instance.UnitPreferences);
+            text += $" · {value.ToString("F1", CultureInfo.InvariantCulture)} {unit}";
+        }
+        return text;
+    }
+
+    /// <summary>Draws the Wind Direction chart: a faint baseline, the time axis, and one rotated, speed-coloured arrow per time bucket. Bucketing runs over the whole loaded range (not just the visible part) so the arrows stay put while scrolling and only thin out or fill in when the zoom changes.</summary>
+    /// <param name="plotLeft">Plot area's left edge, in canvas pixels.</param>
+    /// <param name="plotTop">Plot area's top edge, in canvas pixels.</param>
+    /// <param name="plotWidth">Plot area's width, in canvas pixels; &gt;= 1.</param>
+    /// <param name="plotHeight">Plot area's height, in canvas pixels; &gt;= 1.</param>
+    /// <param name="minX">Unix milliseconds at the plot's left edge.</param>
+    /// <param name="spanX">Milliseconds across the plot; &gt;= 1.</param>
+    /// <param name="visible">The points inside the drawn window (for crosshair snapping).</param>
+    private void DrawWindChart(double plotLeft, double plotTop, double plotWidth, double plotHeight, long minX, long spanX,
+        IReadOnlyList<(DateTimeOffset Date, double Value)> visible)
+    {
+        MinPanel.Visibility = Visibility.Collapsed;
+        MaxPanel.Visibility = Visibility.Collapsed;
+        WindCompassPanel.Visibility = Visibility.Visible;
+        ExtremesPanel.Visibility = Visibility.Visible;
+
+        double ScreenX(DateTimeOffset date) => plotLeft + (date.ToUnixTimeMilliseconds() - minX) / (double)spanX * plotWidth;
+        var rowY = plotTop + plotHeight / 2;
+
+        DrawXAxis(plotLeft, plotTop, plotWidth, plotHeight);
+        ChartCanvas.Children.Add(new Line
+        {
+            X1 = plotLeft, X2 = plotLeft + plotWidth, Y1 = rowY, Y2 = rowY,
+            Stroke = (Brush)FindResource("Brush.Border"), StrokeThickness = 1, Opacity = 0.5,
+        });
+
+        var (dataStart, dataEnd) = DataDomain();
+        var count = (int)Math.Ceiling((dataEnd - dataStart).TotalSeconds / Math.Max(DrawnSpan.TotalSeconds, 1) * WindArrowsOnScreen);
+        foreach (var arrow in WindArrows.Arrows(_rawPoints, _windSpeedPoints, dataStart, dataEnd, count)
+                     .Where(a => a.Date >= _drawnDomain.Start && a.Date <= _drawnDomain.End))
+        {
+            var shape = ArrowShape(11, 20, 0, SpeedBrush(arrow.SpeedMPS));
+            shape.RenderTransform = new RotateTransform(AppSettings.Instance.WindArrowConvention.Rotation(arrow.Degrees));
+            Canvas.SetLeft(shape, ScreenX(arrow.Date));
+            Canvas.SetTop(shape, rowY);
+            ChartCanvas.Children.Add(shape);
+        }
+
+        foreach (var point in visible)
+        {
+            _plotted.Add((new Point(ScreenX(point.Date), rowY), new HistoryPoint(point.Date, point.Value)));
+        }
+        DrawWindLegend();
+        UpdateCompass(null);
+    }
+
+    /// <summary>Fills in the caption under the chart: the four speed-band swatches (in the display unit) and which way the arrows point.</summary>
+    private void DrawWindLegend()
+    {
+        var preferences = AppSettings.Instance.UnitPreferences;
+        var edges = WindArrows.SpeedBandEdgesMPS.Select(e => ReadingFormatter.ChartValue(WindArrows.SpeedID, e, "m/s", preferences)).ToList();
+        string F(double v) => v.ToString("G2", CultureInfo.InvariantCulture);
+        string[] labels = [$"< {F(edges[0].Value)}", $"{F(edges[0].Value)}–{F(edges[1].Value)}", $"{F(edges[1].Value)}–{F(edges[2].Value)}", $"≥ {F(edges[2].Value)}"];
+        var secondary = (Brush)FindResource("Brush.TextSecondary");
+
+        var swatches = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        for (var band = 0; band < labels.Length; band++)
+        {
+            var swatch = new Canvas { Width = 8, Height = 12, Margin = new Thickness(0, 0, 3, 0), VerticalAlignment = VerticalAlignment.Center };
+            var shape = ArrowShape(6, 11, 0, new SolidColorBrush(SpeedColors[band]));
+            Canvas.SetLeft(shape, 4);
+            Canvas.SetTop(shape, 6);
+            swatch.Children.Add(shape);
+            swatches.Children.Add(swatch);
+            swatches.Children.Add(new TextBlock { Text = labels[band], FontSize = 10, Foreground = secondary, Margin = new Thickness(0, 0, 10, 0) });
+        }
+        swatches.Children.Add(new TextBlock { Text = edges[0].Unit, FontSize = 10, Foreground = secondary });
+
+        WindLegendPanel.Children.Clear();
+        WindLegendPanel.Children.Add(swatches);
+        WindLegendPanel.Children.Add(new TextBlock
+        {
+            Text = Loc.T(AppSettings.Instance.WindArrowConvention == WindArrowConvention.From
+                ? "Arrows point where the wind is coming from." : "Arrows point where the wind is going."),
+            FontSize = 10, Foreground = secondary, HorizontalAlignment = HorizontalAlignment.Center,
+        });
+        WindLegendPanel.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Redraws the compass dial and its readout for one reading: a needle along its bearing (per the arrow convention) and fading dots on the rim for up to ten earlier readings, spread over the preceding quarter of the visible window so the trail shows how the wind has been turning.</summary>
+    /// <param name="selected">The reading under the crosshair, or null to show the newest reading in the drawn window (else the newest loaded).</param>
+    private void UpdateCompass(HistoryPoint? selected)
+    {
+        CompassCanvas.Children.Clear();
+        var current = selected
+            ?? _rawPoints.Where(p => p.Date >= _drawnDomain.Start && p.Date <= _drawnDomain.End).OrderBy(p => p.Date).LastOrDefault()
+            ?? _rawPoints.OrderBy(p => p.Date).LastOrDefault();
+        if (current is null)
+        {
+            WindReadoutText.Text = "";
+            WindTimeText.Text = "";
+            return;
+        }
+        var convention = AppSettings.Instance.WindArrowConvention;
+        var brush = SpeedBrush(WindSpeedNear(current.Date));
+        const double size = 84, radius = size / 2 - 1, center = size / 2;
+        var secondary = (Brush)FindResource("Brush.TextSecondary");
+
+        var rim = new Ellipse { Width = radius * 2, Height = radius * 2, Stroke = secondary, StrokeThickness = 1, Opacity = 0.6 };
+        Canvas.SetLeft(rim, center - radius);
+        Canvas.SetTop(rim, center - radius);
+        CompassCanvas.Children.Add(rim);
+        for (var tick = 0; tick < 16; tick++)
+        {
+            var length = tick % 4 == 0 ? radius * 0.14 : radius * 0.07;
+            var angle = tick * 22.5 * Math.PI / 180;
+            CompassCanvas.Children.Add(new Line
+            {
+                X1 = center + Math.Sin(angle) * radius, Y1 = center - Math.Cos(angle) * radius,
+                X2 = center + Math.Sin(angle) * (radius - length), Y2 = center - Math.Cos(angle) * (radius - length),
+                Stroke = secondary, StrokeThickness = 1,
+            });
+        }
+        foreach (var (letter, bearing) in new[] { ("N", 0.0), ("E", 90.0), ("S", 180.0), ("W", 270.0) })
+        {
+            var text = new TextBlock
+            {
+                Text = MeasurementInfo.LocalizedCompassPoint(letter), FontSize = 10, FontWeight = FontWeights.SemiBold,
+                Foreground = letter == "N" ? (Brush)FindResource("Brush.TextPrimary") : secondary,
+            };
+            text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(text, center + Math.Sin(bearing * Math.PI / 180) * radius * 0.66 - text.DesiredSize.Width / 2);
+            Canvas.SetTop(text, center - Math.Cos(bearing * Math.PI / 180) * radius * 0.66 - text.DesiredSize.Height / 2);
+            CompassCanvas.Children.Add(text);
+        }
+
+        var earlier = _rawPoints.Where(p => p.Date >= current.Date - DrawnSpan / 4 && p.Date < current.Date).OrderBy(p => p.Date).ToList();
+        if (earlier.Count > 10)
+        {
+            var step = (earlier.Count - 1) / 9.0;
+            earlier = Enumerable.Range(0, 10).Select(i => earlier[(int)Math.Round(i * step)]).ToList();
+        }
+        for (var i = 0; i < earlier.Count; i++)
+        {
+            var rotation = convention.Rotation(earlier[i].Value) * Math.PI / 180;
+            var dot = new Ellipse { Width = radius * 0.1, Height = radius * 0.1, Fill = brush, Opacity = 0.15 + 0.5 * (i + 1) / earlier.Count };
+            Canvas.SetLeft(dot, center + Math.Sin(rotation) * radius * 0.86 - radius * 0.05);
+            Canvas.SetTop(dot, center - Math.Cos(rotation) * radius * 0.86 - radius * 0.05);
+            CompassCanvas.Children.Add(dot);
+        }
+
+        var needle = ArrowShape(radius * 0.22, radius * 0.8, -radius * 0.2, brush);
+        needle.RenderTransform = new RotateTransform(convention.Rotation(current.Value));
+        Canvas.SetLeft(needle, center);
+        Canvas.SetTop(needle, center);
+        CompassCanvas.Children.Add(needle);
+
+        WindReadoutText.Text = WindDescription(current);
+        WindTimeText.Text = current.Date.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
     }
 
     private void DoneButton_Click(object sender, RoutedEventArgs e) => Close();

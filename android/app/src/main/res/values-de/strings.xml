@@ -267,4 +267,10 @@
     <string name="forecast_source_automatic">Automatisch (NWS, dann Open-Meteo)</string>
     <string name="forecast_model_caption">Modell: %1$s</string>
     <string name="forecast_source_footer">Wenn Sie ein bestimmtes Modell wählen, wird der National Weather Service für Vorhersagen übersprungen. Wetterwarnungen kommen weiterhin vom National Weather Service.</string>
+    <string name="wind_arrows">Windpfeile</string>
+    <string name="wind_arrows_from">Woher der Wind kommt</string>
+    <string name="wind_arrows_to">Wohin der Wind weht</string>
+    <string name="wind_arrows_footer">Legt fest, wohin die Pfeile im Windrichtungsdiagramm zeigen. „Woher der Wind kommt“ ist die meteorologische Konvention: Ein Nordwind zeigt nach oben.</string>
+    <string name="wind_arrows_caption_from">Die Pfeile zeigen, woher der Wind kommt.</string>
+    <string name="wind_arrows_caption_to">Die Pfeile zeigen, wohin der Wind weht.</string>
 </resources>

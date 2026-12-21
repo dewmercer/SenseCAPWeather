@@ -34,6 +34,7 @@ class SettingsRepository(context: Context) {
     private val _hiddenTiles = MutableStateFlow(TileOrder.decode(prefs.getString(TileOrder.HIDDEN_STORAGE_KEY, "") ?: ""))
     private val _windRoseRange = MutableStateFlow(HistoryRange.fromStorage(prefs.getString(KEY_WIND_ROSE_RANGE, null)))
     private val _forecastModel = MutableStateFlow(ForecastModel.fromStorage(prefs.getString(ForecastModel.STORAGE_KEY, null)))
+    private val _windArrowConvention = MutableStateFlow(WindArrowConvention.fromStorage(prefs.getString(WindArrowConvention.STORAGE_KEY, null)))
     private val _seenGuide = MutableStateFlow(prefs.getBoolean(KEY_SEEN_GUIDE, false))
 
     /** Light/Dark/System. */
@@ -41,6 +42,9 @@ class SettingsRepository(context: Context) {
 
     /** Which weather model supplies forecasts (Automatic = NWS, then Open-Meteo). */
     val forecastModel: StateFlow<ForecastModel> = _forecastModel
+
+    /** Which way the Wind Direction chart's arrows and compass needle point (from the source by default). */
+    val windArrowConvention: StateFlow<WindArrowConvention> = _windArrowConvention
 
     /** Display units. */
     val units: StateFlow<UnitPreferences> = _units
@@ -95,6 +99,15 @@ class SettingsRepository(context: Context) {
     fun setForecastModel(model: ForecastModel) {
         prefs.edit().putString(ForecastModel.STORAGE_KEY, model.storageValue).apply()
         _forecastModel.value = model
+    }
+
+    /**
+     * Saves the wind-arrow convention; an open Wind Direction chart redraws because it collects [windArrowConvention].
+     * @param convention where the arrows point: the wind's source or its destination.
+     */
+    fun setWindArrowConvention(convention: WindArrowConvention) {
+        prefs.edit().putString(WindArrowConvention.STORAGE_KEY, convention.storageValue).apply()
+        _windArrowConvention.value = convention
     }
 
     /**

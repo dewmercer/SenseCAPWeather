@@ -46,6 +46,11 @@ struct SettingsView: View {
                         Label("Forecast Source", systemImage: "cloud.sun")
                     }
                     NavigationLink {
+                        WindArrowsSettingsView()
+                    } label: {
+                        Label("Wind Arrows", systemImage: "location.north")
+                    }
+                    NavigationLink {
                         TileOrderSettingsView(tiles: tiles)
                     } label: {
                         Label("Tile Order", systemImage: "square.grid.2x2")
@@ -202,6 +207,34 @@ struct ForecastSourceSettingsView: View {
             }
         }
         .navigationTitle("Forecast Source")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The Settings screen's "Wind Arrows" page — whether the Wind Direction
+/// chart's arrows (and its compass needle) point to where the wind is coming
+/// from (the default, and the weather convention) or where it is going.
+struct WindArrowsSettingsView: View {
+    /// The stored choice — see WindArrows.swift. Unknown values read as "from".
+    @AppStorage(WindArrowConvention.storageKey) private var conventionRaw = WindArrowConvention.defaultStorageValue
+
+    var body: some View {
+        List {
+            Section {
+                Picker("Wind Arrows", selection: Binding(
+                    get: { WindArrowConvention.fromStorage(conventionRaw) },
+                    set: { conventionRaw = $0.storageValue }
+                )) {
+                    Text("Where the wind is coming from").tag(WindArrowConvention.from)
+                    Text("Where the wind is going").tag(WindArrowConvention.to)
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } footer: {
+                Text("Sets which way the arrows point on the Wind Direction chart. Coming from is the weather convention: a north wind points up.")
+            }
+        }
+        .navigationTitle("Wind Arrows")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

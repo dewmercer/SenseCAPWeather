@@ -18,7 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 /** Settings and its sub-pages (a tiny back stack; the root is the pager). */
 enum class Route(val parent: Route?) {
-    HOME(null), SETTINGS(HOME), APPEARANCE(SETTINGS), UNITS(SETTINGS), FORECAST_SOURCE(SETTINGS), TILE_ORDER(SETTINGS),
+    HOME(null), SETTINGS(HOME), APPEARANCE(SETTINGS), UNITS(SETTINGS), FORECAST_SOURCE(SETTINGS), WIND_ARROWS(SETTINGS), TILE_ORDER(SETTINGS),
     ADD_INDICATOR(SETTINGS), ABOUT(SETTINGS), LICENSES(ABOUT),
 }
 

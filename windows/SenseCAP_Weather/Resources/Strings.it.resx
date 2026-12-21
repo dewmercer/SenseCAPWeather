@@ -207,4 +207,10 @@
   <data name="Automatic (NWS, then Open-Meteo)" xml:space="preserve"><value>Automatico (NWS, poi Open-Meteo)</value></data>
   <data name="Model: {0}" xml:space="preserve"><value>Modello: {0}</value></data>
   <data name="Choosing a specific model skips the National Weather Service for forecasts. Weather alerts still come from the National Weather Service." xml:space="preserve"><value>Scegliere un modello specifico esclude il National Weather Service per le previsioni. Le allerte meteo continuano a provenire dal National Weather Service.</value></data>
+  <data name="Wind Arrows" xml:space="preserve"><value>Frecce del vento</value></data>
+  <data name="Where the wind is coming from" xml:space="preserve"><value>Da dove viene il vento</value></data>
+  <data name="Where the wind is going" xml:space="preserve"><value>Dove va il vento</value></data>
+  <data name="Sets which way the arrows point on the Wind Direction chart. Coming from is the weather convention: a north wind points up." xml:space="preserve"><value>Imposta la direzione delle frecce nel grafico della direzione del vento. «Da dove viene il vento» è la convenzione meteorologica: un vento da nord punta verso l’alto.</value></data>
+  <data name="Arrows point where the wind is coming from." xml:space="preserve"><value>Le frecce indicano da dove viene il vento.</value></data>
+  <data name="Arrows point where the wind is going." xml:space="preserve"><value>Le frecce indicano dove va il vento.</value></data>
 </root>
