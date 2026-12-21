@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# .githooks/pre-push
+#
+# Purpose:
+#   Runs the fast, dependency-free test suites before anything is pushed: the
+#   Apache CGI tests, every daemon's tests, and (when a C compiler is present)
+#   the Indicator's host-side C tests. The platform suites that need Xcode,
+#   Gradle or .NET run in CI instead. Skip once with `git push --no-verify`.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+echo "pre-push: Apache tests"
+python3 -m unittest discover -s apache/tests
+
+echo "pre-push: daemon tests"
+for d in daemons/include daemons/poller daemons/notifier daemons/publishers/*; do
+  python3 -m unittest discover -s "$d/tests" >/dev/null 2>&1 || {
+    echo "pre-push: $d tests failed; re-running verbosely" >&2
+    python3 -m unittest discover -s "$d/tests" -v
+    exit 1
+  }
+done
+
+if command -v cc >/dev/null 2>&1; then
+  echo "pre-push: Indicator host tests"
+  bash indicator/host_tests/run.sh >/dev/null
+fi
+echo "pre-push: ok"
