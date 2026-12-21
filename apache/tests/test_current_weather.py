@@ -464,5 +464,35 @@ class MainTests(unittest.TestCase):
         self.assertIn(b"no config", response_body)
 
 
+class WindArrowsPageTests(unittest.TestCase):
+    """Unit tests for the Wind Direction chart's page plumbing (arrow picker, injected settings)."""
+
+    def test_units_row_has_the_wind_arrows_picker(self):
+        """The picker must set the `wind_arrows` cookie and mark the current choice."""
+        html = endpoint.render_units_row(DEFAULT_UNITS, "to")
+        self.assertIn('data-unit-cookie="wind_arrows"', html)
+        self.assertIn('<option value="to" selected>', html)
+        self.assertIn('<option value="from">', html)
+
+    def test_units_row_defaults_to_from(self):
+        """Without an explicit choice, 'from' must be the selected one."""
+        self.assertIn('<option value="from" selected>', endpoint.render_units_row(DEFAULT_UNITS))
+
+    def test_page_injects_arrow_choice_and_speed_edges(self):
+        """The page script must get the arrow convention and the speed-band edges in the visitor's speed unit."""
+        with mock.patch.dict(os.environ, {"HTTP_COOKIE": "wind_arrows=to; unit_speed=mph"}):
+            html = endpoint.render_page([], device_eui="E", units={"temperature": "fahrenheit", "pressure": "inHg", "speed": "mph"})
+        self.assertIn("var WIND_ARROWS_TO = true;", html)
+        self.assertIn('var WIND_UNIT = "mph";', html)
+        self.assertIn("var WIND_EDGES = [3.4, 12.3, 24.2];", html)
+        self.assertIn('id="compassSvg"', html)
+
+    def test_page_defaults_to_arrows_from(self):
+        """With no cookie the injected convention must be 'from'."""
+        with mock.patch.dict(os.environ, {}, clear=True):
+            html = endpoint.render_page([], device_eui="E", units=DEFAULT_UNITS)
+        self.assertIn("var WIND_ARROWS_TO = false;", html)
+
+
 if __name__ == "__main__":
     unittest.main()

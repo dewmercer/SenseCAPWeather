@@ -49,7 +49,7 @@
              while there's nothing plotted. Mirrors HistoryChartView.swift's
              extremesRow. -->
         <Grid x:Name="ExtremesPanel" DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="Collapsed">
-            <StackPanel HorizontalAlignment="Left">
+            <StackPanel x:Name="MinPanel" HorizontalAlignment="Left">
                 <TextBlock Text="&#x2193; Min" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
                 <TextBlock x:Name="MinText" FontSize="15" FontWeight="SemiBold" />
             </StackPanel>
@@ -58,11 +58,26 @@
                 <Button x:Name="ZoomOutButton" Style="{StaticResource ZoomButton}" Content="&#x2796;" ToolTip="Zoom out" Click="ZoomOutButton_Click" />
                 <Button x:Name="ResetZoomButton" Style="{StaticResource ZoomButton}" Content="Reset" ToolTip="Show the whole range" Click="ResetZoomButton_Click" />
             </StackPanel>
-            <StackPanel HorizontalAlignment="Right">
+            <StackPanel x:Name="MaxPanel" HorizontalAlignment="Right">
                 <TextBlock Text="&#x2191; Max" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
                 <TextBlock x:Name="MaxText" FontSize="15" FontWeight="SemiBold" />
             </StackPanel>
+            <!-- Wind Direction only, in place of Min/Max (a bearing's numeric
+                 min/max is meaningless): the compass dial and its readout —
+                 drawn by UpdateCompass() in HistoryChartWindow.xaml.cs.
+                 Mirrors HistoryChartView.swift's windHeader. -->
+            <StackPanel x:Name="WindCompassPanel" Orientation="Horizontal" HorizontalAlignment="Left" Visibility="Collapsed">
+                <Canvas x:Name="CompassCanvas" Width="84" Height="84" />
+                <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock x:Name="WindReadoutText" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock x:Name="WindTimeText" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
+                </StackPanel>
+            </StackPanel>
         </Grid>
+
+        <!-- Wind Direction only: what the arrow colours mean and which way
+             the arrows point, filled in by DrawWindLegend(). -->
+        <StackPanel x:Name="WindLegendPanel" DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed" />
 
         <!-- Rain Accumulation only: the rain that fell across exactly what
              the chart below shows right now (the zoomed-in window when

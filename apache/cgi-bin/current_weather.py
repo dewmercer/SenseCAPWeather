@@ -41,18 +41,22 @@ from _air_quality import aqi_tier, get_air_quality, get_air_quality_forecast, ge
 from _device_position import get_device_name, get_device_position
 from _forecast import format_day_label, format_hour_label, get_daily_forecast, get_hourly_forecast
 from _nws_alerts import build_alerts_html
-from _measurements import degrees_to_compass, ICON_KEYS, uv_risk_tier
+from _measurements import _COMPASS_POINTS, degrees_to_compass, ICON_KEYS, uv_risk_tier
 from _weather_icons import render_icon
 from _dashboard_cards import (
     render_derived_card, render_radar_section, render_records_card, render_sun_moon_card, render_wind_rose_card,
 )
 from _records import get_records
-from _unit_preferences import current_units
+from _unit_preferences import current_units, current_wind_arrows
 from _station_status import fetch_station_status, station_warnings, warning_message
 from _weather_readings import (
-    as_float, feels_like_c, fetch_current_readings, fetch_daily_summary, format_reading, format_time, format_trend,
+    as_float, convert_value, feels_like_c, fetch_current_readings, fetch_daily_summary, format_reading, format_time, format_trend,
     latest_time, parse_iso_to_epoch_ms, trend_direction,
 )
+
+# Wind Direction chart: the speed-band edges, in m/s, that colour its arrows (calm / light /
+# moderate / strong) — the same edges every native app uses. Ascending.
+WIND_SPEED_BAND_EDGES_MPS = (1.5, 5.5, 10.8)
 
 # Full HTML document template for the dashboard: page chrome, CSS custom
 # properties (light palette on :root, dark overrides under
@@ -287,6 +291,21 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   .zoom-btn:hover:not(:disabled) {{ border-color: var(--accent); color: var(--ink-primary); }}
   .zoom-btn:disabled {{ opacity: 0.35; cursor: default; }}
   .zoom-selection {{ fill: var(--accent); opacity: 0.18; pointer-events: none; }}
+  /* Wind Direction only: the compass dial and readout that replace Min/Max
+     (filled in by updateCompass() below), and the legend under the arrow
+     strip (filled in by renderWindLegend()). */
+  .wind-readout {{ display: flex; align-items: center; gap: 12px; }}
+  .wind-readout[hidden] {{ display: none; }}
+  .wind-readout svg {{ width: 92px; height: 92px; flex: none; }}
+  .wind-readout .ext-time {{ color: var(--ink-muted); font-size: 0.8em; }}
+  .compass-rim {{ fill: none; stroke: var(--ink-muted); stroke-width: 1; }}
+  .compass-tick {{ stroke: var(--ink-muted); stroke-width: 1; }}
+  .compass-letter {{ fill: var(--ink-muted); font-size: 10px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }}
+  .compass-letter.north {{ fill: var(--ink-primary); }}
+  .wind-legend {{ text-align: center; color: var(--ink-muted); font-size: 0.75em; margin-top: 8px; }}
+  .wind-legend[hidden] {{ display: none; }}
+  .wind-legend svg {{ width: 8px; height: 12px; vertical-align: middle; margin-right: 3px; }}
+  .wind-legend .band {{ margin: 0 5px; white-space: nowrap; }}
   .chart-body {{ position: relative; }}
   .chart-status {{ text-align: center; color: var(--ink-muted); padding: 48px 0; font-size: 0.9em; }}
   .chart-status[hidden] {{ display: none; }}
@@ -327,7 +346,11 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       <button type="button" class="range-btn" data-range="30d" role="tab">{t[month]}</button>
     </div>
     <div class="chart-extremes" id="chartExtremes" hidden>
-      <div class="ext-min"><div class="ext-title">&darr; {t[min]}</div><div class="ext-value" id="chartMin"></div></div>
+      <div class="wind-readout" id="windReadout" hidden>
+        <svg id="compassSvg" viewBox="0 0 92 92" aria-hidden="true"></svg>
+        <div><div class="ext-value" id="windReadoutText"></div><div class="ext-time" id="windReadoutTime"></div></div>
+      </div>
+      <div class="ext-min" id="extMin"><div class="ext-title">&darr; {t[min]}</div><div class="ext-value" id="chartMin"></div></div>
       <div class="zoom-controls" role="group" aria-label="{t[zoom]}">
         <button type="button" class="zoom-btn" id="zoomLeft" aria-label="{t[earlier]}" title="{t[earlier]}">&#9664;</button>
         <button type="button" class="zoom-btn" id="zoomOut" aria-label="{t[zoom_out]}" title="{t[zoom_out]}">&minus;</button>
@@ -335,7 +358,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
         <button type="button" class="zoom-btn" id="zoomRight" aria-label="{t[later]}" title="{t[later]}">&#9654;</button>
         <button type="button" class="zoom-btn" id="zoomReset" title="{t[whole_range]}">{t[reset]}</button>
       </div>
-      <div class="ext-max"><div class="ext-title">&uarr; {t[max]}</div><div class="ext-value" id="chartMax"></div></div>
+      <div class="ext-max" id="extMax"><div class="ext-title">&uarr; {t[max]}</div><div class="ext-value" id="chartMax"></div></div>
     </div>
     <div class="chart-rain-total" id="chartRainTotal" hidden>
       <span class="ext-title">&#128167; {t[total]}</span><span class="ext-value" id="chartRainTotalValue"></span>
@@ -343,6 +366,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     <div class="chart-body" id="chartBody">
       <div class="chart-status" id="chartStatus">{t[loading]}</div>
       <svg id="chartSvg" viewBox="0 0 640 280" aria-hidden="true"></svg>
+      <div class="wind-legend" id="windLegend" hidden></div>
       <div class="chart-tooltip" id="chartTooltip">
         <div class="tt-time"></div>
         <div class="tt-value"></div>
@@ -360,6 +384,19 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   var TZ_NAME = {tz_name_json};
   // The script's own text, translated server-side (see _i18n.py).
   var I18N = {i18n_json};
+  // Wind Direction chart (see isWind()): true when the visitor chose arrows that point where the
+  // wind is going (cookie `wind_arrows`, set by the picker under the title), the speed-band edges
+  // and unit in the visitor's display speed unit, and the translated 16 compass-point names.
+  var WIND_ARROWS_TO = {wind_arrows_to_json};
+  var WIND_EDGES = {wind_edges_json};
+  var WIND_UNIT = {wind_unit_json};
+  // Wind Speed readings ([epoch_ms, value] pairs, display unit) for the open Wind Direction chart,
+  // which colour its arrows; empty if unavailable.
+  var windSpeedPoints = [];
+  // Arrow colours by speed band (calm to strong), and for an arrow with no speed reading.
+  var WIND_COLORS = ['#009688', '#2196F3', '#FF9800', '#F44336'], WIND_UNKNOWN_COLOR = '#888888';
+  // About this many arrows fit across the visible window, whatever the zoom.
+  var WIND_ARROWS_ON_SCREEN = 24;
   // Logical SVG coordinate space for the chart; the viewBox uses these same
   // dimensions, so CSS can scale the rendered element to any size while the
   // math below stays in fixed units.
@@ -384,6 +421,12 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   // dashboard tiles render them — rather than fmtNum()'s magnitude-based
   // rounding.
   var ONE_DECIMAL_MEASUREMENT_IDS = ['4113', '4213'];
+  var windReadoutEl = document.getElementById('windReadout');
+  var windReadoutText = document.getElementById('windReadoutText');
+  var windReadoutTime = document.getElementById('windReadoutTime');
+  var windLegendEl = document.getElementById('windLegend');
+  var extMinEl = document.getElementById('extMin');
+  var extMaxEl = document.getElementById('extMax');
   var zoomInBtn = document.getElementById('zoomIn');
   var zoomOutBtn = document.getElementById('zoomOut');
   var zoomLeftBtn = document.getElementById('zoomLeft');
@@ -498,6 +541,179 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     return lo;
   }}
 
+  // ---- Wind Direction: arrow strip + compass ---------------------------
+  // A bearing's numeric value wraps at north (350 to 10 is a 20 degree change, not 340), so a
+  // line misleads: this chart shows a strip of arrows and a compass dial instead.
+  // Mirrors the native apps' Models/WindArrows.swift and Views/WindDirectionViews.swift.
+
+  // True while the open chart is Wind Direction.
+  function isWind() {{ return currentChartSource === 'weather' && currentMeasurementId === '4104'; }}
+
+  // The clockwise rotation from straight up for an arrow drawn pointing up: the bearing itself
+  // (arrows point where the wind comes from) or the opposite one (where it is going).
+  function windRotation(deg) {{ return (WIND_ARROWS_TO ? deg + 180 : deg) % 360; }}
+
+  // Which speed band (0 calm ... 3 strong) a speed in the display unit falls in.
+  function windBand(v) {{
+    var band = 0;
+    WIND_EDGES.forEach(function (edge) {{ if (v >= edge) band++; }});
+    return band;
+  }}
+
+  // The arrow colour for a speed (display unit), or gray when unknown (null).
+  function windColor(v) {{ return v === null ? WIND_UNKNOWN_COLOR : WIND_COLORS[windBand(v)]; }}
+
+  // The mean of several bearings treated as angles (so 350 and 10 average to 0, not 180), in
+  // [0, 360); null when empty or when they cancel out exactly.
+  function circularMean(degs) {{
+    if (degs.length === 0) return null;
+    var x = 0, y = 0;
+    degs.forEach(function (d) {{ x += Math.cos(d * Math.PI / 180); y += Math.sin(d * Math.PI / 180); }});
+    if (Math.sqrt(x * x + y * y) <= 1e-9) return null;
+    return ((Math.atan2(y, x) * 180 / Math.PI) % 360 + 360) % 360;
+  }}
+
+  // Cut [start, end] (epoch ms) into `count` equal buckets and boil each non-empty one down to an
+  // arrow {{t, deg, speed}}: its middle time, the circular mean of its directions, and the mean
+  // speed (display unit, or null) of the speed readings in it.
+  function buildWindArrows(start, end, count) {{
+    var span = Math.max(end - start, 1), width = span / count;
+    var dirs = [], speeds = [];
+    for (var i = 0; i < count; i++) {{ dirs.push([]); speeds.push([]); }}
+    function bucket(t) {{ return Math.min(Math.floor((t - start) / width), count - 1); }}
+    chartPoints.forEach(function (p) {{ if (p[0] >= start && p[0] <= end) dirs[bucket(p[0])].push(p[1]); }});
+    windSpeedPoints.forEach(function (p) {{ if (p[0] >= start && p[0] <= end) speeds[bucket(p[0])].push(p[1]); }});
+    var arrows = [];
+    dirs.forEach(function (values, i) {{
+      if (values.length === 0) return;
+      var mean = circularMean(values);
+      if (mean === null) mean = ((values[0] % 360) + 360) % 360;
+      var speed = null;
+      if (speeds[i].length > 0) {{
+        speed = speeds[i].reduce(function (a, b) {{ return a + b; }}, 0) / speeds[i].length;
+      }}
+      arrows.push({{ t: start + (i + 0.5) * width, deg: mean, speed: speed }});
+    }});
+    return arrows;
+  }}
+
+  // The speed reading (display unit) taken within ten minutes of `t`, or null.
+  function windSpeedNear(t) {{
+    var best = null, bestGap = Infinity;
+    windSpeedPoints.forEach(function (p) {{
+      var gap = Math.abs(p[0] - t);
+      if (gap < bestGap) {{ bestGap = gap; best = p[1]; }}
+    }});
+    return bestGap <= 10 * 60 * 1000 ? best : null;
+  }}
+
+  // "NNE 25 deg", plus " · 8.0 mph" when a speed reading is available.
+  function windDescription(t, deg) {{
+    var index = Math.round((((deg % 360) + 360) % 360) / 22.5) % 16;
+    var text = I18N.compass16[index] + ' ' + Math.round(deg) + '\u00b0';
+    var speed = windSpeedNear(t);
+    return speed === null ? text : text + ' \u00b7 ' + speed.toFixed(1) + (WIND_UNIT ? ' ' + WIND_UNIT : '');
+  }}
+
+  // SVG path text for a solid arrow with a notched tail, `w` wide and `h` tall, pointing up,
+  // whose middle is at (0, cy).
+  function arrowPathD(w, h, cy) {{
+    var top = cy - h / 2, bottom = cy + h / 2;
+    return 'M0,' + top + ' L' + (w / 2) + ',' + bottom + ' L0,' + (bottom - h * 0.25) + ' L' + (-w / 2) + ',' + bottom + ' Z';
+  }}
+
+  // The arrow strip's SVG: a faint baseline and one rotated, speed-coloured arrow per time
+  // bucket. Bucketing runs over the whole loaded range (not just the visible part) so the
+  // arrows stay put while scrolling and only thin out or fill in when the zoom changes.
+  function windArrowsSvg(xMin, xMax, xScale, rowY) {{
+    var d = dataDomain();
+    var count = Math.max(1, Math.ceil((d[1] - d[0]) / Math.max(xMax - xMin, 1) * WIND_ARROWS_ON_SCREEN));
+    var parts = ['<line class="grid-line" x1="' + MARGIN.left + '" y1="' + rowY + '" x2="' + (CHART_W - MARGIN.right) + '" y2="' + rowY + '"/>'];
+    buildWindArrows(d[0], d[1], count).forEach(function (a) {{
+      if (a.t < xMin || a.t > xMax) return;
+      parts.push('<path d="' + arrowPathD(11, 20, 0) + '" fill="' + windColor(a.speed) + '" transform="translate(' +
+        xScale(a.t) + ',' + rowY + ') rotate(' + windRotation(a.deg) + ')"/>');
+    }});
+    return parts.join('');
+  }}
+
+  // Redraw the compass dial and readout for one reading `sel` ({{t, v}}), or (null) the newest
+  // reading in the drawn window: a needle along its bearing and fading dots on the rim for up to
+  // ten earlier readings, spread over the preceding quarter of the window so the trail shows how
+  // the wind has been turning.
+  function updateCompass(sel) {{
+    var d = drawnDomain();
+    var cur = sel;
+    if (!cur) {{
+      for (var i = chartPoints.length - 1; i >= 0; i--) {{
+        if (chartPoints[i][0] <= d[1] && chartPoints[i][0] >= d[0]) {{ cur = {{ t: chartPoints[i][0], v: chartPoints[i][1] }}; break; }}
+      }}
+      if (!cur) cur = {{ t: chartPoints[chartPoints.length - 1][0], v: chartPoints[chartPoints.length - 1][1] }};
+    }}
+    var earlier = chartPoints.filter(function (p) {{ return p[0] >= cur.t - (d[1] - d[0]) / 4 && p[0] < cur.t; }});
+    if (earlier.length > 10) {{
+      var step = (earlier.length - 1) / 9, picked = [];
+      for (var k = 0; k < 10; k++) picked.push(earlier[Math.round(k * step)]);
+      earlier = picked;
+    }}
+    var c = 46, r = 45, color = windColor(windSpeedNear(cur.t));
+    var parts = ['<circle class="compass-rim" cx="' + c + '" cy="' + c + '" r="' + r + '"/>'];
+    for (var tick = 0; tick < 16; tick++) {{
+      var a = tick * 22.5 * Math.PI / 180, len = tick % 4 === 0 ? r * 0.14 : r * 0.07;
+      parts.push('<line class="compass-tick" x1="' + (c + Math.sin(a) * r) + '" y1="' + (c - Math.cos(a) * r) +
+        '" x2="' + (c + Math.sin(a) * (r - len)) + '" y2="' + (c - Math.cos(a) * (r - len)) + '"/>');
+    }}
+    [0, 4, 8, 12].forEach(function (index, i) {{
+      var a = i * 90 * Math.PI / 180;
+      parts.push('<text class="compass-letter' + (i === 0 ? ' north' : '') + '" x="' + (c + Math.sin(a) * r * 0.66) +
+        '" y="' + (c - Math.cos(a) * r * 0.66) + '">' + I18N.compass16[index] + '</text>');
+    }});
+    earlier.forEach(function (p, i) {{
+      var a = windRotation(p[1]) * Math.PI / 180;
+      parts.push('<circle cx="' + (c + Math.sin(a) * r * 0.86) + '" cy="' + (c - Math.cos(a) * r * 0.86) +
+        '" r="2.3" fill="' + color + '" opacity="' + (0.15 + 0.5 * (i + 1) / earlier.length) + '"/>');
+    }});
+    parts.push('<path d="' + arrowPathD(r * 0.22, r * 0.8, -r * 0.2) + '" fill="' + color + '" transform="translate(' + c + ',' + c +
+      ') rotate(' + windRotation(cur.v) + ')"/>');
+    document.getElementById('compassSvg').innerHTML = parts.join('');
+    windReadoutText.textContent = windDescription(cur.t, cur.v);
+    windReadoutTime.textContent = formatTooltipTime(cur.t);
+  }}
+
+  // The caption under the strip: the four speed-band swatches (display unit) and which way the
+  // arrows point.
+  function renderWindLegend() {{
+    function f(v) {{ return String(Number(v.toPrecision(2))); }}
+    var labels = ['&lt; ' + f(WIND_EDGES[0]), f(WIND_EDGES[0]) + '\u2013' + f(WIND_EDGES[1]), f(WIND_EDGES[1]) + '\u2013' + f(WIND_EDGES[2]), '&ge; ' + f(WIND_EDGES[2])];
+    var html = labels.map(function (label, band) {{
+      return '<span class="band"><svg viewBox="-4 -6 8 12" aria-hidden="true"><path d="' + arrowPathD(6, 11, 0) + '" fill="' + WIND_COLORS[band] + '"/></svg>' + label + '</span>';
+    }}).join('') + (WIND_UNIT ? '<span>' + WIND_UNIT + '</span>' : '');
+    windLegendEl.innerHTML = html + '<div>' + (WIND_ARROWS_TO ? I18N.arrowsTo : I18N.arrowsFrom) + '</div>';
+    windLegendEl.hidden = false;
+  }}
+
+  // Show (true) the compass in place of Min/Max, or (false) put Min/Max back and hide the
+  // wind-only extras.
+  function setWindMode(on) {{
+    windReadoutEl.hidden = !on;
+    extMinEl.hidden = on;
+    extMaxEl.hidden = on;
+    if (!on) windLegendEl.hidden = true;
+  }}
+
+  // Fetch the Wind Speed history for the open Wind Direction chart (best effort: arrows stay
+  // gray if it fails) and redraw once it arrives.
+  function loadWindSpeeds(token) {{
+    fetch('weather_history.py?device_eui=' + encodeURIComponent(DEVICE_EUI) + '&measurement_id=4105&range=' + encodeURIComponent(currentRange))
+      .then(function (res) {{ return res.json(); }})
+      .then(function (json) {{
+        if (token !== requestToken) return;
+        windSpeedPoints = json.points || [];
+        drawChart();
+      }})
+      .catch(function () {{ windSpeedPoints = []; }});
+  }}
+
   // Build and inject the chart's SVG content (grid lines, axis labels,
   // smoothed line + filled area, and the invisible hit-area/crosshair/dot
   // used for hover interaction) for one set of history points.
@@ -521,9 +737,13 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     function yScale(v) {{ return MARGIN.top + innerH - ((v - yMin) / (yMax - yMin)) * innerH; }}
 
     var px = visible.map(function (p) {{ return {{ x: xScale(p[0]), y: yScale(p[1]), t: p[0], v: p[1] }}; }});
+    // Wind Direction: every arrow sits on one row, so the crosshair dot does too.
+    var wind = isWind();
+    var rowY = MARGIN.top + innerH / 2;
+    if (wind) px.forEach(function (p) {{ p.y = rowY; }});
 
     var svgParts = [];
-    for (var i = 0; i <= 3; i++) {{
+    for (var i = 0; i <= 3 && !wind; i++) {{
       var frac = i / 3;
       var y = MARGIN.top + innerH * frac;
       var val = yMax - (yMax - yMin) * frac;
@@ -549,7 +769,9 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       svgParts.push('<text class="axis-label" x="' + tx + '" y="' + (CHART_H - 8) + '" text-anchor="' + anchor + '">' + label + '</text>');
     }}
 
-    if (px.length > 0) {{
+    if (wind) {{
+      svgParts.push(windArrowsSvg(xMin, xMax, xScale, rowY));
+    }} else if (px.length > 0) {{
       var linePath = smoothPath(px);
       var last = px[px.length - 1], first = px[0];
       var areaPath = linePath + ' L' + last.x + ',' + (MARGIN.top + innerH) + ' L' + first.x + ',' + (MARGIN.top + innerH) + ' Z';
@@ -562,6 +784,10 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     svgParts.push('<rect class="hit-area" id="hitArea" x="' + MARGIN.left + '" y="' + MARGIN.top + '" width="' + innerW + '" height="' + innerH + '"/>');
 
     svg.innerHTML = svgParts.join('');
+    if (wind) {{
+      updateCompass(null);
+      renderWindLegend();
+    }}
 
     var crosshair = document.getElementById('crosshair');
     var hoverDot = document.getElementById('hoverDot');
@@ -612,11 +838,13 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       tooltip.style.left = (pt.x * scale) + 'px';
       tooltip.style.top = (pt.y * scale) + 'px';
       tooltip.querySelector('.tt-time').textContent = formatTooltipTime(pt.t);
-      tooltip.querySelector('.tt-value').textContent = fmtNum(pt.v) + (unit ? ' ' + unit : '');
+      tooltip.querySelector('.tt-value').textContent = wind ? windDescription(pt.t, pt.v) : fmtNum(pt.v) + (unit ? ' ' + unit : '');
+      if (wind) updateCompass(pt);
       tooltip.style.display = 'block';
     }}
     // Pointer-leave handler: hides the crosshair, dot, and tooltip.
     function onLeave() {{
+      if (wind) updateCompass(null);
       crosshair.style.opacity = 0;
       hoverDot.style.opacity = 0;
       tooltip.style.display = 'none';
@@ -708,6 +936,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     var d = drawnDomain();
     var visible = chartPoints.filter(function (p) {{ return p[0] >= d[0] && p[0] <= d[1]; }});
     showExtremes(visible, chartUnit);
+    setWindMode(isWind());
     showRainTotal(d);
     tooltip.style.display = 'none';
     renderChart(chartPoints, visible, d[0], d[1], chartUnit);
@@ -801,6 +1030,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       if (points.length === 0) {{
         extremesEl.hidden = true;
         rainTotalEl.hidden = true;
+        setWindMode(false);
         statusEl.hidden = false;
         statusEl.textContent = I18N.noData;
         svg.style.opacity = '0';
@@ -815,11 +1045,14 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       chartCumulative = currentChartSource === 'weather' && currentMeasurementId === '4213'
         ? (result.json.cumulative || null) : null;
       zoom = null; // a new range never opens zoomed into the previous one's window
+      windSpeedPoints = [];
+      if (isWind()) loadWindSpeeds(token);
       drawChart();
     }}).catch(function (err) {{
       if (token !== requestToken) return;
       extremesEl.hidden = true;
       rainTotalEl.hidden = true;
+      setWindMode(false);
       statusEl.hidden = false;
       statusEl.textContent = I18N.loadFailed.replace('{{0}}', err.message);
       svg.style.opacity = '0';
@@ -837,6 +1070,8 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     currentRange = '24h';
     extremesEl.hidden = true;
     rainTotalEl.hidden = true;
+    setWindMode(false);
+    windSpeedPoints = [];
     zoom = null;
     titleEl.textContent = label;
     updateRangeButtons();
@@ -1309,17 +1544,20 @@ def render_forecast_section(lat, lon, tz_name, units, position_error=None):
     return f'<div class="forecast-section"><p class="forecast-error">Forecast unavailable: {html.escape(message)}</p></div>'
 
 
-def render_units_row(units):
+def render_units_row(units, wind_arrows="from"):
     """Render the Temperature/Pressure/Wind Speed unit picker shown under the page title.
 
     Args:
         units: dict of category -> currently-selected unit string (see
             `_unit_preferences.current_units()`), used to mark each
             `<select>`'s current choice.
+        wind_arrows: "from" or "to" (see `_unit_preferences.current_wind_arrows()`),
+            the Wind Direction chart's arrow convention, marked in the
+            extra "Wind Arrows" `<select>`.
 
     Returns:
         An HTML `<div class="unit-row">` string with one `<select>` per
-        category. Picking a new option is handled by PAGE_TEMPLATE's own
+        category (plus the wind-arrow choice). Picking a new option is handled by PAGE_TEMPLATE's own
         script (a `data-unit-cookie`-driven change listener, not an inline
         handler here) — it sets that category's cookie and reloads the
         page; `_unit_preferences.py` reads it back on every subsequent
@@ -1357,11 +1595,17 @@ def render_units_row(units):
         ],
         units["speed"],
     )
+    arrows = render_select(
+        "wind_arrows",
+        [("from", i18n.t("Where the wind is coming from")), ("to", i18n.t("Where the wind is going"))],
+        wind_arrows,
+    )
     return (
         '<div class="unit-row">'
         f"<label>{html.escape(i18n.t('Temperature'))} {temperature}</label>"
         f"<label>{html.escape(i18n.t('Pressure'))} {pressure}</label>"
         f"<label>{html.escape(i18n.t('Wind Speed'))} {speed}</label>"
+        f"<label>{html.escape(i18n.t('Wind Arrows'))} {arrows}</label>"
         "</div>"
     )
 
@@ -1430,6 +1674,14 @@ def render_page(
     """
     if units is None:
         units = current_units()
+    # The Wind Direction chart's arrow convention and its speed-band edges/unit in the visitor's
+    # speed unit (the arrows are coloured from weather_history.py's already-converted speeds).
+    wind_arrows = current_wind_arrows()
+    wind_edges = []
+    wind_unit = ""
+    for edge_mps in WIND_SPEED_BAND_EDGES_MPS:
+        converted, wind_unit = convert_value("4105", edge_mps, "m/s", units)
+        wind_edges.append(round(converted, 4))
     if error:
         body = f'<p class="error">{html.escape(error)}</p>'
     elif not readings:
@@ -1463,9 +1715,15 @@ def render_page(
             "requestFailed": i18n.t("Request failed"),
             "noData": i18n.t("No data available for this range."),
             "loadFailed": i18n.t("Could not load history: {0}"),
+            "compass16": [i18n.t(point) for point in _COMPASS_POINTS],
+            "arrowsFrom": i18n.t("Arrows point where the wind is coming from."),
+            "arrowsTo": i18n.t("Arrows point where the wind is going."),
         }),
+        wind_arrows_to_json=json.dumps(wind_arrows == "to"),
+        wind_edges_json=json.dumps(wind_edges),
+        wind_unit_json=json.dumps(wind_unit),
         body=body,
-        units_row=render_units_row(units),
+        units_row=render_units_row(units, wind_arrows),
         device_eui_json=json.dumps(device_eui),
         tz_name_json=json.dumps(tz_name),
         page_title=html.escape(page_title),

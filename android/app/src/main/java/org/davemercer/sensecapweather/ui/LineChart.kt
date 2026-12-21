@@ -27,6 +27,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import org.davemercer.sensecapweather.formatting.ReadingFormatter
 import org.davemercer.sensecapweather.models.HistoryPoint
+import org.davemercer.sensecapweather.models.WindArrow
+import org.davemercer.sensecapweather.models.WindArrowConvention
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -34,6 +36,13 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.pow
+
+/**
+ * What the Wind Direction chart draws in place of a line.
+ * @property arrows the bucketed arrows (WindArrows.arrows) for the whole loaded range.
+ * @property convention which way the arrows point.
+ */
+data class WindStrip(val arrows: List<WindArrow>, val convention: WindArrowConvention)
 
 /** Width reserved for the y-axis labels, dp. */
 private const val Y_AXIS_DP = 44
@@ -66,6 +75,7 @@ fun niceTicks(low: Double, high: Double, count: Int = TICK_COUNT): List<Double> 
  * @param xLabel formats a time for the x axis.
  * @param onViewportChange called with the zoomed/scrolled viewport.
  * @param onSelect called with the point nearest a tap.
+ * @param windStrip when non-null (Wind Direction), draws these arrows on one row instead of the y axis and line.
  */
 @Composable
 fun LineChart(
@@ -77,6 +87,7 @@ fun LineChart(
     onSelect: (HistoryPoint?) -> Unit,
     selected: HistoryPoint?,
     modifier: Modifier = Modifier,
+    windStrip: WindStrip? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val lineColor = MaterialTheme.colorScheme.primary
@@ -149,8 +160,8 @@ fun LineChart(
             (plot.left + (p.date.epochSecond - x0) / (x1 - x0) * plot.width).toFloat(),
             (plot.bottom - (p.value - yLow) / (yHigh - yLow) * plot.height).toFloat(),
         )
-        // Y gridlines and labels.
-        ticks.forEach { tick ->
+        // Y gridlines and labels (none for the wind strip: its arrows all sit on one row).
+        if (windStrip == null) ticks.forEach { tick ->
             val y = (plot.bottom - (tick - yLow) / (yHigh - yLow) * plot.height).toFloat()
             if (y < plot.top - 1 || y > plot.bottom + 1) return@forEach
             drawLine(gridColor, Offset(plot.left, y), Offset(plot.right, y), 1f)
@@ -164,6 +175,24 @@ fun LineChart(
             drawLine(gridColor, Offset(x, plot.top), Offset(x, plot.bottom), 1f)
             val text = measurer.measure(xLabel(Instant.ofEpochSecond(t.toLong())), labelStyle)
             drawText(text, topLeft = Offset(x - text.size.width / 2, plot.bottom + 2.dp.toPx()))
+        }
+        if (windStrip != null) {
+            val rowY = (plot.top + plot.bottom) / 2
+            drawLine(gridColor, Offset(plot.left, rowY), Offset(plot.right, rowY), 1f)
+            clipRect(plot.left - 8.dp.toPx(), plot.top - 4.dp.toPx(), plot.right + 8.dp.toPx(), plot.bottom) {
+                windStrip.arrows.filter { it.date.epochSecond in x0.toLong()..x1.toLong() }.forEach { arrow ->
+                    val x = (plot.left + (arrow.date.epochSecond - x0) / (x1 - x0) * plot.width).toFloat()
+                    drawWindArrow(
+                        Offset(x, rowY), 11.dp.toPx(), 20.dp.toPx(),
+                        windStrip.convention.rotation(arrow.degrees).toFloat(), windSpeedColor(arrow.speedMPS),
+                    )
+                }
+                selected?.let {
+                    val x = px(it).x
+                    drawLine(gridColor, Offset(x, plot.top), Offset(x, plot.bottom), 2f)
+                }
+            }
+            return@Canvas
         }
         // Points just outside the window too, so the line reaches the edges.
         val first = points.indexOfFirst { it.date.epochSecond >= x0 }.let { if (it <= 0) 0 else it - 1 }

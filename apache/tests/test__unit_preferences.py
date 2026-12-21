@@ -56,5 +56,26 @@ class CurrentUnitsTests(unittest.TestCase):
             )
 
 
+class CurrentWindArrowsTests(unittest.TestCase):
+    """Unit tests for _unit_preferences.current_wind_arrows()."""
+
+    def test_no_cookie_defaults_to_from(self):
+        """Without the cookie the arrows must point where the wind is coming from."""
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(up.current_wind_arrows(), "from")
+
+    def test_valid_cookie_is_respected(self):
+        """Both valid values must be returned as-is."""
+        with mock.patch.dict(os.environ, {"HTTP_COOKIE": "wind_arrows=to"}):
+            self.assertEqual(up.current_wind_arrows(), "to")
+        with mock.patch.dict(os.environ, {"HTTP_COOKIE": "wind_arrows=from"}):
+            self.assertEqual(up.current_wind_arrows(), "from")
+
+    def test_garbage_cookie_falls_back_to_from(self):
+        """An unrecognized value must not propagate."""
+        with mock.patch.dict(os.environ, {"HTTP_COOKIE": "wind_arrows=sideways"}):
+            self.assertEqual(up.current_wind_arrows(), "from")
+
+
 if __name__ == "__main__":
     unittest.main()

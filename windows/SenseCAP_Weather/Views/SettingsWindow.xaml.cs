@@ -47,7 +47,22 @@ public partial class SettingsWindow : Window
         ForecastModelCombo.ItemsSource = Enum.GetValues<ForecastModel>().Select(m => m.DisplayName()).ToList();
         ForecastModelCombo.SelectedIndex = Enum.GetValues<ForecastModel>().ToList().IndexOf(AppSettings.Instance.ForecastModel);
 
+        WindArrowCombo.ItemsSource = new[] { Loc.T("Where the wind is coming from"), Loc.T("Where the wind is going") };
+        WindArrowCombo.SelectedIndex = AppSettings.Instance.WindArrowConvention == WindArrowConvention.From ? 0 : 1;
+
         _initializing = false;
+    }
+
+    /// <summary>Saves the chosen wind-arrow convention; an open Wind Direction chart redraws via AppSettings.PropertyChanged.</summary>
+    /// <param name="sender">The combo box.</param>
+    /// <param name="e">Selection change details.</param>
+    private void WindArrowCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_initializing || WindArrowCombo.SelectedIndex < 0)
+        {
+            return;
+        }
+        AppSettings.Instance.WindArrowConvention = WindArrowCombo.SelectedIndex == 0 ? WindArrowConvention.From : WindArrowConvention.To;
     }
 
     /// <summary>Saves the chosen forecast source; the open forecast screens reload via AppSettings.PropertyChanged.</summary>

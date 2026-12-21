@@ -207,4 +207,10 @@
   <data name="Automatic (NWS, then Open-Meteo)" xml:space="preserve"><value>Automatisch (NWS, daarna Open-Meteo)</value></data>
   <data name="Model: {0}" xml:space="preserve"><value>Model: {0}</value></data>
   <data name="Choosing a specific model skips the National Weather Service for forecasts. Weather alerts still come from the National Weather Service." xml:space="preserve"><value>Als je een specifiek model kiest, wordt de National Weather Service voor voorspellingen overgeslagen. Weerwaarschuwingen komen nog steeds van de National Weather Service.</value></data>
+  <data name="Wind Arrows" xml:space="preserve"><value>Windpijlen</value></data>
+  <data name="Where the wind is coming from" xml:space="preserve"><value>Waar de wind vandaan komt</value></data>
+  <data name="Where the wind is going" xml:space="preserve"><value>Waar de wind heen gaat</value></data>
+  <data name="Sets which way the arrows point on the Wind Direction chart. Coming from is the weather convention: a north wind points up." xml:space="preserve"><value>Bepaalt waarheen de pijlen in de windrichtinggrafiek wijzen. „Waar de wind vandaan komt” is de meteorologische conventie: een noordenwind wijst omhoog.</value></data>
+  <data name="Arrows point where the wind is coming from." xml:space="preserve"><value>De pijlen wijzen naar waar de wind vandaan komt.</value></data>
+  <data name="Arrows point where the wind is going." xml:space="preserve"><value>De pijlen wijzen naar waar de wind heen gaat.</value></data>
 </root>

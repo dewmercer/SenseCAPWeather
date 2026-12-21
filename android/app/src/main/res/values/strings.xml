@@ -281,4 +281,10 @@
     <string name="forecast_source_automatic">Automatic (NWS, then Open-Meteo)</string>
     <string name="forecast_model_caption">Model: %1$s</string>
     <string name="forecast_source_footer">Choosing a specific model skips the National Weather Service for forecasts. Weather alerts still come from the National Weather Service.</string>
+    <string name="wind_arrows">Wind Arrows</string>
+    <string name="wind_arrows_from">Where the wind is coming from</string>
+    <string name="wind_arrows_to">Where the wind is going</string>
+    <string name="wind_arrows_footer">Sets which way the arrows point on the Wind Direction chart. Coming from is the weather convention: a north wind points up.</string>
+    <string name="wind_arrows_caption_from">Arrows point where the wind is coming from.</string>
+    <string name="wind_arrows_caption_to">Arrows point where the wind is going.</string>
 </resources>

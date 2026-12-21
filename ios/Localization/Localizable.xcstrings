@@ -1233,6 +1233,98 @@
         }
       }
     },
+    "Arrows point where the wind is coming from." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les flèches indiquent d’où vient le vent."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Pfeile zeigen, woher der Wind kommt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las flechas indican de dónde viene el viento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le frecce indicano da dove viene il vento."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De pijlen wijzen naar waar de wind vandaan komt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As setas apontam de onde o vento vem."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As setas apontam de onde o vento vem."
+          }
+        }
+      }
+    },
+    "Arrows point where the wind is going." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les flèches indiquent où va le vent."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Pfeile zeigen, wohin der Wind weht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las flechas indican hacia dónde va el viento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le frecce indicano dove va il vento."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De pijlen wijzen naar waar de wind heen gaat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As setas apontam para onde o vento vai."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As setas apontam para onde o vento vai."
+          }
+        }
+      }
+    },
     "As of %@" : {
       "localizations" : {
         "fr" : {
@@ -8261,6 +8353,52 @@
         }
       }
     },
+    "Sets which way the arrows point on the Wind Direction chart. Coming from is the weather convention: a north wind points up." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définit le sens des flèches sur le graphique de direction du vent. « D’où vient le vent » est la convention météo : un vent du nord pointe vers le haut."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt fest, wohin die Pfeile im Windrichtungsdiagramm zeigen. „Woher der Wind kommt“ ist die meteorologische Konvention: Ein Nordwind zeigt nach oben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define hacia dónde apuntan las flechas del gráfico de dirección del viento. «De dónde viene el viento» es la convención meteorológica: un viento del norte apunta hacia arriba."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta la direzione delle frecce nel grafico della direzione del vento. «Da dove viene il vento» è la convenzione meteorologica: un vento da nord punta verso l’alto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bepaalt waarheen de pijlen in de windrichtinggrafiek wijzen. „Waar de wind vandaan komt” is de meteorologische conventie: een noordenwind wijst omhoog."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define para onde as setas apontam no gráfico de direção do vento. «De onde o vento vem» é a convenção meteorológica: um vento norte aponta para cima."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define para onde as setas apontam no gráfico de direção do vento. «De onde o vento vem» é a convenção meteorológica: um vento norte aponta para cima."
+          }
+        }
+      }
+    },
     "SSE" : {
       "comment" : "Compass point: south-southeast",
       "localizations" : {
@@ -11359,6 +11497,144 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O"
+          }
+        }
+      }
+    },
+    "Where the wind is coming from" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’où vient le vent"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woher der Wind kommt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De dónde viene el viento"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da dove viene il vento"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar de wind vandaan komt"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De onde o vento vem"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De onde o vento vem"
+          }
+        }
+      }
+    },
+    "Where the wind is going" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où va le vent"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wohin der Wind weht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacia dónde va el viento"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove va il vento"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar de wind heen gaat"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para onde o vento vai"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para onde o vento vai"
+          }
+        }
+      }
+    },
+    "Wind Arrows" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flèches du vent"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windpfeile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flechas del viento"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frecce del vento"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windpijlen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setas do vento"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setas do vento"
           }
         }
       }

@@ -18,6 +18,15 @@ TEMPERATURE_UNITS = ("celsius", "fahrenheit")
 PRESSURE_UNITS = ("inHg", "mmHg", "hPa")
 SPEED_UNITS = ("metersPerSecond", "knots", "mph", "kph", "smootsPerFortnight")
 
+# Which way the Wind Direction chart's arrows and compass needle point: toward where the wind
+# is coming "from" (the meteorological convention, and the default) or "to" where it is going.
+WIND_ARROW_CHOICES = ("from", "to")
+
+DEFAULT_WIND_ARROWS = "from"
+
+# Cookie holding the visitor's wind-arrow choice (set by current_weather.py's picker).
+WIND_ARROWS_COOKIE = "wind_arrows"
+
 DEFAULT_TEMPERATURE_UNIT = "fahrenheit"
 DEFAULT_PRESSURE_UNIT = "inHg"
 DEFAULT_SPEED_UNIT = "knots"
@@ -70,3 +79,14 @@ def current_units():
         "pressure": pressure if pressure in PRESSURE_UNITS else DEFAULT_PRESSURE_UNIT,
         "speed": speed if speed in SPEED_UNITS else DEFAULT_SPEED_UNIT,
     }
+
+
+def current_wind_arrows():
+    """Reads the visitor's wind-arrow choice from its cookie.
+
+    Returns:
+        "from" (arrows point where the wind is coming from) or "to" (where it
+        is going); a missing or unrecognized cookie gives `DEFAULT_WIND_ARROWS`.
+    """
+    value = _cookie_value(WIND_ARROWS_COOKIE)
+    return value if value in WIND_ARROW_CHOICES else DEFAULT_WIND_ARROWS

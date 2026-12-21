@@ -145,6 +145,10 @@ for the device in the SenseCAP Portal (`position_source: 0` in the API
 response means it's manually entered there — SenseCAP hardware without its
 own GPS has no other way to report a position).
 
+## Wind Direction chart
+
+Tapping the Wind Direction tile opens an arrow strip and a compass dial instead of a line (a bearing wraps at north, so 350° to 10° would draw as a 340° swing). `current_weather.py`'s chart script buckets the loaded readings into about 24 arrows across the visible window (circular mean per bucket, so zooming thins or fills them), colours each by the mean Wind Speed in the same bucket (a second `weather_history.py` fetch for `4105`, best effort), and updates the compass and readout as you hover. Min/Max is replaced by the compass. A **Wind Arrows** picker beside the unit pickers chooses whether arrows point where the wind is coming from (default) or going, stored in the `wind_arrows` cookie (`from`/`to`, read by `_unit_preferences.current_wind_arrows()`). The speed-band edges (1.5/5.5/10.8 m/s) are injected into the page already converted to the visitor's speed unit. The same design as the native apps' `WindArrows` model and `WindDirectionViews`.
+
 ## Unit preferences
 
 `current_weather.py` shows a small Temperature/Pressure/Wind Speed picker

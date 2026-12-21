@@ -268,4 +268,10 @@
     <string name="forecast_source_automatic">Automatico (NWS, poi Open-Meteo)</string>
     <string name="forecast_model_caption">Modello: %1$s</string>
     <string name="forecast_source_footer">Scegliere un modello specifico esclude il National Weather Service per le previsioni. Le allerte meteo continuano a provenire dal National Weather Service.</string>
+    <string name="wind_arrows">Frecce del vento</string>
+    <string name="wind_arrows_from">Da dove viene il vento</string>
+    <string name="wind_arrows_to">Dove va il vento</string>
+    <string name="wind_arrows_footer">Imposta la direzione delle frecce nel grafico della direzione del vento. «Da dove viene il vento» è la convenzione meteorologica: un vento da nord punta verso l’alto.</string>
+    <string name="wind_arrows_caption_from">Le frecce indicano da dove viene il vento.</string>
+    <string name="wind_arrows_caption_to">Le frecce indicano dove va il vento.</string>
 </resources>
