@@ -190,5 +190,9 @@ public partial class SettingsWindow : Window
         Close();
     }
 
+    /// <summary>Opens the About dialog over this one.</summary>
+    private void AboutButton_Click(object sender, RoutedEventArgs e) =>
+        new AboutWindow { Owner = this }.ShowDialog();
+
     private void DoneButton_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -276,4 +276,11 @@
     <string name="wind_arrows_caption_to">Las flechas indican hacia dónde va el viento.</string>
     <string name="onboarding_tip_email">Consejo: en lugar de escribirlos, envíate por correo el EUI del dispositivo, el ID de aplicación y la clave de API, abre el correo en este dispositivo y copia y pega cada valor en su campo.</string>
     <string name="onboarding_api_key_howto_title">Cómo crear una clave de API</string>
+    <string name="data_sources">Fuentes de datos</string>
+    <string name="data_sources_body">Los datos meteorológicos provienen de estos servicios. Selecciona uno para abrir su sitio web.</string>
+    <string name="source_sensecap">Lecturas e historial de la estación</string>
+    <string name="source_nws">Pronósticos y alertas meteorológicas para Estados Unidos</string>
+    <string name="source_open_meteo">Calidad del aire y pronósticos fuera de EE. UU. o de un modelo elegido (CC BY 4.0)</string>
+    <string name="source_rainviewer">Imágenes de radar</string>
+    <string name="source_osm">Datos del mapa © colaboradores de OpenStreetMap</string>
 </resources>

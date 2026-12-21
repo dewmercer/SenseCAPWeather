@@ -322,6 +322,15 @@ private fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
             Text(stringResource(R.string.open_source), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.open_source_body))
             NavRow(Icons.Filled.Code, stringResource(R.string.view_source_on_github)) { openUrl(context, REPOSITORY_URL) }
+            Text(stringResource(R.string.data_sources), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.data_sources_body))
+            Column {
+                NavRow(Icons.Filled.Info, "SenseCAP", stringResource(R.string.source_sensecap)) { openUrl(context, "https://sensecap.seeed.cc") }
+                NavRow(Icons.Filled.Info, "National Weather Service", stringResource(R.string.source_nws)) { openUrl(context, "https://www.weather.gov") }
+                NavRow(Icons.Filled.Info, "Open-Meteo", stringResource(R.string.source_open_meteo)) { openUrl(context, "https://open-meteo.com") }
+                NavRow(Icons.Filled.Info, "RainViewer", stringResource(R.string.source_rainviewer)) { openUrl(context, "https://www.rainviewer.com") }
+                NavRow(Icons.Filled.Info, "OpenStreetMap", stringResource(R.string.source_osm)) { openUrl(context, "https://www.openstreetmap.org/copyright") }
+            }
             Text(stringResource(R.string.third_party_software), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.third_party_body))
             NavRow(Icons.AutoMirrored.Filled.Article, stringResource(R.string.third_party_licences)) { onLicenses() }

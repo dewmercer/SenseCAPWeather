@@ -1,10 +1,31 @@
 import SwiftUI
 
 /// The Settings screen's "About" page: the app's name, version and build,
-/// and that it's open source, with a link to its source code on GitHub.
+/// that it's open source (with a link to its source code on GitHub), and the
+/// services its weather data comes from, each credited and linked.
 struct AboutView: View {
     /// The project's GitHub repository, opened by "View the Source on GitHub".
     static let repositoryURL = URL(string: "https://github.com/dewmercer/SenseCAPWeather")!
+
+    /// A weather data service credited on this page.
+    private struct DataSource {
+        /// The service's name (a proper noun, so never translated).
+        let name: String
+        /// What the app uses it for; also the String Catalog key.
+        let usage: LocalizedStringKey
+        /// The service's website, opened when its row is selected.
+        let url: URL
+    }
+
+    /// Every service the app pulls data from, in the order shown. Keep in step
+    /// with the other platforms' About pages, the web dashboard's footer and
+    /// the READMEs. Open-Meteo's CC BY 4.0 licence requires this credit.
+    private static let dataSources: [DataSource] = [
+        DataSource(name: "SenseCAP", usage: "Station readings and history", url: URL(string: "https://sensecap.seeed.cc")!),
+        DataSource(name: "National Weather Service", usage: "Forecasts and weather alerts for the United States", url: URL(string: "https://www.weather.gov")!),
+        DataSource(name: "Open-Meteo", usage: "Air quality, and forecasts outside the US or from a chosen model (CC BY 4.0)", url: URL(string: "https://open-meteo.com")!),
+        DataSource(name: "RainViewer", usage: "Radar imagery", url: URL(string: "https://www.rainviewer.com")!),
+    ]
 
     /// The marketing version (CFBundleShortVersionString, e.g. "1.0.0"),
     /// or "?" if the Info.plist has none.
@@ -44,6 +65,23 @@ struct AboutView: View {
                 }
             } header: {
                 Text("Open Source")
+            }
+
+            Section {
+                ForEach(Self.dataSources, id: \.name) { source in
+                    Link(destination: source.url) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(source.name)
+                            Text(source.usage)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                Text("Data Sources")
+            } footer: {
+                Text("The weather data comes from these services. Select one to open its website.")
             }
         }
         .navigationTitle("About")

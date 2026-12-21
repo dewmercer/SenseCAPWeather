@@ -185,6 +185,12 @@ Temperature/Pressure/Wind Speed pickers, mirroring
 WatchConnectivity-equivalent here — Windows has no paired companion device
 for this app to push preferences to.
 
+Settings' **About** button opens `Views/AboutWindow.xaml`, the counterpart of
+iOS's `AboutView.swift`: the version, the open-source note with a GitHub link,
+and a Data Sources list crediting SenseCAP, the National Weather Service,
+Open-Meteo (CC BY 4.0) and RainViewer. Keep that list in step with the other
+platforms' About pages.
+
 ## Tile order
 
 Settings → **Tile Order**: the dashboard's tiles in a list, with **Move Up**

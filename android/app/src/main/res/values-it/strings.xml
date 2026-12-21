@@ -276,4 +276,11 @@
     <string name="wind_arrows_caption_to">Le frecce indicano dove va il vento.</string>
     <string name="onboarding_tip_email">Suggerimento: invece di digitarli, invia per e-mail a te stesso l’EUI del dispositivo, l’ID applicazione e la chiave API, apri l’e-mail su questo dispositivo e copia e incolla ogni valore nel suo campo.</string>
     <string name="onboarding_api_key_howto_title">Come creare una chiave API</string>
+    <string name="data_sources">Fonti dei dati</string>
+    <string name="data_sources_body">I dati meteo provengono da questi servizi. Seleziona un servizio per aprire il suo sito web.</string>
+    <string name="source_sensecap">Letture e storico della stazione</string>
+    <string name="source_nws">Previsioni e allerte meteo per gli Stati Uniti</string>
+    <string name="source_open_meteo">Qualità dell\'aria e previsioni fuori dagli Stati Uniti o da un modello scelto (CC BY 4.0)</string>
+    <string name="source_rainviewer">Immagini radar</string>
+    <string name="source_osm">Dati della mappa © collaboratori di OpenStreetMap</string>
 </resources>

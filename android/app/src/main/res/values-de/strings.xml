@@ -275,4 +275,11 @@
     <string name="wind_arrows_caption_to">Die Pfeile zeigen, wohin der Wind weht.</string>
     <string name="onboarding_tip_email">Tipp: Statt sie einzutippen, schicke dir die Geräte-EUI, die Anwendungs-ID und den API-Schlüssel per E-Mail, öffne die E-Mail auf diesem Gerät und kopiere jeden Wert in sein Feld.</string>
     <string name="onboarding_api_key_howto_title">So erstellst du einen API-Schlüssel</string>
+    <string name="data_sources">Datenquellen</string>
+    <string name="data_sources_body">Die Wetterdaten stammen von diesen Diensten. Zum Öffnen der Website einen Dienst auswählen.</string>
+    <string name="source_sensecap">Messwerte und Verlauf der Station</string>
+    <string name="source_nws">Vorhersagen und Wetterwarnungen für die USA</string>
+    <string name="source_open_meteo">Luftqualität sowie Vorhersagen außerhalb der USA oder von einem gewählten Modell (CC BY 4.0)</string>
+    <string name="source_rainviewer">Radarbilder</string>
+    <string name="source_osm">Kartendaten © OpenStreetMap-Mitwirkende</string>
 </resources>

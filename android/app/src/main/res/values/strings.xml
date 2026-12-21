@@ -289,4 +289,11 @@
     <string name="wind_arrows_caption_to">Arrows point where the wind is going.</string>
     <string name="onboarding_tip_email">Tip: rather than typing these in, email the Device EUI, Application ID and API Key to yourself, open the email on this device, and copy and paste each one into its field.</string>
     <string name="onboarding_api_key_howto_title">How to create an API key</string>
+    <string name="data_sources">Data Sources</string>
+    <string name="data_sources_body">The weather data comes from these services. Select one to open its website.</string>
+    <string name="source_sensecap">Station readings and history</string>
+    <string name="source_nws">Forecasts and weather alerts for the United States</string>
+    <string name="source_open_meteo">Air quality, and forecasts outside the US or from a chosen model (CC BY 4.0)</string>
+    <string name="source_rainviewer">Radar imagery</string>
+    <string name="source_osm">Map data © OpenStreetMap contributors</string>
 </resources>
