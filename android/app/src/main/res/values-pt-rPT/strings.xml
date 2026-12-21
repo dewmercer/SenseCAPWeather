@@ -276,4 +276,11 @@
     <string name="wind_arrows_caption_to">As setas apontam para onde o vento vai.</string>
     <string name="onboarding_tip_email">Dica: em vez de os escrever, envie por e-mail para si próprio o EUI do dispositivo, o ID da aplicação e a chave da API, abra o e-mail neste dispositivo e copie e cole cada valor no respetivo campo.</string>
     <string name="onboarding_api_key_howto_title">Como criar uma chave de API</string>
+    <string name="data_sources">Fontes de dados</string>
+    <string name="data_sources_body">Os dados meteorológicos vêm destes serviços. Selecione um para abrir o site.</string>
+    <string name="source_sensecap">Leituras e histórico da estação</string>
+    <string name="source_nws">Previsões e alertas meteorológicos para os Estados Unidos</string>
+    <string name="source_open_meteo">Qualidade do ar e previsões fora dos EUA ou de um modelo escolhido (CC BY 4.0)</string>
+    <string name="source_rainviewer">Imagens de radar</string>
+    <string name="source_osm">Dados do mapa © colaboradores do OpenStreetMap</string>
 </resources>

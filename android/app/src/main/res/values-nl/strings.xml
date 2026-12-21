@@ -275,4 +275,11 @@
     <string name="wind_arrows_caption_to">De pijlen wijzen naar waar de wind heen gaat.</string>
     <string name="onboarding_tip_email">Tip: typ ze niet over, maar mail jezelf het apparaat-EUI, de applicatie-ID en de API-sleutel, open de e-mail op dit apparaat en kopieer en plak elke waarde in het bijbehorende veld.</string>
     <string name="onboarding_api_key_howto_title">Een API-sleutel maken</string>
+    <string name="data_sources">Gegevensbronnen</string>
+    <string name="data_sources_body">De weergegevens komen van deze diensten. Kies een dienst om de website te openen.</string>
+    <string name="source_sensecap">Metingen en geschiedenis van het station</string>
+    <string name="source_nws">Voorspellingen en weerswaarschuwingen voor de Verenigde Staten</string>
+    <string name="source_open_meteo">Luchtkwaliteit en voorspellingen buiten de VS of van een gekozen model (CC BY 4.0)</string>
+    <string name="source_rainviewer">Radarbeelden</string>
+    <string name="source_osm">Kaartgegevens © OpenStreetMap-bijdragers</string>
 </resources>
