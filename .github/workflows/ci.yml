@@ -1,13 +1,18 @@
 # .github/workflows/ci.yml
 #
 # Purpose:
-#   Runs every platform's unit tests on each push to main and each pull
+#   Checks the repo for committed secrets and lints its shell scripts, then
+#   runs every platform's unit tests, on each push to main and each pull
 #   request: the Apache CGI scripts and the daemons (Python), the Indicator's
 #   host-side C tests, the Android JVM tests, the Windows MSTest suite, and the
 #   iOS and Mac XCTest suites. Nothing is built for release or published.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
+#
+# Every action is pinned to a full commit SHA (the version is in the trailing
+# comment); Dependabot's weekly "github-actions" update bumps both together.
+# Checkouts don't persist the token, since no job pushes.
 #
 # What the runners can't do, and so is left out:
 # - Mac: the tests that write the iCloud-synchronizable keychain item need
@@ -42,12 +47,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  hygiene:
+    name: Repo hygiene and shell scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # No credentials, signing material or private keys in the tree
+      # (the same script the pre-commit hook runs on what is staged).
+      - run: bash scripts/ci/check_repo_hygiene.sh
+      # Errors only: the installers carry a few style warnings that are
+      # deliberate or harmless.
+      - run: git ls-files -z '*.sh' | xargs -0 shellcheck -S error
+
   python:
     name: Apache and daemons (Python)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - name: Syntax-check
@@ -68,24 +91,30 @@ jobs:
   indicator:
     name: Indicator host tests (C)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: bash indicator/host_tests/run.sh
 
   android:
     name: Android unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       # The Gradle daemon asks for JDK 25 (gradle/gradle-daemon-jvm.properties).
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "25"
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       # Without android/keystore.properties the build falls back to the debug
       # key, which is all the unit tests need.
       - run: ./gradlew testDebugUnitTest --no-daemon
@@ -93,9 +122,12 @@ jobs:
   windows:
     name: Windows unit tests
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: "8.0.x"
       # The suite scopes its Credential Manager entries and settings file to
@@ -105,6 +137,7 @@ jobs:
   ios:
     name: iOS unit tests
     runs-on: macos-26
+    timeout-minutes: 45
     env:
       # The tests that need the shared keychain group's entitlement (see the
       # header comment).
@@ -116,7 +149,9 @@ jobs:
         -skip-testing:SenseCAP_WeatherTests/SharedCredentialsStoreTests/testLiveStoreSaveLoadDelete
         -skip-testing:SenseCAP_WeatherTests/SharedCredentialsStoreTests/testLiveStoreLoadIgnoresGarbage
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       # Any available iPhone simulator on the newest installed iOS runtime.
       - name: Pick a simulator
         id: sim
@@ -138,6 +173,7 @@ jobs:
   mac:
     name: Mac unit tests
     runs-on: macos-26
+    timeout-minutes: 45
     env:
       # The tests that need the shared keychain group's or the App Group's
       # entitlement (see the header comment).
@@ -150,7 +186,9 @@ jobs:
         -skip-testing:SenseCAP_WeatherTests/SharedCredentialsStoreTests/testLiveStoreLoadIgnoresGarbage
         -skip-testing:SenseCAP_WeatherTests/WidgetConfigTests/testRoundTrip
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: >
           xcodebuild -project macos/SenseCAP_Weather.xcodeproj -scheme SenseCAP_Weather
           -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac"

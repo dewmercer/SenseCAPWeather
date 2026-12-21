@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# .githooks/pre-commit
+#
+# Purpose:
+#   Fast checks on what is about to be committed: no credentials or signing
+#   material, no whitespace errors or conflict markers, Python files compile,
+#   shell scripts pass shellcheck (errors only), JSON files parse.
+#   Enable with `bash scripts/setup_git_hooks.sh`. Skip once with
+#   `git commit --no-verify` (CI runs the same checks).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# Staged files that still exist (added, copied, modified, renamed), one per line.
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+# Prints the staged files whose names match an extended regex.
+# Arguments: $1 = the regex.
+staged_matching() {
+  printf '%s\n' "$staged" | grep -E "$1" || true
+}
+
+failed=0
+
+echo "pre-commit: hygiene"
+bash scripts/ci/check_repo_hygiene.sh --staged || failed=1
+
+echo "pre-commit: whitespace and conflict markers"
+git diff --cached --check || failed=1
+
+py=$(staged_matching '\.py$')
+if [ -n "$py" ]; then
+  echo "pre-commit: python syntax"
+  printf '%s\n' "$py" | while IFS= read -r f; do python3 -m py_compile "$f" || exit 1; done || failed=1
+fi
+
+sh=$(staged_matching '\.sh$')
+if [ -n "$sh" ] && command -v shellcheck >/dev/null 2>&1; then
+  echo "pre-commit: shellcheck"
+  printf '%s\n' "$sh" | xargs shellcheck -S error || failed=1
+fi
+
+json=$(staged_matching '\.(json|xcstrings)$')
+if [ -n "$json" ]; then
+  echo "pre-commit: json"
+  printf '%s\n' "$json" | while IFS= read -r f; do
+    python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$f" || { echo "invalid JSON: $f" >&2; exit 1; }
+  done || failed=1
+fi
+
+if [ "$failed" -ne 0 ]; then
+  echo "pre-commit: failed (fix the above, or bypass once with --no-verify)" >&2
+  exit 1
+fi

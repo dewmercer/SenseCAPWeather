@@ -1,0 +1,15 @@
+# .github/CODEOWNERS
+#
+# Purpose:
+#   Names who reviews changes. One maintainer owns everything; the entries for
+#   the CI/security files and the release scripts matter most, since a change
+#   there can alter what runs with access to the repository.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+*                    @dewmercer
+/.github/            @dewmercer
+/.githooks/          @dewmercer
+/scripts/release/    @dewmercer
+/SECURITY.md         @dewmercer

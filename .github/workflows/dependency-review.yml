@@ -1,0 +1,32 @@
+# .github/workflows/dependency-review.yml
+#
+# Purpose:
+#   On every pull request, compares the dependencies the change adds or
+#   updates (Gradle, NuGet, GitHub Actions) with GitHub's advisory database
+#   and fails on a known-vulnerable one of high severity or worse, so a
+#   Dependabot pull request, or any other, can't quietly bring one in.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+name: Dependency review
+
+on:
+  pull_request:
+
+# Read-only: the job reads the pull request's dependency changes.
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

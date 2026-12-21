@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# .githooks/commit-msg
+#
+# Purpose:
+#   Enforces this repo's commit-message format: a short title line (at most
+#   72 characters), a blank line, then a body recapping what was done. Merge,
+#   revert, fixup and squash commits are exempt from the body rule. Also
+#   rejects "Co-Authored-By:" trailers, which this project doesn't use.
+#
+# Arguments: $1 = the path of the file holding the commit message.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+set -euo pipefail
+
+# The message without comment lines (git's own "# ..." template text).
+message=$(grep -v '^#' "$1" || true)
+title=$(printf '%s\n' "$message" | sed -n '1p')
+
+if [ -z "$title" ]; then
+  echo "commit-msg: empty commit message" >&2
+  exit 1
+fi
+
+# Longest allowed title, in characters.
+MAX_TITLE=72
+if [ "${#title}" -gt "$MAX_TITLE" ]; then
+  echo "commit-msg: title is ${#title} characters; keep it to $MAX_TITLE or fewer" >&2
+  exit 1
+fi
+
+if grep -qiE '^co-authored-by:' <<< "$message"; then
+  echo "commit-msg: remove the Co-Authored-By trailer (not used in this repo)" >&2
+  exit 1
+fi
+
+# Merges, reverts, fixups and squashes carry their own generated messages.
+case "$title" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+
+if [ -n "$(printf '%s\n' "$message" | sed -n '2p')" ]; then
+  echo "commit-msg: leave the second line blank (title, blank line, then body)" >&2
+  exit 1
+fi
+if [ -z "$(printf '%s\n' "$message" | sed -n '3,$p' | tr -d '[:space:]')" ]; then
+  echo "commit-msg: add a body recapping what was done, after the title" >&2
+  exit 1
+fi
