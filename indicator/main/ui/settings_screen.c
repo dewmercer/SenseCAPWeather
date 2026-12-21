@@ -10,6 +10,7 @@
 #include "../storage/brightness_store.h"
 #include "night_dim.h"
 #include "../format/unit_preferences.h"
+#include "../storage/wind_arrow_store.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
 
@@ -90,6 +91,14 @@ static const char *kNightDimLabels[] = {"Off", "9p-6a", "10p-7a", "11p-7a"};
 // and s_night_dim_buttons's capacity.
 #define NIGHT_DIM_OPTION_COUNT (sizeof(kNightDimValues) / sizeof(kNightDimValues[0]))
 
+// The two Wind Arrows options (see format/wind_arrows.h): arrows pointing at where the wind
+// comes from (the default), or the way it is going.
+static const wind_arrow_convention_t kWindArrowValues[] = {WIND_ARROWS_FROM, WIND_ARROWS_TO};
+static const char *kWindArrowLabels[] = {"Coming from", "Going to"};
+// Number of Wind Arrows options — always 2. Must match the arrays above and
+// s_wind_arrow_buttons's capacity.
+#define WIND_ARROW_OPTION_COUNT (sizeof(kWindArrowValues) / sizeof(kWindArrowValues[0]))
+
 // The currently-shown full-screen settings object, or NULL when no
 // settings screen is currently displayed/being built. Created in
 // settings_screen_show(), deleted (asynchronously) in back_btn_cb().
@@ -113,6 +122,7 @@ static lv_obj_t *s_speed_buttons[SPEED_OPTION_COUNT];
 static lv_obj_t *s_screen_timeout_buttons[SCREEN_TIMEOUT_OPTION_COUNT];
 static lv_obj_t *s_brightness_buttons[BRIGHTNESS_OPTION_COUNT];
 static lv_obj_t *s_night_dim_buttons[NIGHT_DIM_OPTION_COUNT];
+static lv_obj_t *s_wind_arrow_buttons[WIND_ARROW_OPTION_COUNT];
 
 // Marks exactly one button in a category as selected (LV_STATE_CHECKED
 // — rendered with an explicit solid-blue background and white text, set
@@ -301,6 +311,20 @@ static void night_dim_btn_cb(lv_event_t *e)
     brightness_store_save_night(kNightDimValues[index]);
 }
 
+// LV_EVENT_CLICKED handler for the Wind Arrows buttons: marks the tapped option selected and
+// saves it (the Wind Direction chart reads it each time it opens).
+// e: the click event; its target is one of s_wind_arrow_buttons. Must not be NULL.
+// Returns: nothing (void).
+static void wind_arrow_btn_cb(lv_event_t *e)
+{
+    int index = find_button_index(s_wind_arrow_buttons, WIND_ARROW_OPTION_COUNT, lv_event_get_target(e));
+    if (index < 0) {
+        return;
+    }
+    select_button(s_wind_arrow_buttons, WIND_ARROW_OPTION_COUNT, (size_t)index);
+    wind_arrow_store_set(kWindArrowValues[index]);
+}
+
 // LV_EVENT_CLICKED handler for the settings screen's "Back" button —
 // returns to the dashboard and deletes this screen. Structurally
 // identical to history_chart.c's own back_btn_cb() (this app's standard
@@ -441,6 +465,9 @@ void settings_screen_show(void)
     // Screen Timeout Off) — see ui/night_dim.h.
     add_category(s_screen, "Night Dimming", kNightDimLabels, NIGHT_DIM_OPTION_COUNT, s_night_dim_buttons,
                  night_dim_btn_cb);
+    // Which way the Wind Direction chart's arrows point.
+    add_category(s_screen, "Wind Arrows", kWindArrowLabels, WIND_ARROW_OPTION_COUNT, s_wind_arrow_buttons,
+                 wind_arrow_btn_cb);
 
     // Sync each category's button styling to the currently-saved
     // preference — without this, a returning user would see no option
@@ -518,6 +545,9 @@ void settings_screen_show(void)
         }
     }
     select_button(s_night_dim_buttons, NIGHT_DIM_OPTION_COUNT, night_index);
+
+    select_button(s_wind_arrow_buttons, WIND_ARROW_OPTION_COUNT,
+                  wind_arrow_store_get() == WIND_ARROWS_TO ? 1 : 0);
 
     lv_scr_load(s_screen);
 }

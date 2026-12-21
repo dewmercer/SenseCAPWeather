@@ -1,5 +1,5 @@
 // Host-side unit tests for the Indicator's pure-maths modules —
-// main/format/{astronomy,derived,wind_rose,day_records,i18n}.c — compiled with
+// main/format/{astronomy,derived,wind_rose,wind_arrows,day_records,i18n}.c — compiled with
 // the host's C compiler, no ESP-IDF needed (run host_tests/run.sh).
 // Reference values match the other platforms' suites: USNO sunrise/sunset
 // for Seattle, published 2024 full/new moon times, NWS heat-index and
@@ -12,6 +12,7 @@
 #include "format/astronomy.h"
 #include "format/derived.h"
 #include "format/wind_rose.h"
+#include "format/wind_arrows.h"
 #include "format/day_records.h"
 #include "format/i18n.h"
 #define NEAR(a,b,d) do{ if(fabs((double)(a)-(double)(b))>(d)){printf("FAIL %s:%d %g vs %g\n",__FILE__,__LINE__,(double)(a),(double)(b));fails++;} }while(0)
@@ -65,6 +66,20 @@ int main(void){
   OK(sr.wettest.value==12); OK(sr.day_count==3&&sr.since_day==20757);
   NEAR(sr.month_heating,(DERIVED_DEGREE_DAY_BASE_C-10)+(DERIVED_DEGREE_DAY_BASE_C-7),1e-5);
   char buf[32]; day_records_format_day(20757,20759,buf,sizeof buf); OK(strcmp(buf,"Oct 31")==0); day_records_format_day(20000,20759,buf,sizeof buf); OK(strcmp(buf,"Oct 4, 2024")==0);
+  // Wind arrows: rotation, circular mean (350 and 10 average to north), bands, bucketing, trail.
+  NEAR(wind_arrows_normalized(-90),270,1e-9); NEAR(wind_arrows_normalized(725),5,1e-9);
+  NEAR(wind_arrows_rotation(WIND_ARROWS_FROM,10),10,1e-9); NEAR(wind_arrows_rotation(WIND_ARROWS_TO,10),190,1e-9); NEAR(wind_arrows_rotation(WIND_ARROWS_TO,350),170,1e-9);
+  double mean, w1[]={350,10}, w2[]={0,180}, w3[]={90,180}; OK(wind_arrows_circular_mean(w1,2,&mean)); OK(mean<1e-6||mean>360-1e-6);
+  OK(!wind_arrows_circular_mean(w2,2,&mean)); OK(!wind_arrows_circular_mean(w1,0,&mean)); OK(wind_arrows_circular_mean(w3,2,&mean)); NEAR(mean,135,1e-6);
+  OK(wind_arrows_speed_band(-1)==0&&wind_arrows_speed_band(1.5)==1&&wind_arrows_speed_band(5.4)==1&&wind_arrows_speed_band(5.5)==2&&wind_arrows_speed_band(11)==3);
+  sensecap_history_point_t wd[]={{1000,350},{1100,10},{5000,90},{9000,0},{9500,180},{99999,45}}, ws[]={{1050,2},{1060,4},{5010,8}};
+  wind_arrow_t wa[WIND_ARROWS_MAX]; size_t wn=wind_arrows_build(wd,6,ws,3,1000,10000,3,wa,WIND_ARROWS_MAX);
+  OK(wn==3); OK(wa[0].degrees<1e-6||wa[0].degrees>360-1e-6); OK(wa[0].has_speed); NEAR(wa[0].speed_mps,3,1e-9); NEAR((double)wa[0].time,2500,1);
+  NEAR(wa[1].degrees,90,1e-6); NEAR(wa[1].speed_mps,8,1e-9); NEAR(wa[2].degrees,0,1e-6); OK(!wa[2].has_speed); // 0 and 180 cancel: the first reading wins
+  OK(wind_arrows_build(wd,6,NULL,0,2000,3000,4,wa,WIND_ARROWS_MAX)==0); OK(wind_arrows_build(wd,6,NULL,0,1000,10000,500,wa,WIND_ARROWS_MAX)<=WIND_ARROWS_MAX);
+  OK(wind_arrows_nearest(wd,6,5100)==2); OK(wind_arrows_nearest(wd,0,0)==-1);
+  double tr10[WIND_ARROWS_TRAIL_MAX]; OK(wind_arrows_trail(wd,6,9000,8000,tr10,10)==3); NEAR(tr10[0],350,0); NEAR(tr10[2],90,0); OK(wind_arrows_trail(wd,6,500,100,tr10,10)==0);
+  OK(wind_arrows_trail(wd,6,9600,9000,tr10,2)==2); NEAR(tr10[1],180,0);
   // i18n: language tags, lookups, the table's order and specifiers, dates.
   OK(i18n_lang_from_tag("fr-CA")==I18N_FR); OK(i18n_lang_from_tag("pt-BR")==I18N_PT_BR); OK(i18n_lang_from_tag("pt_br")==I18N_PT_BR);
   OK(i18n_lang_from_tag("pt")==I18N_PT_PT); OK(i18n_lang_from_tag("pt-PT")==I18N_PT_PT); OK(i18n_lang_from_tag("ja")==I18N_EN);

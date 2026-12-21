@@ -10,6 +10,7 @@
 #include "../format/measurement.h"
 #include "../format/rain_accumulation.h"
 #include "../format/unit_preferences.h"
+#include "wind_direction_view.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
 
@@ -71,6 +72,11 @@ static bool onboard_chart_info_for(const char *measurement_id, onboard_chart_inf
     }
     return false;
 }
+
+// Wind Direction's SenseCAP measurement_id. This chart isn't a line: see wind_direction_view.h.
+static const char *WIND_DIRECTION_ID = "4104";
+// Wind Speed's measurement_id, fetched from the cache to colour the Wind Direction arrows.
+static const char *WIND_SPEED_ID = "4105";
 
 // Maximum number of history points this screen plots at once. Meaning/
 // range: a full 24 hours at a 5-minute cadence (~300 points) — more
@@ -545,6 +551,40 @@ static void back_btn_cb(lv_event_t *e)
     lv_obj_del_async(to_delete); // deferred: the screen we're deleting may still be mid-event-dispatch
 }
 
+// Fills the open chart screen with the Wind Direction chart's arrow strip and compass in place
+// of the line chart. The speed series (best effort; the arrows are grey without it) comes from
+// the same cache. The two point arrays are allocated from PSRAM on first use and kept for the
+// life of the program, since the view reads them until the screen is closed. Zoom doesn't
+// apply to this chart, so its header buttons are hidden.
+// zoom_box: the header's zoom button container, to hide; must not be NULL.
+// Returns: nothing (void).
+static void show_wind_chart(lv_obj_t *zoom_box)
+{
+    lv_obj_add_flag(zoom_box, LV_OBJ_FLAG_HIDDEN);
+
+    static sensecap_history_point_t *directions = NULL, *speeds = NULL;
+    if (directions == NULL) {
+        directions = heap_caps_malloc(2 * HISTORY_CACHE_MAX_POINTS * sizeof(*directions), MALLOC_CAP_SPIRAM);
+        speeds = directions != NULL ? directions + HISTORY_CACHE_MAX_POINTS : NULL;
+    }
+    size_t direction_count = 0, speed_count = 0;
+    if (directions != NULL) {
+        history_cache_get(WIND_DIRECTION_ID, directions, HISTORY_CACHE_MAX_POINTS, &direction_count);
+        history_cache_get(WIND_SPEED_ID, speeds, HISTORY_CACHE_MAX_POINTS, &speed_count);
+    } else {
+        ESP_LOGW(TAG, "chart: no memory for the wind history; showing an empty wind chart");
+    }
+
+    lv_obj_t *body = lv_obj_create(s_screen);
+    lv_obj_set_size(body, lv_pct(95), lv_pct(80));
+    lv_obj_set_style_pad_all(body, 0, 0);
+    lv_obj_set_style_border_width(body, 0, 0);
+    lv_obj_set_style_bg_opa(body, LV_OPA_TRANSP, 0);
+    lv_obj_clear_flag(body, LV_OBJ_FLAG_SCROLLABLE);
+    wind_direction_view_create(body, directions, direction_count, speeds, speed_count);
+    lv_scr_load(s_screen);
+}
+
 // See history_chart.h for this function's full argument contract and
 // behavior overview.
 void history_chart_show(const char *measurement_id)
@@ -588,6 +628,13 @@ void history_chart_show(const char *measurement_id)
     s_zoom_in_btn = lv_btn_create(zoom_box);
     lv_obj_add_event_cb(s_zoom_in_btn, zoom_in_btn_cb, LV_EVENT_CLICKED, NULL);
     lv_label_set_text(lv_label_create(s_zoom_in_btn), LV_SYMBOL_PLUS);
+
+    if (strcmp(measurement_id, WIND_DIRECTION_ID) == 0) {
+        s_chart = NULL;
+        s_extremes_label = NULL;
+        show_wind_chart(zoom_box);
+        return;
+    }
 
     strncpy(s_measurement_id, measurement_id, sizeof(s_measurement_id) - 1);
     s_measurement_id[sizeof(s_measurement_id) - 1] = '\0';

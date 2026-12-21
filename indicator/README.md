@@ -1192,6 +1192,28 @@ and the trend, feels-like and warning formatting were host-tested with the
 same values as the other platforms' tests, but this build hasn't been
 flashed. The backlight PWM in particular needs a check on a real device.
 
+## Wind Direction chart
+
+Tapping the Wind Direction tile opens an arrow strip and a compass dial instead of a line
+chart, because a bearing wraps at north (a line from 350° to 10° swings through the whole
+dial). The strip cuts the last 24 hours into 20 time buckets; each becomes one arrow pointing
+along the circular mean of its readings (so 350° and 10° average to north), coloured by the
+mean Wind Speed in the same bucket (teal, blue, orange, red, grey when no speed is cached; the
+band edges, 1.5 / 5.5 / 10.8 m/s, are the same on every platform, and the legend shows them in
+your speed unit). The compass shows the newest arrow's needle plus a rim trail of up to 10
+earlier readings from the preceding six hours; touching or dragging along the strip moves it
+to that arrow, with the direction, speed and time beside it. There is no zoom on this chart
+(its header buttons are hidden).
+
+**Settings → Wind Arrows** chooses whether arrows point to where the wind is coming from
+(the default, the meteorological convention) or where it is going; it is saved in NVS
+(`storage/wind_arrow_store.c`).
+
+The arrows' maths is `format/wind_arrows.c` (host-tested); the drawing is `ui/wind_direction_view.c`
+(LVGL draw events, so no canvas buffers); the two history series are read from
+`net/history_cache.h`, so opening the chart does no network I/O. Not yet checked on the
+hardware.
+
 ## Station cards
 
 After the tile pages, two more swipeable pages carry the station cards
@@ -1388,6 +1410,7 @@ indicator/
       astronomy.c/.h           — sun/moon rise, set and phase (see "Station cards")
       derived.c/.h             — heat index, wind chill, degree days, ET0 (same)
       wind_rose.c/.h           — 16-sector × 5-band wind binning (same)
+      wind_arrows.c/.h         — arrow strip maths (see "Wind Direction chart")
       day_records.c/.h         — per-day summaries and the records computed
                                   from them (same)
       i18n.c/.h                — tr() lookup, language tags, localized dates
