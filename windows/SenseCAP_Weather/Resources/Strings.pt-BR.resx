@@ -216,4 +216,15 @@
   <data name="Tip: rather than typing these in, email the Device EUI, Application ID and API Key to yourself, open the email on this device, and copy and paste each one into its field." xml:space="preserve"><value>Dica: em vez de digitar, envie por e-mail para você mesmo o EUI do dispositivo, o ID do aplicativo e a chave da API, abra o e-mail neste dispositivo e copie e cole cada valor no seu campo.</value></data>
   <data name="How to create an API key" xml:space="preserve"><value>Como criar uma chave de API</value></data>
   <data name="Sign in to the SenseCAP Portal and open &quot;Security → Access API keys&quot;. Choose &quot;Create Access Key&quot;, then copy its &quot;API ID&quot; (the Application ID here) and its &quot;Access API key&quot; (the API Key)." xml:space="preserve"><value>Entre no portal SenseCAP e abra “Security → Access API keys”. Escolha “Create Access Key” e copie o “API ID” (aqui, o ID do aplicativo) e a “Access API key” (a chave da API).</value></data>
+  <data name="About" xml:space="preserve"><value>Sobre</value></data>
+  <data name="Open Source" xml:space="preserve"><value>Código aberto</value></data>
+  <data name="SenseCAP Weather is open source, released under the MIT License. Its source code, for every platform it runs on, is on GitHub." xml:space="preserve"><value>SenseCAP Weather é de código aberto, publicado sob a licença MIT. O código-fonte, para todas as plataformas em que ele roda, está no GitHub.</value></data>
+  <data name="View the Source on GitHub" xml:space="preserve"><value>Ver o código-fonte no GitHub</value></data>
+  <data name="Data Sources" xml:space="preserve"><value>Fontes de dados</value></data>
+  <data name="The weather data comes from these services. Select one to open its website." xml:space="preserve"><value>Os dados meteorológicos vêm destes serviços. Selecione um para abrir o site.</value></data>
+  <data name="Station readings and history" xml:space="preserve"><value>Leituras e histórico da estação</value></data>
+  <data name="Forecasts and weather alerts for the United States" xml:space="preserve"><value>Previsões e alertas meteorológicos para os Estados Unidos</value></data>
+  <data name="Air quality, and forecasts outside the US or from a chosen model (CC BY 4.0)" xml:space="preserve"><value>Qualidade do ar e previsões fora dos EUA ou de um modelo escolhido (CC BY 4.0)</value></data>
+  <data name="Radar imagery" xml:space="preserve"><value>Imagens de radar</value></data>
+  <data name="Version {0}" xml:space="preserve"><value>Versão {0}</value></data>
 </root>

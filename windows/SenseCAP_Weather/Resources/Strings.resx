@@ -216,4 +216,15 @@
   <data name="Tip: rather than typing these in, email the Device EUI, Application ID and API Key to yourself, open the email on this device, and copy and paste each one into its field." xml:space="preserve"><value>Tip: rather than typing these in, email the Device EUI, Application ID and API Key to yourself, open the email on this device, and copy and paste each one into its field.</value></data>
   <data name="How to create an API key" xml:space="preserve"><value>How to create an API key</value></data>
   <data name="Sign in to the SenseCAP Portal and open &quot;Security → Access API keys&quot;. Choose &quot;Create Access Key&quot;, then copy its &quot;API ID&quot; (the Application ID here) and its &quot;Access API key&quot; (the API Key)." xml:space="preserve"><value>Sign in to the SenseCAP Portal and open "Security → Access API keys". Choose "Create Access Key", then copy its "API ID" (the Application ID here) and its "Access API key" (the API Key).</value></data>
+  <data name="About" xml:space="preserve"><value>About</value></data>
+  <data name="Open Source" xml:space="preserve"><value>Open Source</value></data>
+  <data name="SenseCAP Weather is open source, released under the MIT License. Its source code, for every platform it runs on, is on GitHub." xml:space="preserve"><value>SenseCAP Weather is open source, released under the MIT License. Its source code, for every platform it runs on, is on GitHub.</value></data>
+  <data name="View the Source on GitHub" xml:space="preserve"><value>View the Source on GitHub</value></data>
+  <data name="Data Sources" xml:space="preserve"><value>Data Sources</value></data>
+  <data name="The weather data comes from these services. Select one to open its website." xml:space="preserve"><value>The weather data comes from these services. Select one to open its website.</value></data>
+  <data name="Station readings and history" xml:space="preserve"><value>Station readings and history</value></data>
+  <data name="Forecasts and weather alerts for the United States" xml:space="preserve"><value>Forecasts and weather alerts for the United States</value></data>
+  <data name="Air quality, and forecasts outside the US or from a chosen model (CC BY 4.0)" xml:space="preserve"><value>Air quality, and forecasts outside the US or from a chosen model (CC BY 4.0)</value></data>
+  <data name="Radar imagery" xml:space="preserve"><value>Radar imagery</value></data>
+  <data name="Version {0}" xml:space="preserve"><value>Version {0}</value></data>
 </root>

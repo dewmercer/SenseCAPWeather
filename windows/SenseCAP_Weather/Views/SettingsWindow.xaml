@@ -8,8 +8,10 @@
     <!-- Opened from the dashboard's "..." button — mirrors ios/macOS's SettingsView.swift: Appearance/Units pickers plus the destructive "Change Device / Credentials" action. Flattened into one page (rather than iOS's drill-in NavigationLinks) since a desktop dialog has room for all of it at once. -->
     <DockPanel Margin="20">
         <TextBlock DockPanel.Dock="Top" Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,16" />
-        <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="Done" Width="100"
-                HorizontalAlignment="Right" Margin="0,16,0,0" Click="DoneButton_Click" />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Done" Width="100" Click="DoneButton_Click" />
+            <Button Content="About" HorizontalAlignment="Left" Padding="14,6" Click="AboutButton_Click" />
+        </DockPanel>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
