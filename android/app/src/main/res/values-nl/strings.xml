@@ -273,4 +273,6 @@
     <string name="wind_arrows_footer">Bepaalt waarheen de pijlen in de windrichtinggrafiek wijzen. „Waar de wind vandaan komt” is de meteorologische conventie: een noordenwind wijst omhoog.</string>
     <string name="wind_arrows_caption_from">De pijlen wijzen naar waar de wind vandaan komt.</string>
     <string name="wind_arrows_caption_to">De pijlen wijzen naar waar de wind heen gaat.</string>
+    <string name="onboarding_tip_email">Tip: typ ze niet over, maar mail jezelf het apparaat-EUI, de applicatie-ID en de API-sleutel, open de e-mail op dit apparaat en kopieer en plak elke waarde in het bijbehorende veld.</string>
+    <string name="onboarding_api_key_howto_title">Een API-sleutel maken</string>
 </resources>

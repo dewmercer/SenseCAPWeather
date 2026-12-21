@@ -7,7 +7,9 @@
                 <TextBlock Text="🌡️" FontSize="34" HorizontalAlignment="Left" Margin="0,0,0,8" />
                 <TextBlock Text="Connect your Sense CAP weather station" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock Text="Found in the SenseCAP Portal under your device, and under Security → Access API keys."
-                           FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,20" />
+                           FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,8" />
+                <TextBlock Text="Tip: rather than typing these in, email the Device EUI, Application ID and API Key to yourself, open the email on this device, and copy and paste each one into its field."
+                           FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,20" />
 
                 <TextBlock Text="DEVICE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,4" />
                 <TextBlock Text="Device EUI" FontSize="11" Foreground="{DynamicResource Brush.TextTertiary}" Margin="0,0,0,2" />
@@ -18,6 +20,9 @@
                 <TextBox x:Name="ApiIdBox" Padding="8" Margin="0,0,0,8" />
                 <TextBlock Text="API Key" FontSize="11" Foreground="{DynamicResource Brush.TextTertiary}" Margin="0,0,0,2" />
                 <PasswordBox x:Name="ApiKeyBox" Padding="8" Margin="0,0,0,8" />
+                <TextBlock Text="How to create an API key" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,4,0,2" />
+                <TextBlock Text="Sign in to the SenseCAP Portal and open &quot;Security → Access API keys&quot;. Choose &quot;Create Access Key&quot;, then copy its &quot;API ID&quot; (the Application ID here) and its &quot;Access API key&quot; (the API Key)."
+                           FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,8" />
 
                 <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Brush.Error}" FontSize="12" TextWrapping="Wrap"
                            Margin="0,4,0,4" Visibility="Collapsed" />

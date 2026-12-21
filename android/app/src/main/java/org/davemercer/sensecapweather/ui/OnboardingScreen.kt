@@ -85,6 +85,7 @@ fun OnboardingScreen() {
                 Text(stringResource(R.string.connect_your_station), style = MaterialTheme.typography.titleMedium)
             }
             Caption(stringResource(R.string.onboarding_where_found))
+            Caption(stringResource(R.string.onboarding_tip_email))
             TextButton(onClick = { showingGuide = true }) { Text(stringResource(R.string.how_do_i_find_these)) }
             OutlinedTextField(
                 eui, { eui = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.device_eui)) }, singleLine = true,
@@ -98,6 +99,9 @@ fun OnboardingScreen() {
                 apiKey, { apiKey = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.api_key)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
             )
+            // How to get the API ID/key, spelled out where they're entered (the same text as the setup guide's step 3).
+            Text(stringResource(R.string.onboarding_api_key_howto_title), style = MaterialTheme.typography.labelLarge)
+            Caption(stringResource(R.string.guide_keys_detail))
             error?.let {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Filled.Warning, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)

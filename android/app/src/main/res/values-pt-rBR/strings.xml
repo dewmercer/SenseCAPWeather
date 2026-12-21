@@ -274,4 +274,6 @@
     <string name="wind_arrows_footer">Define para onde as setas apontam no gráfico de direção do vento. «De onde o vento vem» é a convenção meteorológica: um vento norte aponta para cima.</string>
     <string name="wind_arrows_caption_from">As setas apontam de onde o vento vem.</string>
     <string name="wind_arrows_caption_to">As setas apontam para onde o vento vai.</string>
+    <string name="onboarding_tip_email">Dica: em vez de digitar, envie por e-mail para você mesmo o EUI do dispositivo, o ID do aplicativo e a chave da API, abra o e-mail neste dispositivo e copie e cole cada valor no seu campo.</string>
+    <string name="onboarding_api_key_howto_title">Como criar uma chave de API</string>
 </resources>

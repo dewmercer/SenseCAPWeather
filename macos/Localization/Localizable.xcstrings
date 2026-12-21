@@ -4013,6 +4013,52 @@
         }
       }
     },
+    "How to create an API key" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment créer une clé d’API"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So erstellst du einen API-Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo crear una clave de API"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come creare una chiave API"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een API-sleutel maken"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como criar uma chave de API"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como criar uma chave de API"
+          }
+        }
+      }
+    },
     "Humidity" : {
       "localizations" : {
         "fr" : {
@@ -9556,6 +9602,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hora"
+          }
+        }
+      }
+    },
+    "Tip: rather than typing these in, email the Device EUI, Application ID and API Key to yourself, open the email on this device, and copy and paste each one into its field." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astuce : plutôt que de les saisir, envoyez-vous par e-mail l’EUI de l’appareil, l’identifiant d’application et la clé d’API, ouvrez le message sur cet appareil et copiez-collez chaque valeur dans son champ."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipp: Statt sie einzutippen, schicke dir die Geräte-EUI, die Anwendungs-ID und den API-Schlüssel per E-Mail, öffne die E-Mail auf diesem Gerät und kopiere jeden Wert in sein Feld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consejo: en lugar de escribirlos, envíate por correo el EUI del dispositivo, el ID de aplicación y la clave de API, abre el correo en este dispositivo y copia y pega cada valor en su campo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerimento: invece di digitarli, invia per e-mail a te stesso l’EUI del dispositivo, l’ID applicazione e la chiave API, apri l’e-mail su questo dispositivo e copia e incolla ogni valore nel suo campo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip: typ ze niet over, maar mail jezelf het apparaat-EUI, de applicatie-ID en de API-sleutel, open de e-mail op dit apparaat en kopieer en plak elke waarde in het bijbehorende veld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dica: em vez de digitar, envie por e-mail para você mesmo o EUI do dispositivo, o ID do aplicativo e a chave da API, abra o e-mail neste dispositivo e copie e cole cada valor no seu campo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dica: em vez de os escrever, envie por e-mail para si próprio o EUI do dispositivo, o ID da aplicação e a chave da API, abra o e-mail neste dispositivo e copie e cole cada valor no respetivo campo."
           }
         }
       }

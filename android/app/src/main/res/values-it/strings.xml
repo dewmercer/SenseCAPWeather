@@ -274,4 +274,6 @@
     <string name="wind_arrows_footer">Imposta la direzione delle frecce nel grafico della direzione del vento. «Da dove viene il vento» è la convenzione meteorologica: un vento da nord punta verso l’alto.</string>
     <string name="wind_arrows_caption_from">Le frecce indicano da dove viene il vento.</string>
     <string name="wind_arrows_caption_to">Le frecce indicano dove va il vento.</string>
+    <string name="onboarding_tip_email">Suggerimento: invece di digitarli, invia per e-mail a te stesso l’EUI del dispositivo, l’ID applicazione e la chiave API, apri l’e-mail su questo dispositivo e copia e incolla ogni valore nel suo campo.</string>
+    <string name="onboarding_api_key_howto_title">Come creare una chiave API</string>
 </resources>

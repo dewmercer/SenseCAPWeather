@@ -79,6 +79,9 @@ struct OnboardingView: View {
                     Text("Found in the SenseCAP Portal under your device, and under Security → Access API keys.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    Text("Tip: rather than typing these in, email the Device EUI, Application ID and API Key to yourself, open the email on this device, and copy and paste each one into its field.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     Button("How do I find these?") { showingGuide = true }
                         .font(.footnote)
                 }
@@ -90,7 +93,7 @@ struct OnboardingView: View {
                         .autocorrectionDisabled()
                 }
 
-                Section("SenseCAP API Credentials") {
+                Section {
                     TextField("Application ID", text: $apiID)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -99,6 +102,16 @@ struct OnboardingView: View {
                         // iOS doesn't offer to save the stand-in key as a
                         // password over the dashboard.
                         .textContentType(ScreenshotMode.isDemo ? .oneTimeCode : nil)
+                } header: {
+                    Text("SenseCAP API Credentials")
+                } footer: {
+                    // How to get the API ID/key, spelled out where they're entered
+                    // (the same text as the setup guide's step 3).
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("How to create an API key")
+                            .fontWeight(.semibold)
+                        Text("Sign in to the SenseCAP Portal and open \"Security → Access API keys\". Choose \"Create Access Key\", then copy its \"API ID\" (the Application ID here) and its \"Access API key\" (the API Key).")
+                    }
                 }
 
                 Section {

@@ -274,4 +274,6 @@
     <string name="wind_arrows_footer">Define hacia dónde apuntan las flechas del gráfico de dirección del viento. «De dónde viene el viento» es la convención meteorológica: un viento del norte apunta hacia arriba.</string>
     <string name="wind_arrows_caption_from">Las flechas indican de dónde viene el viento.</string>
     <string name="wind_arrows_caption_to">Las flechas indican hacia dónde va el viento.</string>
+    <string name="onboarding_tip_email">Consejo: en lugar de escribirlos, envíate por correo el EUI del dispositivo, el ID de aplicación y la clave de API, abre el correo en este dispositivo y copia y pega cada valor en su campo.</string>
+    <string name="onboarding_api_key_howto_title">Cómo crear una clave de API</string>
 </resources>
