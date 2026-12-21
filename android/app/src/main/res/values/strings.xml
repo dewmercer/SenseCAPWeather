@@ -287,4 +287,6 @@
     <string name="wind_arrows_footer">Sets which way the arrows point on the Wind Direction chart. Coming from is the weather convention: a north wind points up.</string>
     <string name="wind_arrows_caption_from">Arrows point where the wind is coming from.</string>
     <string name="wind_arrows_caption_to">Arrows point where the wind is going.</string>
+    <string name="onboarding_tip_email">Tip: rather than typing these in, email the Device EUI, Application ID and API Key to yourself, open the email on this device, and copy and paste each one into its field.</string>
+    <string name="onboarding_api_key_howto_title">How to create an API key</string>
 </resources>

@@ -273,4 +273,6 @@
     <string name="wind_arrows_footer">Legt fest, wohin die Pfeile im Windrichtungsdiagramm zeigen. „Woher der Wind kommt“ ist die meteorologische Konvention: Ein Nordwind zeigt nach oben.</string>
     <string name="wind_arrows_caption_from">Die Pfeile zeigen, woher der Wind kommt.</string>
     <string name="wind_arrows_caption_to">Die Pfeile zeigen, wohin der Wind weht.</string>
+    <string name="onboarding_tip_email">Tipp: Statt sie einzutippen, schicke dir die Geräte-EUI, die Anwendungs-ID und den API-Schlüssel per E-Mail, öffne die E-Mail auf diesem Gerät und kopiere jeden Wert in sein Feld.</string>
+    <string name="onboarding_api_key_howto_title">So erstellst du einen API-Schlüssel</string>
 </resources>
