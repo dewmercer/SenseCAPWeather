@@ -1,3 +1,11 @@
+# daemons/publishers/windy/tests/test_status_report.py
+#
+# Purpose:
+#   Unit tests for the Windy publisher's status report
+#   (src/status_report.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/windy/src/status_report.py.
 
 Covers main()'s two outcomes: no status recorded yet (exit code 1, an
@@ -93,7 +101,14 @@ class MainIncludesPathsTests(unittest.TestCase):
     """Confirms main() actually surfaces daemon_paths() in what it prints, in both of its outcomes."""
 
     def _run_main(self, state):
-        """Run main() with load_status mocked to `state`, returning its printed output."""
+        """Run main() with load_status mocked to `state`, returning its printed output.
+
+        Args:
+            state (dict | None): What load_status returns.
+
+        Returns:
+            str: Everything main() wrote to stdout.
+        """
         with mock.patch.object(daemon_status, "load_status", return_value=state), \
              mock.patch("sys.stdout", io.StringIO()) as out:
             status_report.main()

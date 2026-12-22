@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/OnboardingScreen.kt
+//
+// Purpose:
+//   The first-run screen that collects, verifies and saves the SenseCAP credentials.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.layout.Arrangement

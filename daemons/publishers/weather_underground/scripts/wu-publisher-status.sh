@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
+# daemons/publishers/weather_underground/scripts/wu-publisher-status.sh
+#
+# Purpose:
+#   Shows the sensecap-wu-publisher systemd status and the daemon's recorded
+#   metrics.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 # wu-publisher-status.sh — report the sensecap-wu-publisher daemon's status.
 #
 # Combines two views, both required by daemons/REQUIREMENTS.md's "Status
@@ -14,9 +23,14 @@
 #
 # Usage: bash wu-publisher-status.sh   (no sudo needed — both sources are
 #                                        world-readable)
+#
+# Arguments: none. Exit status: that of status_report.py (0 if a status was
+# recorded, 1 if not).
 set -euo pipefail
 
+# Absolute path of the directory holding this script.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Absolute path of this daemon's src/ directory.
 SRC_DIR="$(cd "$SCRIPT_DIR/../src" && pwd)"
 
 echo "== systemd service status =="

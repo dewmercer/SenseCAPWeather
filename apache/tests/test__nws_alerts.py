@@ -1,3 +1,13 @@
+# apache/tests/test__nws_alerts.py
+#
+# Purpose:
+#   Unit tests for _nws_alerts: URL, text reflow, filtering and ordering, HTML
+#   rendering and failure handling.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_nws_alerts.py.
 
 Covers the request URL, reflow() of NWS's hard-wrapped text,
@@ -21,7 +31,11 @@ NOW = datetime.datetime(2026, 12, 8, 20, 0, tzinfo=datetime.timezone.utc)
 
 
 def feature(**props):
-    """Returns one GeoJSON alert feature with sensible defaults, overridden by `props`."""
+    """Returns one GeoJSON alert feature with sensible defaults, overridden by `props`.
+
+    Args:
+        props: alert properties that replace or add to the defaults.
+    """
     base = {
         "id": "urn:oid:1", "event": "Wind Advisory", "headline": "Wind Advisory issued December 8",
         "severity": "Moderate", "urgency": "Expected", "certainty": "Likely", "messageType": "Alert",

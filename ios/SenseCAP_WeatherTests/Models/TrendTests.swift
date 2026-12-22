@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/TrendTests.swift
+//
+// Purpose:
+//   Unit tests for the 3-hour trend calculation and its display text.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -8,6 +16,11 @@ final class TrendTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
     /// Readings every 30 minutes for `hours` hours, with values from `value(i)`.
+    ///
+    /// - Parameters:
+    ///   - hours: Length of the series in hours, >= 0.
+    ///   - value: Value for point `i` (0 is the oldest).
+    /// - Returns: `2 * hours + 1` points, oldest first.
     private func series(hours: Int, _ value: (Int) -> Double) -> [(date: Date, value: Double)] {
         (0...(hours * 2)).map { (date: t0.addingTimeInterval(Double($0) * 1800), value: value($0)) }
     }

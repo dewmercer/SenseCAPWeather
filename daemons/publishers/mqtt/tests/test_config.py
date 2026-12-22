@@ -1,3 +1,10 @@
+# daemons/publishers/mqtt/tests/test_config.py
+#
+# Purpose:
+#   Unit tests for the MQTT publisher's config loading and config path.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/mqtt/src/config.py.
 
 Covers load_config()'s missing-file/missing-section validation, its
@@ -22,7 +29,14 @@ class LoadConfigTests(unittest.TestCase):
     """Unit tests for config.load_config()."""
 
     def _write_ini(self, contents):
-        """Writes `contents` to a fresh temporary mqtt_publisher.ini and returns its path."""
+        """Writes `contents` to a fresh temporary mqtt_publisher.ini and returns its path.
+
+        Args:
+            contents (str): Full text of the .ini file.
+
+        Returns:
+            str: Path of the file, removed when the test ends.
+        """
         tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(tmpdir.cleanup)
         path = os.path.join(tmpdir.name, "mqtt_publisher.ini")
@@ -31,7 +45,18 @@ class LoadConfigTests(unittest.TestCase):
         return path
 
     def _load_with(self, section, line):
-        """Loads MINIMAL_INI with `line` added under [`section`]."""
+        """Loads MINIMAL_INI with `line` added under [`section`].
+
+        Args:
+            section (str): ``mqtt``, ``home_assistant`` or ``publisher``.
+            line (str): One ``key = value`` line.
+
+        Returns:
+            dict: As returned by ``config.load_config()``.
+
+        Raises:
+            config.ConfigError: If the added line is invalid.
+        """
         contents = MINIMAL_INI.replace(f"[{section}]\n", f"[{section}]\n{line}\n")
         return config.load_config(self._write_ini(contents))
 

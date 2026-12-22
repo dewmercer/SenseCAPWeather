@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather/Models/Severity.swift
+//
+// Purpose:
+//   Severity, the four levels shared by the risk badges.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The four status-severity levels shared by every risk-tier badge in this

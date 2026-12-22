@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/FeelsLikeTests.swift
+//
+// Purpose:
+//   XCTest cases for FeelsLike's wind chill, heat index and not-applicable cases.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

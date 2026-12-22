@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Networking/SenseCAPClient.swift
+//
+// Purpose:
+//   SenseCAPClient and SenseCAPError: the SenseCAP Device Data and Device
+//   Management API requests and response parsing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Failure modes `SenseCAPClient`'s methods can throw.
@@ -16,6 +25,7 @@ enum SenseCAPError: LocalizedError {
     /// (missing top-level fields, unexpected types).
     case malformedResponse
 
+    /// The user-facing message for this error.
     var errorDescription: String? {
         switch self {
         case .http(let code, let message):
@@ -552,6 +562,9 @@ actor SenseCAPClient {
         let limit = WindRose.limit(for: range)
         async let directions = fetchHistory(measurementID: WindRose.directionID, range: range, limit: limit)
         async let speeds = fetchHistory(measurementID: WindRose.speedID, range: range, limit: limit)
+        /// Converts history points to the wind rose's value type.
+        /// - Parameter points: The history points.
+        /// - Returns: The same readings as `TimedValue`s, in order.
         func timed(_ points: [HistoryPoint]) -> [TimedValue] { points.map { TimedValue(date: $0.date, value: $0.value) } }
         return try await WindRose(directions: timed(directions), speeds: timed(speeds))
     }

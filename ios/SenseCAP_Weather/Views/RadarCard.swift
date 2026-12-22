@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Views/RadarCard.swift
+//
+// Purpose:
+//   The Radar card: RainViewer frames animated over an Apple map, with the tile
+//   store, tile maths, overlay renderer and map view behind it.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import ImageIO
 import MapKit
 import SwiftUI
@@ -34,6 +43,7 @@ struct RadarCard: View {
     /// open on a list fetched once would end up pointing at expired tiles.
     static let reloadInterval: Duration = .seconds(600)
 
+    /// The card: play/pause, frame time, map and attribution; reloads the frame list.
     var body: some View {
         StationCard(title: "Radar") {
             if failed {
@@ -95,6 +105,7 @@ struct RadarCard: View {
 /// screen is missing tiles (still loading, failed and waiting to retry, or
 /// held back by RainViewer's rate limit).
 private struct RadarWaitingBanner: View {
+    /// The capsule with a spinner and message.
     var body: some View {
         HStack(spacing: 6) {
             ProgressView().controlSize(.small)
@@ -177,6 +188,8 @@ final class RadarTileStore: @unchecked Sendable {
     /// Until when every fetch is paused after a 429, or nil.
     private var pausedUntil: Date?
 
+    /// Creates an empty store.
+    ///
     /// - Parameters:
     ///   - session: The session tiles are fetched with.
     ///   - now: Returns the current time.
@@ -186,6 +199,9 @@ final class RadarTileStore: @unchecked Sendable {
     }
 
     /// The decoded tile, if cached.
+    ///
+    /// - Parameter key: The tile.
+    /// - Returns: The image, or nil if not cached.
     func image(_ key: RadarTileKey) -> CGImage? {
         lock.lock()
         defer { lock.unlock() }
@@ -204,6 +220,9 @@ final class RadarTileStore: @unchecked Sendable {
 
     /// Whether every key has been fetched (or has failed), and at least one
     /// succeeded.
+    ///
+    /// - Parameter keys: The tiles to check.
+    /// - Returns: True if so; false for no keys.
     func isComplete(_ keys: [RadarTileKey]) -> Bool {
         lock.lock()
         defer { lock.unlock() }
@@ -215,7 +234,9 @@ final class RadarTileStore: @unchecked Sendable {
     /// waiting out `retryDelay` after a failure, or fetches are paused after
     /// a 429. A skipped call does nothing, and never calls `done`.
     ///
-    /// - Parameter done: Called on the main queue when this fetch ends.
+    /// - Parameters:
+    ///   - key: The tile to fetch.
+    ///   - done: Called on the main queue when this fetch ends.
     func fetch(_ key: RadarTileKey, done: @escaping @MainActor @Sendable () -> Void) {
         let time = now()
         lock.lock()
@@ -286,12 +307,20 @@ final class RadarTileStore: @unchecked Sendable {
 enum RadarTiles {
     /// The tile zoom MapKit's `zoomScale` corresponds to, for 256-point
     /// tiles, clamped to 0…20.
+    ///
+    /// - Parameter zoomScale: MapKit's zoom scale (screen points per map point).
+    /// - Returns: The tile zoom level, 0…20.
     static func zoom(forScale zoomScale: MKZoomScale) -> Int {
         let z = log2(MKMapSize.world.width * Double(zoomScale) / 256).rounded()
         return Int(min(20, max(0, z)))
     }
 
     /// The (x, y) tiles at zoom `z` overlapping a map rect.
+    ///
+    /// - Parameters:
+    ///   - rect: The map rect.
+    ///   - z: Tile zoom, 0…20.
+    /// - Returns: Tile column/row pairs, row by row; empty if none overlap.
     static func tiles(in rect: MKMapRect, z: Int) -> [(x: Int, y: Int)] {
         let n = 1 << z
         let size = MKMapSize.world.width / Double(n)
@@ -304,6 +333,14 @@ enum RadarTiles {
     /// The source tile (zoom ≤ `RainViewerClient.maxZoom`) a display tile is
     /// cut from, and which cell of it — RainViewer's free tiles stop at zoom
     /// 7, so deeper display tiles are upscaled crops of their zoom-7 ancestor.
+    ///
+    /// - Parameters:
+    ///   - template: The frame's tile URL template.
+    ///   - z: Display tile zoom.
+    ///   - x: Display tile column.
+    ///   - y: Display tile row.
+    /// - Returns: The source tile key, the zoom difference `shift`, and the display
+    ///   tile's column and row within it (0..<2^shift).
     static func source(template: String, z: Int, x: Int, y: Int) -> (key: RadarTileKey, shift: Int, subX: Int, subY: Int) {
         let shift = max(0, z - RainViewerClient.maxZoom)
         let sx = x >> shift, sy = y >> shift
@@ -311,6 +348,12 @@ enum RadarTiles {
     }
 
     /// The map rect covered by tile (z, x, y).
+    ///
+    /// - Parameters:
+    ///   - z: Tile zoom.
+    ///   - x: Column.
+    ///   - y: Row.
+    /// - Returns: The rect.
     static func mapRect(z: Int, x: Int, y: Int) -> MKMapRect {
         let size = MKMapSize.world.width / Double(1 << z)
         return MKMapRect(x: Double(x) * size, y: Double(y) * size, width: size, height: size)
@@ -354,6 +397,8 @@ final class RadarRenderer: MKOverlayRenderer, @unchecked Sendable {
     }
 
     /// Shows a frame (or none).
+    ///
+    /// - Parameter template: The frame's tile URL template, or nil for none.
     func show(template: String?) {
         lock.lock()
         let changed = self.template != template
@@ -369,6 +414,12 @@ final class RadarRenderer: MKOverlayRenderer, @unchecked Sendable {
         return template
     }
 
+    /// MapKit asks whether a map rect can be drawn: reports a zoom change and
+    /// fetches missing tiles, redrawing when they arrive.
+    /// - Parameters:
+    ///   - mapRect: The area to draw.
+    ///   - zoomScale: MapKit's zoom scale.
+    /// - Returns: True if every needed tile is cached; false otherwise or with no frame.
     override func canDraw(_ mapRect: MKMapRect, zoomScale: MKZoomScale) -> Bool {
         let z = RadarTiles.zoom(forScale: zoomScale)
         lock.lock()
@@ -390,6 +441,12 @@ final class RadarRenderer: MKOverlayRenderer, @unchecked Sendable {
         return ready
     }
 
+    /// Draws the current frame's cached tiles, cropping and scaling zoom-7 tiles
+    /// for deeper zooms.
+    /// - Parameters:
+    ///   - mapRect: The area to draw.
+    ///   - zoomScale: MapKit's zoom scale.
+    ///   - context: The graphics context.
     override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
         guard let template = currentTemplate else { return }
         let z = RadarTiles.zoom(forScale: zoomScale)
@@ -438,8 +495,13 @@ struct RadarMapView: UIViewRepresentable {
     /// radar stays readable rather than a hard tile limit.
     static let minimumDistance: CLLocationDistance = 50_000
 
+    /// Creates the object that owns the overlay and animation.
+    /// - Returns: A new coordinator.
     func makeCoordinator() -> Coordinator { Coordinator() }
 
+    /// Builds the map, centred on the station with a pin.
+    /// - Parameter context: SwiftUI's representable context.
+    /// - Returns: The configured map view.
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
         map.delegate = context.coordinator
@@ -456,12 +518,20 @@ struct RadarMapView: UIViewRepresentable {
         return map
     }
 
+    /// Passes the latest callbacks, frames and play state to the coordinator.
+    /// - Parameters:
+    ///   - map: The map view.
+    ///   - context: SwiftUI's representable context.
     func updateUIView(_ map: MKMapView, context: Context) {
         context.coordinator.onFrameShown = onFrameShown
         context.coordinator.onWaitingChanged = onWaitingChanged
         context.coordinator.update(maps: maps, playing: playing)
     }
 
+    /// Stops the coordinator's timers when the map is removed.
+    /// - Parameters:
+    ///   - map: The map view.
+    ///   - coordinator: Its coordinator.
     static func dismantleUIView(_ map: MKMapView, coordinator: Coordinator) {
         coordinator.stop()
     }
@@ -515,6 +585,8 @@ struct RadarMapView: UIViewRepresentable {
         private var checkTimer: Timer?
 
         /// Adds the overlay to a new map, and starts the waiting checks.
+        ///
+        /// - Parameter map: The new map view.
         func attach(to map: MKMapView) {
             self.map = map
             map.addOverlay(overlay, level: .aboveRoads)
@@ -526,6 +598,10 @@ struct RadarMapView: UIViewRepresentable {
         }
 
         /// Applies a new frame list and play state.
+        ///
+        /// - Parameters:
+        ///   - maps: The frame list, or nil if not loaded.
+        ///   - playing: Whether to cycle the frames.
         func update(maps: RainViewerClient.Maps?, playing: Bool) {
             if let maps, maps.host != host || maps.radar.past.map(\.path) != frames.map(\.path) {
                 let shownPath = current.map { frames[$0].path }
@@ -589,6 +665,8 @@ struct RadarMapView: UIViewRepresentable {
         /// main-queue turn, because this can run during a SwiftUI view
         /// update (via `update(maps:playing:)`), where changing the card's
         /// state isn't allowed.
+        ///
+        /// - Parameter waiting: The new waiting state.
         private func report(waiting: Bool) {
             guard waiting != reportedWaiting else { return }
             reportedWaiting = waiting
@@ -607,11 +685,17 @@ struct RadarMapView: UIViewRepresentable {
         }
 
         /// A frame's template.
+        ///
+        /// - Parameter index: Index into `frames`, in bounds.
+        /// - Returns: Its tile URL template.
         private func template(_ index: Int) -> String {
             RainViewerClient.tileTemplate(host: host, frame: frames[index])
         }
 
         /// The source tiles frame `index` needs for what's on screen now.
+        ///
+        /// - Parameter index: Index into `frames`, in bounds.
+        /// - Returns: The distinct keys; empty before the map has drawn.
         private func neededTiles(_ index: Int) -> [RadarTileKey] {
             guard let map, let zoom else { return [] }
             let t = template(index)
@@ -622,6 +706,9 @@ struct RadarMapView: UIViewRepresentable {
         }
 
         /// Whether frame `index` can be shown without missing tiles.
+        ///
+        /// - Parameter index: Index into `frames`, in bounds.
+        /// - Returns: True if its tiles are all fetched or failed, with at least one loaded.
         private func isReady(_ index: Int) -> Bool {
             store.isComplete(neededTiles(index))
         }
@@ -661,6 +748,8 @@ struct RadarMapView: UIViewRepresentable {
         }
 
         /// Draws frame `index`.
+        ///
+        /// - Parameter index: Index into `frames`; ignored if out of range.
         private func show(_ index: Int) {
             guard frames.indices.contains(index) else { return }
             current = index
@@ -676,6 +765,8 @@ struct RadarMapView: UIViewRepresentable {
         /// a minute. The renderer fetches the frame on screen as it draws,
         /// and `regionDidChangeAnimated` prefetches the rest once the
         /// gesture ends.
+        ///
+        /// - Parameter z: The new tile zoom.
         private func zoomChanged(_ z: Int) {
             let first = zoom == nil
             zoom = z
@@ -684,11 +775,20 @@ struct RadarMapView: UIViewRepresentable {
             updateWaiting()
         }
 
+        /// `MKMapViewDelegate` callback: prefetches for the new region.
+        /// - Parameters:
+        ///   - mapView: The map.
+        ///   - animated: Whether the change was animated.
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
             prefetch()
             updateWaiting()
         }
 
+        /// `MKMapViewDelegate` callback: supplies the radar renderer.
+        /// - Parameters:
+        ///   - mapView: The map.
+        ///   - overlay: The overlay needing a renderer.
+        /// - Returns: A `RadarRenderer` for the radar overlay, else a plain renderer.
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             guard let radar = overlay as? RadarOverlay else { return MKOverlayRenderer(overlay: overlay) }
             let renderer = RadarRenderer(overlay: radar, store: store)

@@ -1,3 +1,11 @@
+# scripts/app_store_screenshots/caption.py
+#
+# Purpose:
+#   Makes captioned copies of the App Store screenshots on a gradient
+#   background.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Makes captioned copies of the App Store screenshots: each shot shrunk onto
 a blue gradient under a one-line English caption, at the same pixel size as
 the original, so App Store Connect accepts it in the same slot.
@@ -32,6 +40,7 @@ WATCH_CAPTIONS = {
 
 # The background gradient, top to bottom, and the caption colour.
 TOP, BOTTOM = (214, 230, 248), (160, 192, 228)
+# Caption text colour, RGB (0-255 each).
 TEXT = (18, 38, 74)
 
 # SF Pro, the system font; Bold is one of its named variations.
@@ -39,7 +48,15 @@ FONT_PATH = "/System/Library/Fonts/SFNS.ttf"
 
 
 def gradient(width, height):
-    """Returns an RGBA image of the background gradient."""
+    """Returns an RGBA image of the background gradient.
+
+    Args:
+        width: pixels, 1 or more.
+        height: pixels, 1 or more.
+
+    Returns:
+        The image.
+    """
     image = Image.new("RGBA", (width, height))
     for y in range(height):
         t = y / max(1, height - 1)
@@ -49,14 +66,34 @@ def gradient(width, height):
 
 
 def bold_font(size):
-    """Returns SF Pro Bold at `size` pixels."""
+    """Returns SF Pro Bold at `size` pixels.
+
+    Args:
+        size: pixels, 1 or more.
+
+    Returns:
+        The font.
+
+    Raises:
+        OSError: if the font file can't be read.
+    """
     font = ImageFont.truetype(FONT_PATH, size)
     font.set_variation_by_name("Bold")
     return font
 
 
 def wrap(draw, text, font, max_width):
-    """Splits `text` into lines no wider than `max_width` pixels."""
+    """Splits `text` into lines no wider than `max_width` pixels.
+
+    Args:
+        draw: ImageDraw used to measure text.
+        text: the caption.
+        font: font it will be drawn in.
+        max_width: widest line, pixels; a single longer word keeps its own line.
+
+    Returns:
+        The list of lines.
+    """
     lines, line = [], ""
     for word in text.split():
         trial = f"{line} {word}".strip()
@@ -70,7 +107,15 @@ def wrap(draw, text, font, max_width):
 
 
 def rounded(image, radius):
-    """Returns `image` with its corners rounded to `radius` pixels."""
+    """Returns `image` with its corners rounded to `radius` pixels.
+
+    Args:
+        image: source image (not modified).
+        radius: corner radius, pixels, 0 or more.
+
+    Returns:
+        An RGBA copy.
+    """
     mask = Image.new("L", image.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, *image.size), radius=radius, fill=255)
     result = image.convert("RGBA")
@@ -81,7 +126,23 @@ def rounded(image, radius):
 def compose(shot, caption, width, height, *, font_size, caption_band, corner_radius):
     """Returns a width x height image: `caption` centred in the top
     `caption_band` pixels, and `shot` scaled to fit below it with a margin,
-    given rounded corners (when corner_radius > 0) and a soft shadow."""
+    given rounded corners (when corner_radius > 0) and a soft shadow.
+
+    Args:
+        shot: the screenshot image.
+        caption: caption text.
+        width: output width, pixels.
+        height: output height, pixels.
+        font_size: caption size, pixels.
+        caption_band: height reserved for the caption, pixels.
+        corner_radius: fraction of the shot's width, 0 or more.
+
+    Returns:
+        The RGB image.
+
+    Raises:
+        OSError: if the font file can't be read.
+    """
     canvas = gradient(width, height)
     draw = ImageDraw.Draw(canvas)
     font = bold_font(font_size)
@@ -126,7 +187,18 @@ DEVICES = {
 
 def main(root, mac_windows):
     """Captions every shot found under `root` (the Mac's from `mac_windows`),
-    printing each file written."""
+    printing each file written.
+
+    Args:
+        root: screenshots directory.
+        mac_windows: directory of bare Mac window captures.
+
+    Returns:
+        None.
+
+    Raises:
+        OSError: if an image or the font can't be read, or an output can't be written.
+    """
     for device, (source, captions, layout) in DEVICES.items():
         source_dir = mac_windows if source is None else os.path.join(root, source)
         if not os.path.isdir(source_dir):

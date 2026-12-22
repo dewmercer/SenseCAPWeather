@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/ThirdParty.kt
+//
+// Purpose:
+//   The list of third-party software and data shown on the About → Licences page.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 /**

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/openweathermap/src/owm_client.py
+#
+# Purpose:
+#   Client for the OpenWeatherMap Weather Stations API 3.0: registers a station
+#   and uploads measurements.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """OpenWeatherMap Weather Stations API 3.0 client.
 
 Two calls, both JSON over HTTPS with the API key as the ``appid`` query

@@ -1,3 +1,12 @@
+<!--
+  windows/SenseCAP_Weather/Views/HourForecastCard.xaml
+
+  Purpose:
+    Layout of one hour's card in the hourly forecast sheet.
+
+  Copyright (c) 2026 David Mercer
+  SPDX-License-Identifier: MIT
+-->
 <UserControl x:Class="SenseCAP_Weather.Views.HourForecastCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

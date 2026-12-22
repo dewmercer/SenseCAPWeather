@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Connectivity/WatchConnectivityManager.swift
+//
+// Purpose:
+//   WatchConnectivityManager, the watch's receiving half of WatchConnectivity: it
+//   saves the SenseCAP credentials and unit preferences pushed by the iPhone app.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import WatchConnectivity
 
@@ -47,6 +56,7 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
     ///   - session: The session that finished activating.
     ///   - activationState: The resulting activation state.
     ///   - error: An error describing why activation failed, if it did.
+    /// - Returns: Nothing.
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         applyContext(session.receivedApplicationContext)
     }
@@ -67,7 +77,7 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
     /// empty context — after a reset on the phone — is handled elsewhere;
     /// see CredentialsStore); each unit preference is applied independently
     /// and only if it names a recognized case, so one missing/garbled key
-    /// doesn't block the other two.
+    /// doesn't block the others.
     ///
     /// - Parameter context: The raw application-context dictionary, as sent
     ///   by the phone app (expected keys: "deviceEUI", "apiID", "apiKey",

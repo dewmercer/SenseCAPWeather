@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Views/StationCards.cs
+//
+// Purpose:
+//   The station cards under the dashboard tiles (Sun & Moon, Derived, Records, Wind
+//   Rose and Radar), built in code.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Net.Http;
 using System.Windows;
@@ -27,6 +36,7 @@ public static class StationCards
 
     /// <summary>An empty card with a title; content goes in the returned panel.</summary>
     /// <param name="title">The card's English title; it's shown translated (see <see cref="Loc.T"/>).</param>
+    /// <returns>The card border and its content panel.</returns>
     public static (Border Card, StackPanel Content) Card(string title)
     {
         var content = new StackPanel();
@@ -56,6 +66,8 @@ public static class StationCards
     }
 
     /// <summary>A small grey note line.</summary>
+    /// <param name="panel">The card content to add to.</param>
+    /// <param name="text">The note, shown as is.</param>
     public static void Note(StackPanel panel, string text)
     {
         var t = new TextBlock { Text = text, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
@@ -64,33 +76,51 @@ public static class StationCards
     }
 
     /// <summary>A local time, e.g. "7:34 AM", or "—".</summary>
+    /// <param name="moment">The time, or null.</param>
+    /// <returns>The formatted time.</returns>
     public static string Time(DateTimeOffset? moment) =>
         moment is { } m ? m.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) : "—";
 
     /// <summary>A temperature in the user's unit, one decimal, e.g. "64.2 °F".</summary>
+    /// <param name="celsius">Temperature, degrees C.</param>
+    /// <param name="units">Display units.</param>
+    /// <returns>The formatted value.</returns>
     public static string Temperature(double celsius, UnitPreferences units) =>
         $"{units.Temperature.Convert(celsius).ToString("0.#", CultureInfo.InvariantCulture)} {units.Temperature.Symbol()}";
 
     /// <summary>A speed in the user's unit, e.g. "12.3 kn".</summary>
+    /// <param name="metersPerSecond">Speed, m/s.</param>
+    /// <param name="units">Display units.</param>
+    /// <returns>The formatted value.</returns>
     public static string Speed(double metersPerSecond, UnitPreferences units) =>
         $"{units.Speed.Convert(metersPerSecond).ToString("0.#", CultureInfo.InvariantCulture)} {units.Speed.Symbol()}";
 
     /// <summary>Rain (given in mm) in the user's unit, e.g. "3.0 mm".</summary>
+    /// <param name="millimetres">Rain, mm.</param>
+    /// <param name="units">Display units.</param>
+    /// <returns>The formatted value.</returns>
     public static string Rain(double millimetres, UnitPreferences units) =>
         $"{units.Rain.Number(units.Rain.Convert(millimetres))} {units.Rain.Symbol()}";
 
     /// <summary>Degree days in the user's temperature unit (°F·d use the 65 °F base; °C·d scale by 9/5 back).</summary>
+    /// <param name="celsiusDays">Degree days in degrees C.</param>
+    /// <param name="units">Display units.</param>
+    /// <returns>The formatted value with its unit.</returns>
     public static string DegreeDays(double celsiusDays, UnitPreferences units) =>
         units.Temperature == TemperatureUnit.Fahrenheit
             ? $"{(celsiusDays * 9 / 5).ToString("0.#", CultureInfo.InvariantCulture)} °F·d"
             : $"{celsiusDays.ToString("0.#", CultureInfo.InvariantCulture)} °C·d";
 
     /// <summary>"Jun 3, 2026" from a "yyyy-MM-dd" key.</summary>
+    /// <param name="key">The day key.</param>
+    /// <returns>The formatted date, or <paramref name="key"/> if it does not parse.</returns>
     public static string Day(string key) =>
         DateTime.TryParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
             ? d.ToString("MMM d, yyyy", CultureInfo.CurrentCulture) : key;
 
     /// <summary>The Sun &amp; Moon card.</summary>
+    /// <param name="s">The day's astronomy.</param>
+    /// <returns>The card.</returns>
     public static Border SunMoon(Astronomy.DaySummary s)
     {
         var (card, panel) = Card("Sun & Moon");
@@ -120,6 +150,7 @@ public static class StationCards
     /// <summary>The moon disc with its lit part — same geometry as moon_svg(): a semicircle on the lit side plus a terminator half-ellipse.</summary>
     /// <param name="phase">The phase to draw.</param>
     /// <param name="size">Diameter, pixels.</param>
+    /// <returns>A canvas with the drawing.</returns>
     public static FrameworkElement MoonDrawing(Astronomy.MoonPhase phase, double size)
     {
         var r = size / 2;
@@ -194,6 +225,9 @@ public static class StationCards
     }
 
     /// <summary>The Records card, or null before any day is summarized.</summary>
+    /// <param name="records">The station records.</param>
+    /// <param name="units">Display units.</param>
+    /// <returns>The card, or null.</returns>
     public static Border? Records(StationRecords records, UnitPreferences units)
     {
         if (records.DayCount == 0)
@@ -220,6 +254,8 @@ public static class StationCards
     ];
 
     /// <summary>Speed band labels in the user's unit, e.g. "1–4 kn", "≥ 16 kn".</summary>
+    /// <param name="units">Display units.</param>
+    /// <returns>One label per speed band.</returns>
     public static string[] BandLabels(UnitPreferences units)
     {
         var edges = WindRose.SpeedBandsMPS.Select(e => units.Speed.Convert(e).ToString("0", CultureInfo.InvariantCulture)).ToArray();
@@ -238,6 +274,7 @@ public static class StationCards
             Note(panel, Loc.F("No wind readings in the last {0}.", spanName));
             return;
         }
+        // Width and height of the rose drawing, pixels.
         const double size = 240;
         var c = size / 2;
         var radius = c - 16;
@@ -251,6 +288,7 @@ public static class StationCards
             canvas.Children.Add(ring);
         }
         var max = Math.Max(1, rose.Sectors.Max(s => s.Sum()));
+        // Half the angular width of a wedge, degrees (85% of a sector, leaving a gap).
         const double half = 360.0 / WindRose.SectorCount / 2 * 0.85;
         for (var sector = 0; sector < WindRose.SectorCount; sector++)
         {
@@ -292,8 +330,15 @@ public static class StationCards
     }
 
     /// <summary>An annular wedge between compass bearings (degrees clockwise from north) and radii, centred at (c, c).</summary>
+    /// <param name="c">Centre X and Y, pixels.</param>
+    /// <param name="fromDeg">Start bearing, degrees.</param>
+    /// <param name="toDeg">End bearing, degrees, clockwise from the start.</param>
+    /// <param name="inner">Inner radius, pixels; 0 or more.</param>
+    /// <param name="outer">Outer radius, pixels; more than <paramref name="inner"/>.</param>
+    /// <returns>The geometry.</returns>
     private static Geometry Wedge(double c, double fromDeg, double toDeg, double inner, double outer)
     {
+        // The point at a bearing (degrees) and radius from the centre.
         Point At(double deg, double r) => new(c + r * Math.Sin(deg * Math.PI / 180), c - r * Math.Cos(deg * Math.PI / 180));
         var figure = new PathFigure { StartPoint = At(fromDeg, inner), IsClosed = true };
         figure.Segments.Add(new LineSegment(At(fromDeg, outer), true));
@@ -364,6 +409,8 @@ public sealed class WindRoseCard : Border
     }
 
     /// <summary>The window's name in "No wind readings in the last …".</summary>
+    /// <param name="range">The rose's range.</param>
+    /// <returns>The localized name; 24 hours for any other value.</returns>
     private static string SpanName(HistoryRange range) => range switch
     {
         HistoryRange.Week => Loc.T("7 days"),
@@ -374,6 +421,7 @@ public sealed class WindRoseCard : Border
     /// <summary>Takes the dashboard's latest 24-hour rose and units, and redraws.</summary>
     /// <param name="dayRose">The last 24 hours' rose, or null if that fetch hasn't succeeded yet.</param>
     /// <param name="units">The user's current units.</param>
+    /// <returns>A task that completes once the picked range is drawn.</returns>
     public async Task UpdateAsync(WindRose? dayRose, UnitPreferences units)
     {
         _dayRose = dayRose;
@@ -382,6 +430,7 @@ public sealed class WindRoseCard : Border
     }
 
     /// <summary>Draws the picked range's rose: at once if it's the 24-hour one or a recent cached copy, otherwise after fetching it (a stale copy stays on screen, dimmed, meanwhile, and is kept if the fetch fails).</summary>
+    /// <returns>A task that completes once drawn; fetch failures are not thrown.</returns>
     private async Task ShowAsync()
     {
         var range = AppSettings.Instance.WindRoseRange;
@@ -481,6 +530,8 @@ public sealed class RadarCard : Border
     private const string UserAgent = "SenseCAP_WeatherApp-Windows/1.0 (self-hosted personal weather dashboard)";
 
     /// <summary>One radar frame's layer and whether its tiles are in.</summary>
+    /// <param name="frame">The radar frame.</param>
+    /// <param name="layer">Canvas holding its tiles.</param>
     private sealed class FrameLayer(RainViewerClient.Frame frame, Canvas layer)
     {
         /// <summary>The frame.</summary>
@@ -491,11 +542,17 @@ public sealed class RadarCard : Border
         public bool Ready { get; set; }
     }
 
+    /// <summary>Station position, degrees north and east.</summary>
     private readonly double _latitude, _longitude;
+    /// <summary>The map surface; tile layers and the pin.</summary>
     private readonly Canvas _map = new() { Width = MapWidth, Height = MapHeight, ClipToBounds = true };
+    /// <summary>Scan time of the shown frame, or the "unavailable" note.</summary>
     private readonly TextBlock _time = new() { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
+    /// <summary>Play/Pause button.</summary>
     private readonly Button _play = new() { Content = Loc.T("Pause"), Padding = new Thickness(10, 2, 10, 2) };
+    /// <summary>Steps the animation every <see cref="FrameInterval"/>.</summary>
     private readonly DispatcherTimer _timer = new() { Interval = FrameInterval };
+    /// <summary>Reloads the frame list every <see cref="ReloadInterval"/>.</summary>
     private readonly DispatcherTimer _reloadTimer = new() { Interval = ReloadInterval };
     /// <summary>Frames in order, oldest first.</summary>
     private List<FrameLayer> _frames = [];
@@ -506,6 +563,7 @@ public sealed class RadarCard : Border
     /// <summary>Whether the frames are cycling (the Play/Pause state). Starts paused when Windows' "Show animations" setting is off.</summary>
     private bool _playing = System.Windows.SystemParameters.ClientAreaAnimation;
 
+    /// <summary>Builds the card; frames load when it is first shown.</summary>
     /// <param name="latitude">Station latitude.</param>
     /// <param name="longitude">Station longitude.</param>
     public RadarCard(double latitude, double longitude)
@@ -540,6 +598,7 @@ public sealed class RadarCard : Border
     }
 
     /// <summary>The pixel offset of the tile grid so the station sits at the map's centre, and the top-left tile.</summary>
+    /// <returns>Top-left tile indices and the pixel offset of that tile.</returns>
     private (int TileX, int TileY, double OffsetX, double OffsetY) Layout()
     {
         var (x, y) = RainViewerClient.TileCoordinates(_latitude, _longitude, Zoom);
@@ -551,6 +610,8 @@ public sealed class RadarCard : Border
     }
 
     /// <summary>Downloads one tile as a frozen bitmap, or null on failure.</summary>
+    /// <param name="uri">Tile URL.</param>
+    /// <returns>The bitmap, or null.</returns>
     private static async Task<BitmapImage?> TileAsync(Uri uri)
     {
         try
@@ -578,6 +639,8 @@ public sealed class RadarCard : Border
     }
 
     /// <summary>Fills a layer with a 3×2 grid of tiles from <paramref name="url"/>(x, y).</summary>
+    /// <param name="layer">Canvas to add the images to.</param>
+    /// <param name="url">Gives a tile's URL from its x and y.</param>
     /// <returns>How many tiles loaded.</returns>
     private async Task<int> FillAsync(Canvas layer, Func<int, int, Uri> url)
     {
@@ -618,6 +681,7 @@ public sealed class RadarCard : Border
     }
 
     /// <summary>On first show, builds the base map and loads the frames; afterwards just resumes the timers.</summary>
+    /// <returns>A task for the first load.</returns>
     private async Task StartAsync()
     {
         _reloadTimer.Start();
@@ -642,6 +706,7 @@ public sealed class RadarCard : Border
     }
 
     /// <summary>Fetches the frame list, drops expired frames, and adds and fills new ones (each joins the animation once filled). A failed reload keeps what's on screen; only a failure with nothing loaded yet shows the "unavailable" note.</summary>
+    /// <returns>A task that completes when new frames are filled.</returns>
     private async Task ReloadAsync()
     {
         RainViewerClient.Maps maps;
@@ -698,6 +763,7 @@ public sealed class RadarCard : Border
     }
 
     /// <summary>Starts or stops cycling; paused shows the newest frame.</summary>
+    /// <param name="playing">True to cycle.</param>
     private void SetPlaying(bool playing)
     {
         _playing = playing;
@@ -742,6 +808,7 @@ public sealed class RadarCard : Border
     }
 
     /// <summary>Shows one frame and its scan time.</summary>
+    /// <param name="frame">The frame to show.</param>
     private void Show(FrameLayer frame)
     {
         if (_current != null)

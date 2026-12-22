@@ -1,3 +1,8 @@
+// indicator/main/ui/tile_order_screen.h
+// Purpose:
+//   Interface to the Settings -> Tile Order page.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Settings → Tile Order: a full-screen page, reached from the Settings

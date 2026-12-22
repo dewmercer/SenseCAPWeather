@@ -1,3 +1,10 @@
+// indicator/main/storage/brightness_store.c
+// Purpose:
+//   NVS persistence of the Brightness and Night Dimming choices; see
+//   storage/brightness_store.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "brightness_store.h"
 
 #include "nvs.h"

@@ -1,3 +1,10 @@
+// indicator/main/storage/records_store.c
+// Purpose:
+//   Implementation of storage/records_store.h: NVS persistence, one-day-per-cycle backfill and
+//   record computation.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "records_store.h"
 
 #include <string.h>
@@ -74,6 +81,7 @@ static esp_err_t persist(void)
 }
 
 // Whether a local day is stored. day: local day number.
+// Returns: true if s_days holds it.
 static bool is_stored(int32_t day)
 {
     for (size_t i = 0; i < s_count; i++) {
@@ -83,6 +91,8 @@ static bool is_stored(int32_t day)
 }
 
 // Adds a day, dropping the oldest when full. record: must not be NULL.
+// Returns: nothing (void). When full, a day older than every stored one is
+// not added.
 static void store_day(const day_record_t *record)
 {
     if (s_count < RECORDS_STORE_CAPACITY) {

@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/MeasurementInfoTests.cs
+//
+// Purpose:
+//   Tests for measurement metadata, sort order, compass labels and UV risk.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

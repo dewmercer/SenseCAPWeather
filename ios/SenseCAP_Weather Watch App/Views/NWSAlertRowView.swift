@@ -1,5 +1,15 @@
+// ios/SenseCAP_Weather Watch App/Views/NWSAlertRowView.swift
+//
+// Purpose:
+//   The NWS alert list row, the full-text detail screen it opens, and the severity
+//   colours.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
+/// Adds the display colour to the alert severity.
 extension NWSAlertSeverity {
     /// The row colour for this severity — the same palette as ios/'s
     /// NWSAlertViews.swift and the web dashboard: purple, red, orange,
@@ -22,6 +32,7 @@ struct NWSAlertRowView: View {
     /// The alert to show.
     let nwsAlert: NWSAlert
 
+    /// The tappable row linking to the detail screen.
     var body: some View {
         NavigationLink {
             NWSAlertDetailView(nwsAlert: nwsAlert)
@@ -51,6 +62,7 @@ struct NWSAlertDetailView: View {
     /// The alert to show.
     let nwsAlert: NWSAlert
 
+    /// The scrollable alert text.
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {

@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch AppTests/Networking/WatchConnectivityManagerTests.swift
+//
+// Purpose:
+//   XCTest cases for how WatchConnectivityManager applies a received application
+//   context.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import WatchConnectivity
 import XCTest
 @testable import SenseCAP_Weather

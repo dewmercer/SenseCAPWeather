@@ -1,3 +1,8 @@
+// indicator/main/ui/dashboard_tileview.h
+// Purpose:
+//   Interface to the dashboard screen: the swipeable tile grid and its overlays.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stddef.h>

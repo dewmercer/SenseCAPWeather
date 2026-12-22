@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Models/RainAccumulationTests.swift
+//
+// Purpose:
+//   Unit tests for the rolling and trailing rain totals in RainAccumulation.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

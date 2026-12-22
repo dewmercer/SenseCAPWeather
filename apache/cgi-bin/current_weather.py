@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/current_weather.py
+#
+# Purpose:
+#   CGI endpoint rendering the graphical weather dashboard: tiles, history
+#   charts, alerts, forecasts, air quality and station cards.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """CGI endpoint: GET /current_weather
 
 Same data as current_weather_txt.py, but rendered as a graphical dashboard —
@@ -1637,6 +1645,15 @@ def render_units_row(units, wind_arrows="from"):
         # plain `sorted()` would sort by raw character code instead, where
         # every uppercase letter sorts before every lowercase one, so e.g.
         # "Knots" would wrongly land before "hPa"/"m/s".
+        """Build one unit picker's option elements, sorted by label ignoring case.
+
+        Args:
+            choices: list of (value, label) string pairs.
+            current: the selected value.
+
+        Returns:
+            The option HTML.
+        """
         ordered = sorted(choices, key=lambda choice: choice[1].casefold())
         return "".join(
             f'<option value="{html.escape(value)}"{" selected" if value == current else ""}>{html.escape(label)}</option>'
@@ -1644,6 +1661,16 @@ def render_units_row(units, wind_arrows="from"):
         )
 
     def render_select(cookie_name, choices, current):
+        """Build one unit picker.
+
+        Args:
+            cookie_name: cookie the picker sets.
+            choices: list of (value, label) string pairs.
+            current: the selected value.
+
+        Returns:
+            The select element's HTML.
+        """
         options = render_options(choices, current)
         return f'<select data-unit-cookie="{cookie_name}">{options}</select>'
 

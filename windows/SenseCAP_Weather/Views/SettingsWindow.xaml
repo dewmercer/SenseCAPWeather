@@ -1,3 +1,12 @@
+<!--
+  windows/SenseCAP_Weather/Views/SettingsWindow.xaml
+
+  Purpose:
+    Layout of the Settings dialog.
+
+  Copyright (c) 2026 David Mercer
+  SPDX-License-Identifier: MIT
+-->
 <Window x:Class="SenseCAP_Weather.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

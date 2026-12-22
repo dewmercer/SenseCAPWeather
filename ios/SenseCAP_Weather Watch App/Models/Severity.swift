@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch App/Models/Severity.swift
+//
+// Purpose:
+//   Severity, the four risk levels shared by the UV Index and Air Quality badges.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The four status-severity levels shared by every risk-tier badge in this

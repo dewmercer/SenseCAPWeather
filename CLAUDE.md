@@ -6,6 +6,49 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Every platform and daemon below is feature-complete; [README.md](README.md)'s platform table is the summary, and [indicator/README.md](indicator/README.md)'s "Status" covers the hardware-verified Indicator firmware. The Android app has been checked on the emulator against the live station, but its Indicator pairing hasn't yet run against real hardware (the emulator has no Bluetooth). Every publisher has been tested against its live service except the MQTT publisher, which hasn't yet run against a live Home Assistant. End-user setup and usage are in [USING.md](USING.md).
 
+## Coding standards
+
+* All files shall be commented in the language's standard comment style.
+
+* All files, where appropriate, should start with the file's path relative to the repo root.  For example:
+```
+// windows/AstroForecast.Core/Sky/Planets.cs
+```
+
+* All files, where appropriate, should then contain a Purpose comment stating the purpose of the files contained in the file.  For example:
+```
+// Purpose:
+//   Planet positions and when each planet is up during a night.
+```
+
+* All files, where appropriate, should contain a license identifier in SPDX format as well as a copyright notice.  For example:
+```
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+```
+
+* All static variables, constants, defines, etc. shall be commented and, where appropriate, should have their valid ranges specified.  For example:
+```
+// Specifies the debug level of the foo action. Valid range is 0 to 17
+#define DEBUG_LEVEL=3
+
+// File local state
+static State localState = {};
+```
+
+* All methods and functions shall be documented with their purpose as well as their arguments and return values including valid ranges where appropriate. Exceptions thrown shall also be documented including the conditions under which they are thrown. For example, in c# this would look something like this:
+```
+/// Converts theFoo to a string
+/// <param name="theFoo">The foo to convert.  Must be in the range 3 to 7.</param>
+/// <returns>The value of <paramRef name="theFoo"> as a string.</returns>
+/// <exception cref="ArgumentOutOfRangeException">When theFoo is less than 3 or greater than 7.</exception>
+public string FooToString(Foo theFoo){//do something interesting};
+```
+
+* Exclude markdown files from the previously mentioned rules.
+
+* When an application includes data pulled from a third party data source appropriate attribution shall be made in the app.
+
 ## Commands (Apache implementation)
 
 All commands assume the repo root as cwd. No third-party packages are required — the CGI scripts use only the Python 3 standard library.

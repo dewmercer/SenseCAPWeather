@@ -1,3 +1,12 @@
+<!--
+  windows/SenseCAP_Weather/Views/DayForecastCard.xaml
+
+  Purpose:
+    Layout of one day's card in the 7-Day Forecast grid.
+
+  Copyright (c) 2026 David Mercer
+  SPDX-License-Identifier: MIT
+-->
 <UserControl x:Class="SenseCAP_Weather.Views.DayForecastCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

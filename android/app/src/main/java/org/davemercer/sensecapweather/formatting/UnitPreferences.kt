@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/formatting/UnitPreferences.kt
+//
+// Purpose:
+//   The user-selectable temperature, pressure, wind-speed and rain units, their settings keys, and the
+//   bundle of chosen units.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.formatting
 
 import androidx.annotation.StringRes
@@ -5,9 +14,11 @@ import org.davemercer.sensecapweather.R
 import java.util.Locale
 
 /**
- * The user-selectable display units — a port of ios/SenseCAP_Weather/Formatting/UnitPreferences.swift.
- * Each enum's [storageValue] is the Swift enum's raw value, so stored settings use the same strings
- * on every platform; [labelRes] is the picker label, [symbol] the short suffix after a value.
+ * The user-selectable temperature units, a port of the enum in ios/SenseCAP_Weather/Formatting/UnitPreferences.swift
+ * (the other unit enums below follow the same pattern).
+ * @property storageValue the Swift enum's raw value, so stored settings use the same strings on every platform.
+ * @property labelRes string resource of the picker label.
+ * @property symbol the short suffix after a value.
  */
 enum class TemperatureUnit(val storageValue: String, @StringRes val labelRes: Int, val symbol: String) {
     CELSIUS("celsius", R.string.unit_celsius, "°C"),
@@ -33,6 +44,12 @@ enum class TemperatureUnit(val storageValue: String, @StringRes val labelRes: In
     }
 }
 
+/**
+ * Display unit for Barometric Pressure ("4101"); SenseCAP reports pascals, which isn't offered itself.
+ * @property storageValue the stored string.
+ * @property labelRes string resource of the picker label.
+ * @property symbol the short suffix after a value.
+ */
 /** Display unit for Barometric Pressure ("4101"); SenseCAP reports pascals, which isn't offered itself. */
 enum class PressureUnit(val storageValue: String, @StringRes val labelRes: Int, val symbol: String) {
     IN_HG("inHg", R.string.unit_inhg, "inHg"),
@@ -52,6 +69,7 @@ enum class PressureUnit(val storageValue: String, @StringRes val labelRes: Int, 
 
     companion object {
         /**
+         * Looks a stored value back up.
          * @param value a [storageValue], or null/unknown.
          * @return the matching unit, else the default (inHg).
          */
@@ -62,6 +80,9 @@ enum class PressureUnit(val storageValue: String, @StringRes val labelRes: Int, 
 /**
  * Display unit for Wind Speed / Peak Wind Gust ("4105"/"4191"); SenseCAP reports m/s.
  * [SMOOTS_PER_FORTNIGHT] is the whimsical option the other platforms offer too.
+ * @property storageValue the stored string.
+ * @property labelRes string resource of the picker label.
+ * @property symbol the short suffix after a value.
  */
 enum class SpeedUnit(val storageValue: String, @StringRes val labelRes: Int, val symbol: String) {
     METERS_PER_SECOND("metersPerSecond", R.string.unit_mps, "m/s"),
@@ -85,6 +106,7 @@ enum class SpeedUnit(val storageValue: String, @StringRes val labelRes: Int, val
 
     companion object {
         /**
+         * Looks a stored value back up.
          * @param value a [storageValue], or null/unknown.
          * @return the matching unit, else the default (knots).
          */
@@ -103,6 +125,7 @@ enum class RainUnit(val storageValue: String, private val millimetersPerUnit: Do
     INCHES("in", 25.4, 2),
     SMOOTS("smoots", 1701.8, 5);
 
+    /** The suffix shown after a value. */
     /** The suffix shown after a value. */
     val symbol: String get() = storageValue
 
@@ -123,6 +146,7 @@ enum class RainUnit(val storageValue: String, private val millimetersPerUnit: Do
 
     companion object {
         /**
+         * Looks a stored value back up.
          * @param value a [storageValue], or null/unknown.
          * @return the matching unit, else the default (mm).
          */
@@ -155,6 +179,13 @@ object UnitPreferenceKeys {
     const val RAIN = "unitRain"
 }
 
+/**
+ * The unit choices bundled together. Defaults are °F / inHg / knots / mm, as on every platform.
+ * @property temperature the temperature unit.
+ * @property pressure the pressure unit.
+ * @property speed the wind-speed unit.
+ * @property rain the rain unit.
+ */
 /** The unit choices bundled together. Defaults are °F / inHg / knots / mm, as on every platform. */
 data class UnitPreferences(
     val temperature: TemperatureUnit,

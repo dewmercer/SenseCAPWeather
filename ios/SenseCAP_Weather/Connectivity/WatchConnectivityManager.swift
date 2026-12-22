@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Connectivity/WatchConnectivityManager.swift
+//
+// Purpose:
+//   WatchConnectivityManager, the phone's half of WatchConnectivity: sends the
+//   SenseCAP credentials and unit preferences to the paired Apple Watch app.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import os
 import WatchConnectivity
@@ -79,6 +88,8 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
         return context
     }
 
+    /// Creates the manager and, where WatchConnectivity is supported, makes itself
+    /// the default session's delegate and activates the session.
     override init() {
         super.init()
         guard WCSession.isSupported() else { return }

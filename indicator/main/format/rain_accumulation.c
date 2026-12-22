@@ -1,3 +1,10 @@
+// indicator/main/format/rain_accumulation.c
+// Purpose:
+//   Implementation of format/rain_accumulation.h: reset-safe rolling and trailing-window rain
+//   totals.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "rain_accumulation.h"
 
 // Rain that fell between two consecutive raw Rain Accumulation readings.

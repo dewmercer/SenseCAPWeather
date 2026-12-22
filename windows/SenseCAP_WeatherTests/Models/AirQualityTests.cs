@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/AirQualityTests.cs
+//
+// Purpose:
+//   Tests for AQI risk tiers and AQI forecast lookups.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/wind_rose.py
+#
+# Purpose:
+#   CGI endpoint returning the Wind Rose card's body for one time range as an
+#   HTML fragment.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """CGI endpoint: GET /wind_rose
 
 Backs the Wind Rose card's 24h / 7 days / 30 days picker on

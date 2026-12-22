@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/Measurement.kt
+//
+// Purpose:
+//   The table of recognised SenseCAP measurements (labels, units, icons, tile priority), UV risk tiers
+//   and compass point helpers.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import androidx.annotation.StringRes
@@ -19,8 +28,14 @@ data class MeasurementDisplay(
 )
 
 /** The icons tiles use; ui/Icons.kt maps each to a Material symbol (the iOS app uses SF Symbols). */
+/** The icons tiles use; ui/Icons.kt maps each to a Material symbol (the iOS app uses SF Symbols). */
 enum class MeasurementIcon { THERMOMETER, HUMIDITY, SUN, AIR, GAUGE, DROP, COMPASS, WIND, RAIN, UV, UNKNOWN }
 
+/**
+ * UV Index risk tiers and the severity colour each gets.
+ * @property labelRes the tier name.
+ * @property severity the badge colour level.
+ */
 /** UV Index risk tiers and the severity colour each gets. */
 enum class UVRisk(@StringRes val labelRes: Int, val severity: Severity) {
     LOW(R.string.uv_low, Severity.GOOD),

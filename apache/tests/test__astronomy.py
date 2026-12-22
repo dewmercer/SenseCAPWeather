@@ -1,3 +1,13 @@
+# apache/tests/test__astronomy.py
+#
+# Purpose:
+#   Unit tests for _astronomy: sun and moon rise/set, moon phase and local-day
+#   bounds.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_astronomy.py.
 
 Checks sunrise/sunset against published almanac times, polar day/night,
@@ -17,17 +27,40 @@ SEATTLE = (47.6062, -122.3321, "America/Los_Angeles")
 
 
 def local_noon(date_text, tz_name):
-    """Unix seconds of local noon on a date."""
+    """Unix seconds of local noon on a date.
+
+    Args:
+        date_text: "YYYY-MM-DD".
+        tz_name: IANA time zone name.
+
+    Returns:
+        Unix time, seconds (float).
+    """
     return datetime.datetime.fromisoformat(date_text + "T12:00:00").replace(tzinfo=ZoneInfo(tz_name)).timestamp()
 
 
 def clock(epoch_s, tz_name):
-    """Local "HH:MM" of a moment."""
+    """Local "HH:MM" of a moment.
+
+    Args:
+        epoch_s: Unix time, seconds.
+        tz_name: IANA time zone name.
+
+    Returns:
+        The "HH:MM" string.
+    """
     return datetime.datetime.fromtimestamp(epoch_s, ZoneInfo(tz_name)).strftime("%H:%M")
 
 
 def minutes(text):
-    """Minutes past midnight of an "HH:MM" string."""
+    """Minutes past midnight of an "HH:MM" string.
+
+    Args:
+        text: "HH:MM", hours 0-23, minutes 0-59.
+
+    Returns:
+        Minutes, 0-1439.
+    """
     h, m = text.split(":")
     return int(h) * 60 + int(m)
 
@@ -36,7 +69,17 @@ class SunTests(unittest.TestCase):
     """Sunrise/sunset."""
 
     def assertNear(self, epoch_s, expected, tz_name, tolerance=3):
-        """A computed time is within `tolerance` minutes of an almanac "HH:MM"."""
+        """A computed time is within `tolerance` minutes of an almanac "HH:MM".
+
+        Args:
+            epoch_s: computed Unix time, seconds.
+            expected: almanac time, "HH:MM".
+            tz_name: IANA time zone name.
+            tolerance: allowed difference, minutes (0 or more).
+
+        Raises:
+            AssertionError: if the difference exceeds the tolerance.
+        """
         self.assertLessEqual(abs(minutes(clock(epoch_s, tz_name)) - minutes(expected)), tolerance)
 
     def test_seattle_solstices(self):

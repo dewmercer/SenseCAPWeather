@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_nws_alerts.py
+#
+# Purpose:
+#   Fetches, filters, sorts and renders the National Weather Service alerts in
+#   force at the station's position.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """National Weather Service active alerts (watches, warnings, advisories).
 
 Fetches every alert NWS currently has in force for the station's position,

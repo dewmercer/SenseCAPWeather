@@ -1,3 +1,11 @@
+// macos/SenseCAP_Weather/Views/AirQualityTileView.swift
+//
+// Purpose:
+//   The dashboard tile for the US Air Quality Index.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// Mirrors render_air_quality_tile() in apache/cgi-bin/current_weather.py —
@@ -13,6 +21,7 @@ struct AirQualityTileView: View {
     /// EPA risk tier for `reading.aqi`, driving the badge's label/color.
     private var risk: AQIRisk { AQIRisk.tier(forAQI: reading.aqi) }
 
+    /// The tile: icon, AQI, 24-hour low/high, risk badge and PM2.5.
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ZStack {

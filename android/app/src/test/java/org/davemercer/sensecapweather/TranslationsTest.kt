@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/TranslationsTest.kt
+//
+// Purpose:
+//   Checks that every language's strings.xml matches the English keys and placeholders.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather
 
 import org.junit.Assert.assertEquals
@@ -50,6 +58,7 @@ class TranslationsTest {
     private fun placeholders(text: String) = placeholder.findAll(text).map { it.value }.toSortedSet()
 
     @Test
+    /** Every English string and plural item exists in every locale. */
     fun everyLocaleHasEveryEnglishStringAndPlural() {
         val english = strings("values")
         for (locale in locales) {
@@ -60,6 +69,7 @@ class TranslationsTest {
     }
 
     @Test
+    /** Each translation uses the same placeholders as the English. */
     fun everyTranslationKeepsTheEnglishPlaceholders() {
         val english = strings("values")
         for (locale in locales) {

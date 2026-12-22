@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_cache.py
+#
+# Purpose:
+#   On-disk response cache for the CGI scripts, keyed by endpoint and query
+#   parameters, with a periodic sweep of old entries.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """On-disk response cache, keyed by endpoint + query params.
 
 Each CGI invocation is a fresh process — there's no long-running app to hold

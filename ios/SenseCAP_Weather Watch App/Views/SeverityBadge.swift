@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch App/Views/SeverityBadge.swift
+//
+// Purpose:
+//   The Severity badge colours and SeverityBadge, the coloured pill.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// Same 4-color palette as the `.badge` CSS classes in
@@ -31,6 +39,7 @@ struct SeverityBadge: View {
     /// Determines the pill's background/text color.
     let severity: Severity
 
+    /// The pill's layout.
     var body: some View {
         Text(text)
             .font(.caption2.weight(.semibold))

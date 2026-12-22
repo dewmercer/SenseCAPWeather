@@ -1,3 +1,12 @@
+// ios/SenseCAP_WeatherTests/Models/DerivedValuesTests.swift
+//
+// Purpose:
+//   Unit tests for the heat index, wind chill, degree-day, radiation and ET0
+//   calculations in DerivedValues.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

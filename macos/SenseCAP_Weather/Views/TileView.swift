@@ -1,3 +1,11 @@
+// macos/SenseCAP_Weather/Views/TileView.swift
+//
+// Purpose:
+//   The dashboard tile for one measurement, with its low/high and trend lines.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// One stat tile — icon, label, value, and a couple of special cases
@@ -27,8 +35,11 @@ struct TileView: View {
     /// the same `@AppStorage`-same-key pattern this app already uses for
     /// "appTheme".
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The chosen pressure unit.
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
+    /// The chosen wind-speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    /// The chosen rain unit.
     @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
     /// Display metadata (label/unit/icon) for `reading`'s measurement.
@@ -44,6 +55,7 @@ struct TileView: View {
         )
     }
 
+    /// The tile's icon, label, value and secondary lines.
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ZStack {
@@ -144,6 +156,7 @@ struct ExtremesLine: View {
     /// The already-formatted 24-hour high, e.g. "50.2 °F".
     let high: String
 
+    /// The low and high labels side by side.
     var body: some View {
         HStack(spacing: 8) {
             Label(low, systemImage: "arrow.down")
@@ -167,6 +180,7 @@ struct TrendLine: View {
     /// Which arrow to show.
     let direction: Trend.Direction
 
+    /// The arrow and change text.
     var body: some View {
         Label(text, systemImage: direction.systemImage)
             .labelStyle(CompactLabelStyle())

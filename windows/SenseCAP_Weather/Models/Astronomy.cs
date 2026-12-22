@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/Astronomy.cs
+//
+// Purpose:
+//   Sun and Moon rise/set times, day length and moon phase for a position, computed
+//   locally from low-precision solar and lunar series.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using SenseCAP_Weather.Support;
 
 namespace SenseCAP_Weather.Models;
@@ -37,30 +46,56 @@ public static class Astronomy
     ];
 
     /// <summary>One body's first rise and set within a day; both null with a flag saying which way it's stuck when neither happens.</summary>
+    /// <param name="Rise">First rise in the window, or null if none.</param>
+    /// <param name="Set">First set in the window, or null if none.</param>
+    /// <param name="UpAllDay">True when there is neither event and the body was above the horizon.</param>
+    /// <param name="DownAllDay">True when there is neither event and the body stayed below the horizon.</param>
     public sealed record RiseSet(DateTimeOffset? Rise, DateTimeOffset? Set, bool UpAllDay, bool DownAllDay);
 
     /// <summary>The Moon's phase: elongation [0, 360) east of the Sun (0 new, 180 full), fraction lit 0–1, name, waxing.</summary>
+    /// <param name="Elongation">Degrees east of the Sun, [0, 360).</param>
+    /// <param name="Illumination">Fraction of the disc lit, 0 to 1.</param>
+    /// <param name="Name">Localized phase name from <see cref="PhaseNames"/>.</param>
+    /// <param name="Waxing">True when elongation is under 180 degrees.</param>
     public sealed record MoonPhase(double Elongation, double Illumination, string Name, bool Waxing);
 
     /// <summary>Everything the Sun &amp; Moon card shows; DayLengthSeconds is 86400 for polar day, 0 for polar night, null if only one event happens.</summary>
+    /// <param name="Sun">The Sun's rise and set.</param>
+    /// <param name="Moon">The Moon's rise and set.</param>
+    /// <param name="DayLengthSeconds">Seconds of daylight, or null.</param>
+    /// <param name="Phase">Moon phase at the requested moment.</param>
+    /// <param name="NextFull">Next full moon.</param>
+    /// <param name="NextNew">Next new moon.</param>
     public sealed record DaySummary(RiseSet Sun, RiseSet Moon, double? DayLengthSeconds, MoonPhase Phase,
                                     DateTimeOffset NextFull, DateTimeOffset NextNew);
 
     /// <summary>Unix seconds to a Julian Day.</summary>
+    /// <param name="epochSeconds">Seconds since 1970-01-01 00:00 UTC.</param>
+    /// <returns>The Julian Day.</returns>
     public static double JulianDay(double epochSeconds) => epochSeconds / 86400 + UnixEpochJD;
 
     /// <summary>Wraps an angle into [0, 360).</summary>
+    /// <param name="degrees">Any angle, degrees.</param>
+    /// <returns>The equivalent angle in [0, 360).</returns>
     private static double Norm360(double degrees)
     {
         var r = degrees % 360;
         return r < 0 ? r + 360 : r;
     }
 
+    /// <summary>Sine of an angle given in degrees.</summary>
+    /// <param name="d">Angle, degrees.</param>
+    /// <returns>The sine, -1 to 1.</returns>
     private static double SinD(double d) => Math.Sin(d * Math.PI / 180);
 
+    /// <summary>Cosine of an angle given in degrees.</summary>
+    /// <param name="d">Angle, degrees.</param>
+    /// <returns>The cosine, -1 to 1.</returns>
     private static double CosD(double d) => Math.Cos(d * Math.PI / 180);
 
     /// <summary>The Sun's apparent ecliptic longitude, degrees [0, 360).</summary>
+    /// <param name="jd">Julian Day.</param>
+    /// <returns>Ecliptic longitude, degrees [0, 360).</returns>
     public static double SunEclipticLongitude(double jd)
     {
         var n = jd - J2000;
@@ -70,6 +105,8 @@ public static class Astronomy
     }
 
     /// <summary>The Moon's ecliptic longitude [0, 360), latitude (±5.3°) and horizontal parallax (~0.9°–1.0°), degrees.</summary>
+    /// <param name="jd">Julian Day.</param>
+    /// <returns>Longitude, latitude and horizontal parallax, degrees.</returns>
     public static (double Longitude, double Latitude, double Parallax) MoonEcliptic(double jd)
     {
         var t = (jd - J2000) / 36525;
@@ -93,6 +130,10 @@ public static class Astronomy
     }
 
     /// <summary>Ecliptic to equatorial: right ascension [0, 360) and declination, degrees.</summary>
+    /// <param name="longitude">Ecliptic longitude, degrees.</param>
+    /// <param name="latitude">Ecliptic latitude, degrees.</param>
+    /// <param name="jd">Julian Day, for the obliquity.</param>
+    /// <returns>Right ascension and declination, degrees.</returns>
     public static (double Ra, double Dec) Equatorial(double longitude, double latitude, double jd)
     {
         var eps = 23.439 - 0.0000004 * (jd - J2000);
@@ -102,6 +143,12 @@ public static class Astronomy
     }
 
     /// <summary>A body's geocentric altitude, degrees, for an observer at lat (°N) / lon (°E).</summary>
+    /// <param name="ra">Right ascension, degrees.</param>
+    /// <param name="dec">Declination, degrees.</param>
+    /// <param name="jd">Julian Day.</param>
+    /// <param name="lat">Observer latitude, degrees north, -90 to 90.</param>
+    /// <param name="lon">Observer longitude, degrees east, -180 to 180.</param>
+    /// <returns>Altitude, degrees, -90 to 90.</returns>
     public static double Altitude(double ra, double dec, double jd, double lat, double lon)
     {
         var gmst = Norm360(280.46061837 + 360.98564736629 * (jd - J2000));
@@ -111,6 +158,10 @@ public static class Astronomy
     }
 
     /// <summary>Degrees the Sun's centre is above its rise/set altitude (positive while up).</summary>
+    /// <param name="t">Unix seconds.</param>
+    /// <param name="lat">Observer latitude, degrees north.</param>
+    /// <param name="lon">Observer longitude, degrees east.</param>
+    /// <returns>Degrees above the rise/set altitude; negative while set.</returns>
     public static double SunAboveHorizon(double t, double lat, double lon)
     {
         var jd = JulianDay(t);
@@ -119,6 +170,10 @@ public static class Astronomy
     }
 
     /// <summary>Degrees the Moon is above its rise/set altitude (0.7275 × parallax − 0.5667°), positive while up.</summary>
+    /// <param name="t">Unix seconds.</param>
+    /// <param name="lat">Observer latitude, degrees north.</param>
+    /// <param name="lon">Observer longitude, degrees east.</param>
+    /// <returns>Degrees above the rise/set altitude; negative while set.</returns>
     public static double MoonAboveHorizon(double t, double lat, double lon)
     {
         var jd = JulianDay(t);
@@ -128,6 +183,11 @@ public static class Astronomy
     }
 
     /// <summary>Narrows a horizon crossing bracketed by [t0, t1] (Unix seconds); rising = − to +.</summary>
+    /// <param name="fn">Height above the horizon as a function of Unix seconds.</param>
+    /// <param name="t0">Start of the bracket, Unix seconds.</param>
+    /// <param name="t1">End of the bracket, Unix seconds; after <paramref name="t0"/>.</param>
+    /// <param name="rising">True for a rise, false for a set.</param>
+    /// <returns>The estimated crossing time, Unix seconds.</returns>
     private static double Bisect(Func<double, double> fn, double t0, double t1, bool rising)
     {
         for (var i = 0; i < BisectSteps; i++)
@@ -146,6 +206,10 @@ public static class Astronomy
     }
 
     /// <summary>The first rise and set of a body between start and end (Unix seconds).</summary>
+    /// <param name="fn">Height above the horizon as a function of Unix seconds.</param>
+    /// <param name="start">Window start, Unix seconds.</param>
+    /// <param name="end">Window end, Unix seconds.</param>
+    /// <returns>The first rise and set, with the all-day flags.</returns>
     public static RiseSet FindRiseSet(Func<double, double> fn, double start, double end)
     {
         double? rise = null, setting = null;
@@ -177,6 +241,8 @@ public static class Astronomy
     }
 
     /// <summary>The Moon's phase at a moment.</summary>
+    /// <param name="moment">The time to evaluate.</param>
+    /// <returns>The phase.</returns>
     public static MoonPhase PhaseAt(DateTimeOffset moment)
     {
         var jd = JulianDay(moment.ToUnixTimeMilliseconds() / 1000.0);
@@ -186,11 +252,16 @@ public static class Astronomy
     }
 
     /// <summary>When the Moon next reaches an elongation (180 full, 0 new): 6-hour steps, then bisection.</summary>
+    /// <param name="after">Time to search forward from.</param>
+    /// <param name="targetElongation">Elongation to reach, degrees [0, 360).</param>
+    /// <returns>The time the elongation is next reached; if none is found within 35 days, the end of the searched span.</returns>
     public static DateTimeOffset NextPhase(DateTimeOffset after, double targetElongation)
     {
+        // Signed difference in degrees, [-180, 180), between the elongation at Unix time t and the target.
         double Offset(double t) =>
             Norm360(PhaseAt(DateTimeOffset.FromUnixTimeMilliseconds((long)(t * 1000))).Elongation - targetElongation + 180) - 180;
 
+        // Search step, seconds (6 hours).
         const double step = 6 * 3600;
         var t0 = after.ToUnixTimeMilliseconds() / 1000.0;
         var o0 = Offset(t0);
@@ -225,6 +296,7 @@ public static class Astronomy
     /// <param name="longitude">Degrees east.</param>
     /// <param name="now">The moment.</param>
     /// <param name="zone">Time zone defining the local day; defaults to the machine's.</param>
+    /// <returns>The rise/set times, day length, phase and next full and new moons.</returns>
     public static DaySummary Summary(double latitude, double longitude, DateTimeOffset now, TimeZoneInfo? zone = null)
     {
         zone ??= TimeZoneInfo.Local;

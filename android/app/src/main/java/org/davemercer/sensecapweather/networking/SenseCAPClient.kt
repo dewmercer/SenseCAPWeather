@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/networking/SenseCAPClient.kt
+//
+// Purpose:
+//   The SenseCAP HTTP API client: latest readings, history, daily summary, wind rose, station status and
+//   device info, with its exception type.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.networking
 
 import kotlinx.coroutines.async
@@ -30,23 +39,49 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
 import kotlin.math.roundToLong
 
+/**
+ * Why a SenseCAP request failed. The UI turns each into a translated message.
+ * @param message description of the failure.
+ * @param cause the underlying exception, if any.
+ */
 /** Why a SenseCAP request failed. The UI turns each into a translated message. */
 sealed class SenseCAPException(message: String?, cause: Throwable? = null) : Exception(message, cause) {
+    /**
+     * A non-200 HTTP status.
+     * @property code the status.
+     * @property msg SenseCAP's own message when the body carried one.
+     */
     /** A non-200 HTTP status; [msg] is SenseCAP's own message when the body carried one. */
     class Http(val code: Int, val msg: String?) : SenseCAPException(msg ?: "HTTP $code")
 
+    /**
+     * The request never got a response.
+     * @param cause the underlying exception.
+     */
     /** The request never got a response. */
     class Network(cause: Throwable) : SenseCAPException(cause.message, cause)
 
+    /**
+     * The response wasn't the JSON expected.
+     * @param cause the parse failure.
+     */
     /** The response wasn't the JSON expected. */
     class Decoding(cause: Throwable) : SenseCAPException(cause.message, cause)
 
+    /**
+     * An app-level error (HTTP 200 with `code != "0"`).
+     * @param message SenseCAP's `msg`.
+     */
     /** An app-level error (HTTP 200 with `code != "0"`); the message is SenseCAP's `msg`. */
     class Api(message: String) : SenseCAPException(message)
 
     /** The JSON parsed but wasn't the expected shape. */
     class MalformedResponse : SenseCAPException("unexpected response shape")
 
+    /**
+     * `view_devices` returned no record for this EUI.
+     * @property deviceEUI the EUI asked about.
+     */
     /** `view_devices` returned no record for this EUI. */
     class NoDeviceRecord(val deviceEUI: String) : SenseCAPException("no device record for $deviceEUI")
 
@@ -138,6 +173,7 @@ class SenseCAPClient(
      * @param start window start.
      * @param end window end.
      * @return readings by measurement_id, oldest first.
+     * @throws SenseCAPException on failure.
      */
     suspend fun fetchSeries(start: Instant, end: Instant): Map<String, List<HistoryPoint>> = parseSeries(
         get(
@@ -220,6 +256,7 @@ class SenseCAPClient(
      * @param endpoint path under the API root.
      * @param query query parameters.
      * @return the response body text.
+     * @throws SenseCAPException on a network failure or non-200 status.
      */
     private suspend fun get(endpoint: String, query: Map<String, String>): String {
         val url = "$baseUrl/$endpoint".toHttpUrl().newBuilder().apply {
@@ -233,6 +270,7 @@ class SenseCAPClient(
      * @param endpoint path under the API root.
      * @param body the JSON body.
      * @return the response body text.
+     * @throws SenseCAPException on a network failure or non-200 status.
      */
     private suspend fun post(endpoint: String, body: JSONObject): String = send(
         Request.Builder()
@@ -243,8 +281,11 @@ class SenseCAPClient(
     )
 
     /**
-     * Sends a request; non-200 statuses become [SenseCAPException.Http].
+     * Sends a request.
+     * @param request the request.
      * @return the body text.
+     * @throws SenseCAPException.Network when there is no response.
+     * @throws SenseCAPException.Http on a non-200 status.
      */
     private suspend fun send(request: Request): String {
         val response = try {
@@ -276,9 +317,10 @@ class SenseCAPClient(
         private val json = Json { ignoreUnknownKeys = true }
 
         /**
-         * Parses an ISO 8601 time, with or without fractional seconds, in UTC ("Z") or with a
-         * numeric offset ("+01:00"), as iOS's ISO8601DateFormatter does. OffsetDateTime, not
-         * Instant.parse: Android 10–13's java.time rejects offsets in Instant.parse.
+         * Parses an ISO 8601 time, with or without fractional seconds, in UTC ("Z") or with a numeric offset
+         * ("+01:00"), as iOS's ISO8601DateFormatter does. OffsetDateTime, not Instant.parse: Android 10–13's java.time
+         * rejects offsets in Instant.parse.
+         * @param text the time text.
          * @return the instant, or null when unparseable.
          */
         fun parseInstant(text: String): Instant? = try {
@@ -289,6 +331,7 @@ class SenseCAPClient(
 
         /**
          * Parses a SenseCAP JSON body and checks its `code`.
+         * @param body the response text.
          * @return the root object.
          * @throws SenseCAPException.MalformedResponse when it isn't a JSON object with a string code.
          * @throws SenseCAPException.Api when `code != "0"`.
@@ -305,8 +348,9 @@ class SenseCAPClient(
         }
 
         /**
-         * Walks `list_telemetry_data`'s positional `data.list = [[meta…], [series…]]` shape into
-         * (measurement_id, series) pairs, where each series entry is [value, time].
+         * Walks `list_telemetry_data`'s positional `data.list = [[meta…], [series…]]` shape into (measurement_id,
+         * series) pairs, where each series entry is [value, time].
+         * @param root the checked response object.
          * @return pairs in response order; empty when the list is missing or short.
          */
         private fun walkList(root: JSONObject): List<Pair<String, List<HistoryPoint>>> {
@@ -366,9 +410,11 @@ class SenseCAPClient(
         }
 
         /**
+         * Parses the station status.
          * @param body a `view_device_running_status` response.
          * @return the first device's status; a report frequency ≤ 0 means unknown.
          * @throws SenseCAPException.MalformedResponse when there's no device in it.
+         * @throws SenseCAPException.Api on an error code.
          */
         fun parseStationStatus(body: String): StationStatus {
             val device = checkedRoot(body).optJSONArray("data")?.optJSONObject(0) ?: throw SenseCAPException.MalformedResponse()
@@ -382,10 +428,13 @@ class SenseCAPClient(
         }
 
         /**
+         * Parses the device info.
          * @param body a `view_devices` response.
          * @param deviceEUI the EUI asked about, for the error.
          * @return the first device's position and trimmed name (null when blank).
-         * @throws SenseCAPException.NoDeviceRecord / NoPosition, or another SenseCAPException.
+         * @throws SenseCAPException.NoDeviceRecord when there is no device.
+         * @throws SenseCAPException.NoPosition when it has no position.
+         * @throws SenseCAPException on an error code or bad JSON.
          */
         fun parseDeviceInfo(body: String, deviceEUI: String): DeviceInfo {
             val first = checkedRoot(body).optJSONArray("data")?.optJSONObject(0) ?: throw SenseCAPException.NoDeviceRecord(deviceEUI)

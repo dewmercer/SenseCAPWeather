@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/ReadingTests.swift
+//
+// Purpose:
+//   XCTest cases for Reading's Identifiable conformance.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/CredentialsStore.kt
+//
+// Purpose:
+//   Storage of the SenseCAP credentials: Android Keystore AES-GCM encryption and the preferences-backed
+//   store.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import android.content.Context
@@ -54,8 +63,10 @@ object KeystoreCipher {
     }
 
     /**
+     * Encrypts a string with the Keystore key.
      * @param plain the text to protect.
      * @return Base64(IV ‖ ciphertext).
+     * @throws java.security.GeneralSecurityException if the Keystore key or cipher can't be used.
      */
     fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
@@ -64,6 +75,7 @@ object KeystoreCipher {
     }
 
     /**
+     * Decrypts a value written by [encrypt].
      * @param sealed a value from [encrypt].
      * @return the plain text, or null when it can't be decrypted (e.g. the key was lost on reinstall).
      */
@@ -82,12 +94,18 @@ object KeystoreCipher {
  * @param prefsName the preferences file (tests use their own).
  */
 class CredentialsStore(context: Context, prefsName: String = PREFS_NAME) {
+    /** The preferences file holding the credentials. */
     private val prefs = context.applicationContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+    /** Backing state of [credentials]. */
     private val state = MutableStateFlow(load())
 
     /** The saved credentials, or null before onboarding / after a reset. */
     val credentials: StateFlow<Credentials?> = state
 
+    /**
+     * Reads and decrypts the stored credentials.
+     * @return the saved credentials, or null when any part is missing or can't be decrypted.
+     */
     /** @return the saved credentials, or null when any part is missing or can't be decrypted. */
     fun load(): Credentials? {
         val eui = prefs.getString(KEY_EUI, null)?.takeIf { it.isNotEmpty() } ?: return null
@@ -96,6 +114,11 @@ class CredentialsStore(context: Context, prefsName: String = PREFS_NAME) {
         return Credentials(eui, id, key)
     }
 
+    /**
+     * Saves [credentials] and publishes them.
+     * @param credentials the credentials to store; the ID and key are encrypted.
+     * @throws java.security.GeneralSecurityException if encryption fails.
+     */
     /** Saves [credentials] and publishes them. */
     fun save(credentials: Credentials) {
         prefs.edit()

@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_weather_icons.py
+#
+# Purpose:
+#   Inline SVG icon set for the weather dashboard.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Small inline SVG icon set for the graphical weather dashboard.
 
 Self-contained (no icon font / CDN — the CGI host may not have internet

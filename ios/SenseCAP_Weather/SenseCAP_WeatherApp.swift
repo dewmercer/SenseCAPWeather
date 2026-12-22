@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/SenseCAP_WeatherApp.swift
+//
+// Purpose:
+//   The app's entry point: top-level state, the choice between onboarding and the
+//   main screens, and keeping the Apple Watch in sync.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// App entry point: owns the top-level `@State` (credentials, watch sync,
@@ -17,8 +26,11 @@ struct SenseCAP_WeatherApp: App {
     /// so this scene can push them to the watch via `.onChange` below,
     /// the same way it already does for `credentialsStore.credentials`.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The chosen pressure unit.
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
+    /// The chosen speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    /// The chosen rain unit.
     @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
     /// The three `@AppStorage` unit values above, bundled for
@@ -27,6 +39,8 @@ struct SenseCAP_WeatherApp: App {
         UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit, rain: rainUnit)
     }
 
+    /// The app's single window: onboarding or the main pages, with the theme,
+    /// environment and watch-sync hooks applied.
     var body: some Scene {
         WindowGroup {
             Group {

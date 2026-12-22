@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/WindRose.cs
+//
+// Purpose:
+//   Bins paired wind direction and speed readings into compass sectors and speed
+//   bands for the Wind Rose card.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 namespace SenseCAP_Weather.Models;
 
 /// <summary>
@@ -33,6 +42,9 @@ public sealed class WindRose
     /// charts' 30-day cap (6,000), which would silently cut the rose to ~21
     /// days. Matches apache/cgi-bin/_wind_rose.py's RANGES.
     /// </summary>
+    /// <param name="range">The rose's range.</param>
+    /// <returns>The record limit.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="range"/> is not a defined <see cref="HistoryRange"/> value.</exception>
     public static int Limit(HistoryRange range) => range switch
     {
         HistoryRange.Day => 600,
@@ -54,8 +66,10 @@ public sealed class WindRose
     public int Total { get; private set; }
 
     /// <summary>Bins (direction °, speed m/s) pairs.</summary>
+    /// <param name="pairs">Direction in degrees (any finite value) and speed in m/s.</param>
     public WindRose(IEnumerable<(double Direction, double Speed)> pairs)
     {
+        // Width of one direction sector, degrees.
         const double width = 360.0 / SectorCount;
         foreach (var (direction, speed) in pairs)
         {
@@ -79,6 +93,7 @@ public sealed class WindRose
     /// <summary>Pairs each speed with the nearest direction reading within <see cref="PairTolerance"/>, then bins.</summary>
     /// <param name="directions">Wind Direction readings, ascending.</param>
     /// <param name="speeds">Wind Speed readings, ascending.</param>
+    /// <returns>The binned rose; speeds with no direction close enough are left out.</returns>
     public static WindRose FromSeries(IReadOnlyList<HistoryPoint> directions, IReadOnlyList<HistoryPoint> speeds)
     {
         var pairs = new List<(double, double)>();

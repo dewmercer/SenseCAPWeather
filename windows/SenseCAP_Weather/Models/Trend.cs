@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/Trend.cs
+//
+// Purpose:
+//   The 3-hour trend of a measurement and the 24-hour summary record the dashboard
+//   tiles are built from.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using SenseCAP_Weather.Formatting;
 using SenseCAP_Weather.Support;

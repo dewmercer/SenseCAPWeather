@@ -1,3 +1,10 @@
+# daemons/publishers/awekas/tests/test_config.py
+#
+# Purpose:
+#   Unit tests for the AWEKAS publisher's config loading and config path.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/awekas/src/config.py.
 
 Covers load_config()'s missing-file/missing-section/missing-key
@@ -19,7 +26,14 @@ class LoadConfigTests(unittest.TestCase):
     """Unit tests for config.load_config()."""
 
     def _write_ini(self, contents):
-        """Write `contents` to a fresh temporary awekas_publisher.ini file and return its path."""
+        """Write `contents` to a fresh temporary awekas_publisher.ini file and return its path.
+
+        Args:
+            contents (str): Full text of the .ini file.
+
+        Returns:
+            str: Path of the file, removed when the test ends.
+        """
         tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(tmpdir.cleanup)
         path = os.path.join(tmpdir.name, "awekas_publisher.ini")

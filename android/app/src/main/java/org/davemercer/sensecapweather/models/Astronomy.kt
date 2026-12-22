@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/Astronomy.kt
+//
+// Purpose:
+//   Low-precision Sun and Moon calculations (rise, set, day length, moon phase) behind the Sun & Moon
+//   card.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import androidx.annotation.StringRes
@@ -42,8 +51,10 @@ object Astronomy {
 
     /**
      * One body's rise and set within a local day.
-     * @property rise/set the first crossing of each kind, or null.
-     * @property upAllDay no crossing and above the horizon all day; [downAllDay] likewise below.
+     * @property rise the first upward horizon crossing, or null.
+     * @property set the first downward horizon crossing, or null.
+     * @property upAllDay no crossing and above the horizon all day.
+     * @property downAllDay no crossing and below the horizon all day.
      */
     data class RiseSet(val rise: Instant?, val set: Instant?, val upAllDay: Boolean, val downAllDay: Boolean)
 
@@ -58,7 +69,12 @@ object Astronomy {
 
     /**
      * Everything the Sun & Moon card shows.
+     * @property sun the Sun's rise and set.
+     * @property moon the Moon's rise and set.
      * @property dayLengthSeconds rise to set; 86,400 up all day; 0 down all day; null otherwise.
+     * @property phase the moon's phase now.
+     * @property nextFull the next full moon.
+     * @property nextNew the next new moon.
      */
     data class DaySummary(
         val sun: RiseSet,
@@ -69,17 +85,42 @@ object Astronomy {
         val nextNew: Instant,
     )
 
+    /**
+     * Converts Unix time to Julian Day.
+     * @param epochSeconds seconds since the Unix epoch.
+     * @return the Julian Day.
+     */
     /** Julian Day for Unix seconds. */
     private fun julianDay(epochSeconds: Double) = epochSeconds / 86400 + UNIX_EPOCH_JD
 
+    /**
+     * Wraps degrees into 0…360.
+     * @param degrees any finite angle.
+     * @return the equivalent angle, at least 0 and under 360.
+     */
     /** Wraps degrees into 0…360. */
     private fun norm360(degrees: Double): Double = (degrees % 360).let { if (it < 0) it + 360 else it }
+    /**
+     * Sine of an angle in degrees.
+     * @param d the angle, degrees.
+     * @return −1…1.
+     */
     /** @return the sine of [d] degrees, −1…1. */
     private fun sinD(d: Double) = sin(d * PI / 180)
 
+    /**
+     * Cosine of an angle in degrees.
+     * @param d the angle, degrees.
+     * @return −1…1.
+     */
     /** @return the cosine of [d] degrees, −1…1. */
     private fun cosD(d: Double) = cos(d * PI / 180)
 
+    /**
+     * The Sun's apparent ecliptic longitude.
+     * @param jd Julian Day.
+     * @return degrees, 0…360.
+     */
     /** The Sun's apparent ecliptic longitude, degrees. */
     private fun sunEclipticLongitude(jd: Double): Double {
         val n = jd - J2000
@@ -88,6 +129,11 @@ object Astronomy {
         return norm360(meanLongitude + 1.915 * sinD(meanAnomaly) + 0.020 * sinD(2 * meanAnomaly))
     }
 
+    /**
+     * The Moon's ecliptic position.
+     * @param jd Julian Day.
+     * @return (longitude 0…360, latitude, horizontal parallax), degrees.
+     */
     /** The Moon's ecliptic (longitude, latitude, horizontal parallax), degrees. */
     private fun moonEcliptic(jd: Double): Triple<Double, Double, Double> {
         val t = (jd - J2000) / 36525
@@ -102,6 +148,13 @@ object Astronomy {
         return Triple(norm360(longitude), latitude, parallax)
     }
 
+    /**
+     * Converts ecliptic coordinates to equatorial.
+     * @param longitude ecliptic longitude, degrees.
+     * @param latitude ecliptic latitude, degrees.
+     * @param jd Julian Day (sets the obliquity).
+     * @return (right ascension 0…360, declination −90…90), degrees.
+     */
     /** Ecliptic → equatorial (right ascension, declination), degrees. */
     private fun equatorial(longitude: Double, latitude: Double, jd: Double): Pair<Double, Double> {
         val eps = 23.439 - 0.0000004 * (jd - J2000)
@@ -110,6 +163,15 @@ object Astronomy {
         return norm360(ra) to dec
     }
 
+    /**
+     * Altitude above the horizon of a sky position.
+     * @param ra right ascension, degrees.
+     * @param dec declination, degrees.
+     * @param jd Julian Day.
+     * @param lat observer latitude, degrees.
+     * @param lon observer longitude, degrees east.
+     * @return altitude, degrees (−90…90).
+     */
     /** Altitude above the horizon of (ra, dec) seen from (lat, lon), degrees. */
     private fun altitude(ra: Double, dec: Double, jd: Double, lat: Double, lon: Double): Double {
         val gmst = norm360(280.46061837 + 360.98564736629 * (jd - J2000))
@@ -117,6 +179,13 @@ object Astronomy {
         return asin(max(-1.0, min(1.0, s))) * 180 / PI
     }
 
+    /**
+     * The Sun's altitude relative to its rise/set altitude.
+     * @param t Unix time, seconds.
+     * @param lat observer latitude, degrees.
+     * @param lon observer longitude, degrees east.
+     * @return degrees; above 0 means up.
+     */
     /** The Sun's altitude above its rise/set altitude at Unix time [t] (> 0 means up). */
     private fun sunAboveHorizon(t: Double, lat: Double, lon: Double): Double {
         val jd = julianDay(t)
@@ -124,6 +193,13 @@ object Astronomy {
         return altitude(ra, dec, jd, lat, lon) - SUN_HORIZON_DEGREES
     }
 
+    /**
+     * The Moon's altitude relative to its parallax-corrected rise/set altitude.
+     * @param t Unix time, seconds.
+     * @param lat observer latitude, degrees.
+     * @param lon observer longitude, degrees east.
+     * @return degrees; above 0 means up.
+     */
     /** The Moon's altitude above its rise/set altitude (parallax-corrected) at Unix time [t]. */
     private fun moonAboveHorizon(t: Double, lat: Double, lon: Double): Double {
         val jd = julianDay(t)
@@ -132,6 +208,14 @@ object Astronomy {
         return altitude(ra, dec, jd, lat, lon) - (0.7275 * parallax - 0.5667)
     }
 
+    /**
+     * Narrows a horizon crossing by bisection.
+     * @param fn altitude above the horizon as a function of Unix seconds.
+     * @param t0 start of the interval holding the crossing.
+     * @param t1 end of that interval.
+     * @param rising true for an upward crossing.
+     * @return the crossing time, Unix seconds.
+     */
     /** Narrows a crossing between [t0] and [t1] by bisection. */
     private fun bisect(fn: (Double) -> Double, t0: Double, t1: Double, rising: Boolean): Double {
         var a = t0
@@ -143,6 +227,13 @@ object Astronomy {
         return (a + b) / 2
     }
 
+    /**
+     * Finds the first rise and set in a period.
+     * @param fn altitude above the horizon as a function of Unix seconds.
+     * @param start period start, Unix seconds.
+     * @param end period end, Unix seconds.
+     * @return the rise and set, with the all-day flags.
+     */
     /** First rise and set of [fn] between Unix times [start] and [end]. */
     private fun riseSet(fn: (Double) -> Double, start: Double, end: Double): RiseSet {
         var rise: Double? = null
@@ -164,10 +255,16 @@ object Astronomy {
         return RiseSet(rise?.let(::instant), setting?.let(::instant), none && seenAbove, none && !seenAbove)
     }
 
+    /**
+     * Converts Unix time to an Instant.
+     * @param seconds fractional Unix seconds.
+     * @return the instant, to the millisecond.
+     */
     /** Unix seconds (fractional) → Instant. */
     private fun instant(seconds: Double): Instant = Instant.ofEpochMilli((seconds * 1000).toLong())
 
     /**
+     * Computes the moon's phase.
      * @param time the moment.
      * @return the moon's phase then.
      */
@@ -186,6 +283,11 @@ object Astronomy {
      * @return that time.
      */
     fun nextPhase(after: Instant, targetElongation: Double): Instant {
+        /**
+         * How far the elongation at a time is from the target.
+         * @param t Unix time, seconds.
+         * @return the difference wrapped to −180…180 degrees; negative before the target.
+         */
         fun offset(t: Double) = norm360(moonPhase(instant(t)).elongation - targetElongation + 180) - 180
         val step = 6 * 3600.0
         var t0 = after.toEpochMilli() / 1000.0
@@ -208,7 +310,8 @@ object Astronomy {
 
     /**
      * The Sun & Moon card for the local day containing [now].
-     * @param latitude/longitude the station's position, degrees.
+     * @param latitude the station's latitude, degrees north.
+     * @param longitude the station's longitude, degrees east.
      * @param now the current time.
      * @param zone the zone the "day" is counted in (the device's).
      * @return the summary.

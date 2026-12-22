@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/notifier/src/alerts.py
+#
+# Purpose:
+#   Pure alert rules for the ntfy notifier: which station conditions (stale,
+#   offline, battery low) are active and which notifications to send.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Alert rules for the SenseCAP ntfy Notifier: which problems are active
 right now, and which notifications that calls for.
 
@@ -31,6 +39,7 @@ CONDITIONS = ("stale", "offline", "battery_low")
 #: ntfy tags (rendered as emoji by the ntfy apps —
 #: https://docs.ntfy.sh/emojis/) for an alert/reminder and for a recovery.
 _ALERT_TAGS = {"stale": "warning", "offline": "warning", "battery_low": "battery"}
+#: ntfy tag for a recovery notice.
 _RECOVERY_TAG = "white_check_mark"
 
 

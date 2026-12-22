@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Models/Astronomy.swift
+//
+// Purpose:
+//   Local computation of sunrise/sunset, moonrise/moonset and moon phase for the
+//   station's position.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Sunrise/sunset, moonrise/moonset and moon phase for the station's
@@ -78,25 +87,38 @@ enum Astronomy {
     }
 
     /// Unix seconds to a Julian Day.
+    ///
+    /// - Parameter epochSeconds: Seconds since 1970-01-01 00:00 UTC.
+    /// - Returns: The Julian Day, with fraction.
     static func julianDay(_ epochSeconds: TimeInterval) -> Double {
         epochSeconds / 86400 + unixEpochJD
     }
 
     /// Wraps an angle into [0, 360).
+    ///
+    /// - Parameter degrees: Any finite angle, degrees.
+    /// - Returns: The equivalent angle in [0, 360).
     private static func norm360(_ degrees: Double) -> Double {
         let r = degrees.truncatingRemainder(dividingBy: 360)
         return r < 0 ? r + 360 : r
     }
 
     /// sin() of degrees.
+    ///
+    /// - Parameter d: Angle in degrees.
+    /// - Returns: Its sine, [−1, 1].
     private static func sinD(_ d: Double) -> Double { sin(d * .pi / 180) }
 
     /// cos() of degrees.
+    ///
+    /// - Parameter d: Angle in degrees.
+    /// - Returns: Its cosine, [−1, 1].
     private static func cosD(_ d: Double) -> Double { cos(d * .pi / 180) }
 
     /// The Sun's apparent ecliptic longitude, degrees [0, 360).
     ///
     /// - Parameter jd: Julian Day.
+    /// - Returns: Longitude in degrees, [0, 360).
     static func sunEclipticLongitude(_ jd: Double) -> Double {
         let n = jd - j2000
         let meanLongitude = 280.460 + 0.9856474 * n
@@ -133,6 +155,10 @@ enum Astronomy {
     /// Ecliptic to equatorial coordinates.
     ///
     /// - Returns: Right ascension [0, 360) and declination [−90, 90], degrees.
+    /// - Parameters:
+    ///   - longitude: Ecliptic longitude, degrees.
+    ///   - latitude: Ecliptic latitude, degrees.
+    ///   - jd: Julian Day (sets the obliquity of the ecliptic).
     static func equatorial(longitude: Double, latitude: Double, jd: Double) -> (ra: Double, dec: Double) {
         let eps = 23.439 - 0.0000004 * (jd - j2000)
         let ra = atan2(sinD(longitude) * cosD(eps) - tan(latitude * .pi / 180) * sinD(eps), cosD(longitude)) * 180 / .pi
@@ -148,6 +174,7 @@ enum Astronomy {
     ///   - jd: Julian Day.
     ///   - lat: Observer latitude, degrees north.
     ///   - lon: Observer longitude, degrees east.
+    /// - Returns: Altitude above the horizon in degrees, negative below it.
     static func altitude(ra: Double, dec: Double, jd: Double, lat: Double, lon: Double) -> Double {
         let gmst = norm360(280.46061837 + 360.98564736629 * (jd - j2000))
         let hourAngle = gmst + lon - ra
@@ -157,6 +184,12 @@ enum Astronomy {
 
     /// How far the Sun's centre is above its rise/set altitude, degrees
     /// (positive while it's up).
+    ///
+    /// - Parameters:
+    ///   - t: The moment, Unix seconds.
+    ///   - lat: Observer latitude, degrees north, −90…90.
+    ///   - lon: Observer longitude, degrees east, −180…180.
+    /// - Returns: Altitude minus `sunHorizonDegrees`, degrees.
     static func sunAboveHorizon(_ t: TimeInterval, lat: Double, lon: Double) -> Double {
         let jd = julianDay(t)
         let eq = equatorial(longitude: sunEclipticLongitude(jd), latitude: 0, jd: jd)
@@ -166,6 +199,12 @@ enum Astronomy {
     /// How far the Moon is above its rise/set altitude (0.7275 × parallax −
     /// 0.5667°: parallax lowers it, refraction raises it, and the upper limb
     /// is what's seen to rise), degrees (positive while it's up).
+    ///
+    /// - Parameters:
+    ///   - t: The moment, Unix seconds.
+    ///   - lat: Observer latitude, degrees north, −90…90.
+    ///   - lon: Observer longitude, degrees east, −180…180.
+    /// - Returns: Altitude minus the Moon's rise/set altitude, degrees.
     static func moonAboveHorizon(_ t: TimeInterval, lat: Double, lon: Double) -> Double {
         let jd = julianDay(t)
         let m = moonEcliptic(jd)
@@ -179,6 +218,8 @@ enum Astronomy {
     ///   - fn: Altitude-above-horizon function of Unix time.
     ///   - rising: True for a rise (− to +), false for a set.
     /// - Returns: The crossing, Unix seconds.
+    ///   - t0: Start of the bracket, Unix seconds.
+    ///   - t1: End of the bracket, Unix seconds; after `t0`.
     private static func bisect(_ fn: (TimeInterval) -> Double, _ t0: TimeInterval, _ t1: TimeInterval,
                                rising: Bool) -> TimeInterval {
         var a = t0, b = t1
@@ -195,6 +236,7 @@ enum Astronomy {
     ///   - fn: Altitude-above-horizon function of Unix time.
     ///   - start: Window start (local midnight), Unix seconds.
     ///   - end: Window end (next local midnight), Unix seconds.
+    /// - Returns: The rise and set times and the up-all-day/down-all-day flags.
     static func riseSet(_ fn: (TimeInterval) -> Double, start: TimeInterval, end: TimeInterval) -> RiseSet {
         var rise: TimeInterval?
         var setting: TimeInterval?
@@ -221,6 +263,9 @@ enum Astronomy {
     }
 
     /// The Moon's phase at a moment.
+    ///
+    /// - Parameter date: The moment.
+    /// - Returns: Elongation, illuminated fraction, phase name and waxing flag.
     static func moonPhase(at date: Date) -> MoonPhase {
         let jd = julianDay(date.timeIntervalSince1970)
         let elongation = norm360(moonEcliptic(jd).longitude - sunEclipticLongitude(jd))
@@ -231,7 +276,15 @@ enum Astronomy {
 
     /// When the Moon next reaches an elongation (180 full, 0 new): 6-hour
     /// steps until it passes the target, then bisection.
+    ///
+    /// - Parameters:
+    ///   - date: Search forward from this moment.
+    ///   - targetElongation: Elongation to reach, degrees [0, 360): 180 full, 0 new.
+    /// - Returns: When it's reached; the end of the 35-day search if it never is.
     static func nextPhase(after date: Date, targetElongation: Double) -> Date {
+        /// How far the Moon is past the target elongation.
+        /// - Parameter t: The moment, Unix seconds.
+        /// - Returns: Degrees in [−180, 180); negative before the target.
         func offset(_ t: TimeInterval) -> Double {
             let e = moonPhase(at: Date(timeIntervalSince1970: t)).elongation
             return norm360(e - targetElongation + 180) - 180
@@ -262,6 +315,7 @@ enum Astronomy {
     ///   - longitude: Degrees east.
     ///   - now: The moment (its local day is used for rise/set).
     ///   - calendar: Calendar whose time zone defines "local day".
+    /// - Returns: Rise/set times, day length, phase and next full and new moons.
     static func summary(latitude: Double, longitude: Double, now: Date = Date(),
                         calendar: Calendar = .current) -> DaySummary {
         let startDate = calendar.startOfDay(for: now)

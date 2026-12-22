@@ -1,3 +1,8 @@
+// indicator/main/ui/idle_screen.h
+// Purpose:
+//   Interface to the inactivity screen (time, date and temperature).
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>

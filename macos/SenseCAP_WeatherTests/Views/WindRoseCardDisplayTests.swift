@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Views/WindRoseCardDisplayTests.swift
+//
+// Purpose:
+//   Unit tests for what the Wind Rose card shows in each loading state.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -11,6 +19,14 @@ final class WindRoseCardDisplayTests: XCTestCase {
     private let oneSampleRose = WindRose(pairs: [(90, 3)])
 
     /// Shorthand for `WindRoseCard.display` with everything else off.
+    ///
+    /// - Parameters:
+    ///   - shown: The rose to show, or nil if not loaded.
+    ///   - range: The selected range.
+    ///   - loading: Whether a fetch is in progress.
+    ///   - failed: Whether the selected range's fetch failed.
+    ///   - dayFailed: Whether the 24-hour fetch failed.
+    /// - Returns: What the card would display.
     private func display(_ shown: WindRose?, _ range: HistoryRange = .day, loading: Bool = false,
                          failed: Bool = false, dayFailed: Bool = false) -> WindRoseCard.Display {
         WindRoseCard.display(shown: shown, range: range, loading: loading, failed: failed, dayFailed: dayFailed)

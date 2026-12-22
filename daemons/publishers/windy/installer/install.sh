@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/windy/installer/install.sh
+#
+# Purpose:
+#   Installs the Windy publisher as a systemd service on Ubuntu/Debian,
+#   rolling back on failure.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # install.sh — install the SenseCAP Windy Publisher daemon
 # on Ubuntu 26 Server (or any systemd-based Debian/Ubuntu host).
@@ -68,18 +76,30 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # Defaults / argument parsing
 # ---------------------------------------------------------------------------
+# Deployment directory (absolute path); set by --install-dir.
 INSTALL_DIR="/opt/sensecap-weather"
+# Repo checkout to deploy from; empty until given or auto-detected.
 SOURCE_DIR=""
+# Git URL to clone as the source; empty means use a local checkout.
 REPO_URL=""
+# Branch cloned with --repo-url.
 BRANCH="main"
+# System account the daemon runs as.
 SERVICE_USER="sensecap"
+# 1 to never prompt, 0 otherwise.
 NON_INTERACTIVE=0
+# Station ID from flag or prompt; empty leaves the placeholder.
 STATION_ID=""
+# Station password from flag or prompt; empty leaves the placeholder.
 STATION_PASSWORD=""
+# Seconds between data-file checks, integer >= 10; empty until given.
 CHECK_INTERVAL=""
 
+# Smallest accepted check interval, seconds (matches config.py).
 MIN_CHECK_INTERVAL_SECONDS=10
 
+# Prints this script's header comment as help text.
+# Takes no arguments; returns the exit status of awk.
 usage() { awk '/^#!/{next} /^set -euo pipefail/{exit} {sub(/^# ?/,""); print}' "$0"; }
 
 while [[ $# -gt 0 ]]; do
@@ -98,8 +118,14 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# Prints a progress message to stdout.
+# $@ - message words. Returns the exit status of echo (0 normally).
 log()  { echo -e "\033[1;32m==>\033[0m $*"; }
+# Prints a warning to stderr.
+# $@ - message words. Returns the exit status of echo (0 normally).
 warn() { echo -e "\033[1;33m==> WARNING:\033[0m $*" >&2; }
+# Prints an error to stderr and ends the script.
+# $@ - message words. Does not return; exits with status 1.
 die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -111,19 +137,32 @@ die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 # install dir/config dir/log dir, the corresponding *_PREEXISTED flag below
 # ends up 1 and rollback leaves that shared resource alone.
 # ---------------------------------------------------------------------------
+# 1 once this run has created the service account, else 0.
 CREATED_SERVICE_USER=0
+# 1 if the install directory existed before this run, else 0.
 INSTALL_DIR_PREEXISTED=0
+# 1 if the config directory existed before this run, else 0.
 CONFIG_DIR_PREEXISTED=0
+# 1 if the log directory existed before this run, else 0.
 LOG_DIR_PREEXISTED=0
+# 1 once this run has written the unit file, else 0.
 INSTALLED_SERVICE_UNIT=0
+# 1 once this run has enabled the service, else 0.
 ENABLED_SERVICE=0
+# 1 once the install has completed, which disables rollback.
 INSTALL_SUCCEEDED=0
 
+# This daemon's systemd unit file.
 SERVICE_UNIT_PATH="/etc/systemd/system/sensecap-windy-publisher.service"
+# Config directory shared by all SenseCAP daemons.
 CONFIG_DIR="/etc/sensecap-weather"
+# This daemon's .ini file.
 CONFIG_FILE="$CONFIG_DIR/windy_publisher.ini"
+# Log directory shared by all SenseCAP daemons.
 LOG_DIR_PATH="/var/log/sensecap-weather"
 
+# EXIT trap: undoes this run's changes unless the install succeeded.
+# Takes no arguments; returns 0. The script keeps its original exit status.
 rollback() {
     [[ "$INSTALL_SUCCEEDED" -eq 1 ]] && return
     warn "Install failed — undoing changes made so far ..."
@@ -149,6 +188,12 @@ rollback() {
     fi
     warn "Rollback complete — the host should be back to its pre-install state."
 }
+# Note which shared folders are already there before the trap can fire:
+# rollback() removes any folder not marked here, and an early failure must
+# not take other daemons' files with it.
+[[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
+[[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
+[[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
 trap rollback EXIT
 
 # ---------------------------------------------------------------------------
@@ -183,6 +228,7 @@ fi
 if [[ -n "$REPO_URL" ]]; then
     [[ -n "$SOURCE_DIR" ]] && die "Use either --repo-url or --source-dir, not both."
     command -v git >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq git; }
+    # Temporary directory holding the --repo-url clone.
     CLONE_DIR="$(mktemp -d)"
     log "Cloning $REPO_URL (branch $BRANCH) into $CLONE_DIR ..."
     git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$CLONE_DIR"
@@ -190,6 +236,7 @@ if [[ -n "$REPO_URL" ]]; then
 elif [[ -z "$SOURCE_DIR" ]]; then
     # Auto-detect: this script lives at
     # <repo>/daemons/publishers/windy/installer/install.sh
+    # Absolute path of the directory holding this script.
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     SOURCE_DIR="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 fi
@@ -235,7 +282,6 @@ fi
 # is also installed here, brings it up to date too) since it's always the
 # same source tree either installer would sync.
 # ---------------------------------------------------------------------------
-[[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
 mkdir -p "$INSTALL_DIR"
 log "Syncing daemons/ tree ..."
 rsync -a --delete "$SOURCE_DIR/daemons/" "$INSTALL_DIR/daemons/"
@@ -251,7 +297,6 @@ chmod 755 \
 # Config file — create from template, then prompt for (or take from flags)
 # the Windy credentials and check interval, and write them in.
 # ---------------------------------------------------------------------------
-[[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
     log "Creating $CONFIG_FILE from template ..."
@@ -282,6 +327,8 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
         CHECK_INTERVAL="$MIN_CHECK_INTERVAL_SECONDS"
     fi
 
+    # Substitute the collected values for the template placeholders, passing
+    # them to the inline Python through the environment, not its source.
     log "Writing credentials into $(basename "$CONFIG_FILE") ..."
     WINDY_STATION_ID="$STATION_ID" WINDY_STATION_PASSWORD="$STATION_PASSWORD" \
         WINDY_CHECK_INTERVAL="$CHECK_INTERVAL" \
@@ -324,7 +371,6 @@ chmod 640 "$CONFIG_FILE"
 # ---------------------------------------------------------------------------
 # Log directory
 # ---------------------------------------------------------------------------
-[[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
 log "Creating $LOG_DIR_PATH ..."
 mkdir -p "$LOG_DIR_PATH"
 chown "$SERVICE_USER:$SERVICE_USER" "$LOG_DIR_PATH"

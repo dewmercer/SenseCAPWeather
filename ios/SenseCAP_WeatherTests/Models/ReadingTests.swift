@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/ReadingTests.swift
+//
+// Purpose:
+//   Unit tests for the HistoryRange and Reading models.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

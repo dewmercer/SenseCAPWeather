@@ -1,3 +1,12 @@
+# apache/tests/test__dashboard_cards.py
+#
+# Purpose:
+#   Unit tests for _dashboard_cards: each card's content and fallbacks.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_dashboard_cards.py: each card's content and its fallbacks."""
 import datetime
 import unittest
@@ -7,7 +16,9 @@ import testutil  # noqa: F401
 import _dashboard_cards as cards
 import _wind_rose
 
+# Imperial display units used by the tests.
 UNITS_F = {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots"}
+# Metric display units used by the tests.
 UNITS_C = {"temperature": "celsius", "pressure": "hPa", "speed": "metersPerSecond"}
 
 #: 2026-06-21 12:00 in Seattle.

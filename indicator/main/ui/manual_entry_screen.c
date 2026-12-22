@@ -1,3 +1,9 @@
+// indicator/main/ui/manual_entry_screen.c
+// Purpose:
+//   Implementation of ui/manual_entry_screen.h: one step per field, then apply and save.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "manual_entry_screen.h"
 
 #include <string.h>

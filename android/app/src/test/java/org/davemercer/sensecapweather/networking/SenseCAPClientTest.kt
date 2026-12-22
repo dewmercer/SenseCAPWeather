@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/networking/SenseCAPClientTest.kt
+//
+// Purpose:
+//   Tests for SenseCAPClient's requests and response parsing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.networking
 
 import kotlinx.coroutines.test.runTest
@@ -23,21 +31,34 @@ import java.util.Collections
  * using OkHttp's MockWebServer in place of the iOS MockURLProtocol.
  */
 class SenseCAPClientTest {
+    /** The mock server for each test. */
     private lateinit var server: MockWebServer
+    /** The client under test. */
     private lateinit var client: SenseCAPClient
+    /** Every request received, in order. */
     private val requests = Collections.synchronizedList(mutableListOf<RecordedRequest>())
 
+    /** Starts the server and builds the client. */
     @Before fun setUp() {
         server = MockWebServer()
         server.start()
         client = SenseCAPClient(Credentials("EUI123", "id", "key"), baseUrl = server.url("/openapi").toString())
     }
 
+    /** Shuts the server down. */
     @After fun tearDown() = server.close()
 
-    /** Answers every request with [handler]'s (status, body), recording each request. */
+    /**
+     * Answers every request with the handler's (status, body), recording each request.
+     * @param handler maps a request to an HTTP status and body.
+     */
     private fun respond(handler: (RecordedRequest) -> Pair<Int, String>) {
         server.dispatcher = object : Dispatcher() {
+            /**
+             * Records the request and answers it with the handler.
+             * @param request the received request.
+             * @return the response.
+             */
             override fun dispatch(request: RecordedRequest): MockResponse {
                 requests.add(request)
                 val (code, body) = handler(request)
@@ -46,8 +67,14 @@ class SenseCAPClientTest {
         }
     }
 
+    /**
+     * Whether a request reads history.
+     * @receiver the request.
+     * @return true for the history endpoint.
+     */
     private fun RecordedRequest.isHistory() = url.encodedPath.endsWith("list_telemetry_data")
 
+    /** Latest readings parse and sort. */
     @Test fun fetchLatestReadingsParsesAndSortsReadings() = runTest {
         respond {
             200 to """{"code": "0", "data": [
@@ -60,6 +87,7 @@ class SenseCAPClientTest {
         assertEquals(20.0, readings[0].value, 0.0)
     }
 
+    /** The request has basic auth and the device EUI. */
     @Test fun fetchLatestReadingsRequestIncludesBasicAuthAndDeviceEUI() = runTest {
         respond { 200 to """{"code": "0", "data": []}""" }
         client.fetchLatestReadings()
@@ -68,6 +96,7 @@ class SenseCAPClientTest {
         assertEquals("Basic aWQ6a2V5", request.headers["Authorization"])
     }
 
+    /** An error code in the body throws Api. */
     @Test fun appLevelErrorThrows() = runTest {
         respond { 200 to """{"code": "11", "msg": "bad key"}""" }
         try {
@@ -78,6 +107,7 @@ class SenseCAPClientTest {
         }
     }
 
+    /** Rain accumulation becomes the rolling total. */
     @Test fun fetchLatestReadingsReplacesRainAccumulationWithRollingTotal() = runTest {
         respond { request ->
             200 to if (request.isHistory()) {
@@ -92,6 +122,7 @@ class SenseCAPClientTest {
         assertEquals(5.0, readings[0].value, 0.0)
     }
 
+    /** A failed history fetch drops rain accumulation. */
     @Test fun fetchLatestReadingsOmitsRainAccumulationWhenHistoryFetchFails() = runTest {
         respond { request ->
             if (request.isHistory()) 500 to "" else 200 to """{"code": "0", "data": [
@@ -101,17 +132,20 @@ class SenseCAPClientTest {
         assertEquals(listOf("4097"), client.fetchLatestReadings().map { it.measurementID })
     }
 
+    /** No history fetch without rain accumulation. */
     @Test fun fetchLatestReadingsSkipsHistoryFetchWhenNoRainAccumulationPresent() = runTest {
         respond { 200 to """{"code": "0", "data": [{"points": [{"measurement_value": 20, "measurement_id": "4097", "time": "t"}]}]}""" }
         client.fetchLatestReadings()
         assertEquals(1, requests.size)
     }
 
+    /** A null value is skipped. */
     @Test fun nullMeasurementValueIsSkipped() = runTest {
         respond { 200 to """{"code": "0", "data": [{"points": [{"measurement_value": null, "measurement_id": "4097", "time": "t"}]}]}""" }
         assertTrue(client.fetchLatestReadings().isEmpty())
     }
 
+    /** An HTTP error throws Http. */
     @Test fun fetchLatestReadingsHTTPErrorStatus() = runTest {
         respond { 500 to "" }
         try {
@@ -122,6 +156,7 @@ class SenseCAPClientTest {
         }
     }
 
+    /** Malformed JSON throws Decoding. */
     @Test fun fetchLatestReadingsMalformedJSONThrowsDecodingError() = runTest {
         respond { 200 to "not json" }
         try {
@@ -131,6 +166,7 @@ class SenseCAPClientTest {
         }
     }
 
+    /** Device position and name parse. */
     @Test fun fetchDeviceInfoParsesPositionAndName() = runTest {
         respond { 200 to """{"code": "0", "data": [{"position": {"latitude": 47.6, "longitude": -122.3}, "device_name": "Backyard"}]}""" }
         val info = client.fetchDeviceInfo()
@@ -139,6 +175,7 @@ class SenseCAPClientTest {
         assertEquals("Backyard", info.name)
     }
 
+    /** Device info is a POST with a JSON body. */
     @Test fun fetchDeviceInfoRequestIsPOSTWithJSONBody() = runTest {
         respond { 200 to """{"code": "0", "data": [{"position": {"latitude": 1, "longitude": 2}}]}""" }
         client.fetchDeviceInfo()
@@ -148,11 +185,13 @@ class SenseCAPClientTest {
         assertEquals("""{"device_euis":["EUI123"]}""", request.body!!.utf8())
     }
 
+    /** A blank name is null. */
     @Test fun fetchDeviceInfoMissingNameIsNull() = runTest {
         respond { 200 to """{"code": "0", "data": [{"position": {"latitude": 1, "longitude": 2}, "device_name": "  "}]}""" }
         assertNull(client.fetchDeviceInfo().name)
     }
 
+    /** A missing position throws NoPosition. */
     @Test fun missingPositionIsNoPositionError() = runTest {
         respond { 200 to """{"code": "0", "data": [{}]}""" }
         try {
@@ -162,6 +201,7 @@ class SenseCAPClientTest {
         }
     }
 
+    /** History parses and sorts ascending. */
     @Test fun fetchHistoryParsesHeterogeneousShapeAndSortsAscending() = runTest {
         respond {
             200 to """{"code": "0", "data": {"list": [[[0, "4097"]],
@@ -171,12 +211,14 @@ class SenseCAPClientTest {
         assertEquals(listOf(0.0, 10.0), points.map { it.value })
     }
 
+    /** The limit grows with the lead-in. */
     @Test fun fetchHistoryScalesLimitByLeadIn() = runTest {
         respond { 200 to """{"code": "0", "data": {}}""" }
         client.fetchHistory("4213", HistoryRange.DAY, leadInSeconds = 24 * 3600)
         assertEquals("1200", requests.single().url.queryParameter("limit"))
     }
 
+    /** The wind rose fetches direction and speed. */
     @Test fun fetchWindRoseRequestsBothMeasurementsAndBins() = runTest {
         respond { request ->
             val id = request.url.queryParameter("measurement_id")
@@ -193,11 +235,13 @@ class SenseCAPClientTest {
         assertEquals(8, rose.prevailingSector)
     }
 
+    /** An empty history list gives no points. */
     @Test fun fetchHistoryEmptyListReturnsEmpty() = runTest {
         respond { 200 to """{"code": "0", "data": {}}""" }
         assertTrue(client.fetchHistory("4097", HistoryRange.DAY).isEmpty())
     }
 
+    /** Extremes are computed per measurement. */
     @Test fun parseExtremesComputesPerMeasurementRanges() {
         val body = """{"code": "0", "data": {"list": [
             [[1, "4097"], [1, "4104"], [1, "4213"], [1, "4101"], [2, "4097"]],
@@ -216,11 +260,13 @@ class SenseCAPClientTest {
         assertEquals(2, extremes.size)
     }
 
+    /** An error code throws Api. */
     @Test(expected = SenseCAPException.Api::class)
     fun parseExtremesApiErrorThrows() {
         SenseCAPClient.parseDailySummary("""{"code": "11", "msg": "bad key"}""")
     }
 
+    /** The daily summary has trends and extremes. */
     @Test fun parseDailySummaryComputesTrends() {
         val json = """{"code":"0","data":{"list":[
           [[1,"4097"],[1,"4101"],[1,"4098"]],
@@ -233,6 +279,7 @@ class SenseCAPClientTest {
         assertEquals(ValueRange(50.0, 60.0), summary.extremes["4098"])
     }
 
+    /** Times without fractional seconds parse. */
     @Test fun parseSeriesAcceptsTimesWithoutFractionalSeconds() {
         val json = """{"code":"0","data":{"list":[[[1,"4097"]],[[[2,"2026-01-01T09:00:00Z"],[1,"2026-01-01T08:00:00.000Z"]]]]}}"""
         assertEquals(listOf(1.0, 2.0), SenseCAPClient.parseSeries(json)["4097"]!!.map { it.value })

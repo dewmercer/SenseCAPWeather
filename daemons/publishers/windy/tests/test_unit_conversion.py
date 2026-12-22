@@ -1,3 +1,11 @@
+# daemons/publishers/windy/tests/test_unit_conversion.py
+#
+# Purpose:
+#   Unit tests for the Windy publisher's measurement conversion
+#   (src/unit_conversion.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/windy/src/unit_conversion.py.
 
 Covers the per-value converters (parsing, rounding, bearing normalization,
@@ -13,7 +21,14 @@ import unit_conversion as uc
 
 
 def _reading(*pairs):
-    """Builds a one-channel SenseCAP ``data`` array from (measurement_id, value) pairs."""
+    """Builds a one-channel SenseCAP ``data`` array from (measurement_id, value) pairs.
+
+    Args:
+        pairs (tuple[str, object]): (measurement_id, value) pairs.
+
+    Returns:
+        list: One channel holding a point per pair.
+    """
     return [{"points": [{"measurement_id": mid, "measurement_value": value} for mid, value in pairs]}]
 
 

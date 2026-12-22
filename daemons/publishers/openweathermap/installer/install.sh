@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/openweathermap/installer/install.sh
+#
+# Purpose:
+#   Installs the OpenWeatherMap publisher as a systemd service on Debian/Ubuntu, undoing
+#   its changes if any step fails.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # install.sh — install the SenseCAP OpenWeatherMap Publisher daemon
 # on Ubuntu 26 Server (or any systemd-based Debian/Ubuntu host).
@@ -71,21 +79,36 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # Defaults / argument parsing
 # ---------------------------------------------------------------------------
+# Directory the app is deployed to (absolute path).
 INSTALL_DIR="/opt/sensecap-weather"
+# Repo checkout to deploy from; empty means auto-detect.
 SOURCE_DIR=""
+# Git URL to clone instead of using SOURCE_DIR; empty for none.
 REPO_URL=""
+# Branch cloned from REPO_URL.
 BRANCH="main"
+# System account the daemon runs as.
 SERVICE_USER="sensecap"
+# 1 to never prompt, 0 to prompt when stdin is a terminal.
 NON_INTERACTIVE=0
+# OpenWeatherMap API key.
 API_KEY=""
+# Existing OWM station ID; empty to register one.
 STATION_ID_OWM=""
+# Station latitude, decimal degrees (-90 to 90).
 LATITUDE=""
+# Station longitude, decimal degrees (-180 to 180).
 LONGITUDE=""
+# Station altitude in metres (-500 to 9000); empty for the default 0.
 ALTITUDE=""
+# Check interval in seconds (>= MIN_CHECK_INTERVAL_SECONDS); empty if not given.
 CHECK_INTERVAL=""
 
+# Smallest accepted check interval, in seconds; matches src/config.py.
 MIN_CHECK_INTERVAL_SECONDS=10
 
+# usage: print this script's header comment as the help text.
+# Arguments: none. Returns: awk's exit status (0 on success).
 usage() { awk '/^#!/{next} /^set -euo pipefail/{exit} {sub(/^# ?/,""); print}' "$0"; }
 
 while [[ $# -gt 0 ]]; do
@@ -107,8 +130,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# log: print $* to stdout with a green "==>" prefix. Returns 0 on success.
 log()  { echo -e "\033[1;32m==>\033[0m $*"; }
+# warn: print $* to stderr as a warning. Returns 0 on success.
 warn() { echo -e "\033[1;33m==> WARNING:\033[0m $*" >&2; }
+# die: print $* to stderr as an error, then exit the script with status 1.
 die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -120,19 +146,35 @@ die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 # install dir/config dir/log dir, the corresponding *_PREEXISTED flag below
 # ends up 1 and rollback leaves that shared resource alone.
 # ---------------------------------------------------------------------------
+# Rollback flags, each 0 or 1.
+# 1 once this run has created the service account.
 CREATED_SERVICE_USER=0
+# 1 if the install directory existed before this run.
 INSTALL_DIR_PREEXISTED=0
+# 1 if the config directory existed before this run.
 CONFIG_DIR_PREEXISTED=0
+# 1 if the log directory existed before this run.
 LOG_DIR_PREEXISTED=0
+# 1 once this run has written the unit file.
 INSTALLED_SERVICE_UNIT=0
+# 1 once this run has enabled the service.
 ENABLED_SERVICE=0
+# 1 once the install is complete, which disables rollback.
 INSTALL_SUCCEEDED=0
 
+# Where this daemon's systemd unit file is installed.
 SERVICE_UNIT_PATH="/etc/systemd/system/sensecap-owm-publisher.service"
+# Config directory shared by every SenseCAP daemon.
 CONFIG_DIR="/etc/sensecap-weather"
+# This daemon's .ini file.
 CONFIG_FILE="$CONFIG_DIR/owm_publisher.ini"
+# Log directory shared by every SenseCAP daemon.
 LOG_DIR_PATH="/var/log/sensecap-weather"
 
+# rollback: EXIT trap. Undoes whatever this run changed, according to the
+# flags above; does nothing once INSTALL_SUCCEEDED is 1.
+# Arguments: none. Returns: 0; individual cleanup failures of systemctl and
+# userdel are ignored.
 rollback() {
     [[ "$INSTALL_SUCCEEDED" -eq 1 ]] && return
     warn "Install failed — undoing changes made so far ..."
@@ -158,6 +200,12 @@ rollback() {
     fi
     warn "Rollback complete — the host should be back to its pre-install state."
 }
+# Note which shared folders are already there before the trap can fire:
+# rollback() removes any folder not marked here, and an early failure must
+# not take other daemons' files with it.
+[[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
+[[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
+[[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
 trap rollback EXIT
 
 # ---------------------------------------------------------------------------
@@ -244,7 +292,6 @@ fi
 # is also installed here, brings it up to date too) since it's always the
 # same source tree either installer would sync.
 # ---------------------------------------------------------------------------
-[[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
 mkdir -p "$INSTALL_DIR"
 log "Syncing daemons/ tree ..."
 rsync -a --delete "$SOURCE_DIR/daemons/" "$INSTALL_DIR/daemons/"
@@ -260,7 +307,6 @@ chmod 755 \
 # Config file — create from template, then prompt for (or take from flags)
 # the OpenWeatherMap credentials and check interval, and write them in.
 # ---------------------------------------------------------------------------
-[[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
     log "Creating $CONFIG_FILE from template ..."
@@ -302,16 +348,22 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
 import os
 import sys
 
+# The .ini file to edit in place.
 path = sys.argv[1]
+# content: the .ini text; rewritten below.
+# Raises OSError if the file can't be read or written.
 with open(path) as f:
     content = f.read()
 
+# Args: env_name (str), environment variable to read; key (str), ini key.
+# Returns: str, the "key = value" line, or "" if the variable is unset or empty.
 def setting(env_name, key):
     """The ini line `key = <value of env_name>`, or "" when it's unset."""
     value = os.environ.get(env_name, "")
     return f"{key} = {value}" if value else ""
 
 
+# Template text -> what replaces it.
 replacements = {
     "api_key = YOUR_API_KEY": setting("PUB_API_KEY", "api_key"),
     "station_id =\n": setting("PUB_STATION_ID_OWM", "station_id") + "\n" if os.environ.get("PUB_STATION_ID_OWM") else "",
@@ -346,7 +398,6 @@ chmod 640 "$CONFIG_FILE"
 # ---------------------------------------------------------------------------
 # Log directory
 # ---------------------------------------------------------------------------
-[[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
 log "Creating $LOG_DIR_PATH ..."
 mkdir -p "$LOG_DIR_PATH"
 chown "$SERVICE_USER:$SERVICE_USER" "$LOG_DIR_PATH"

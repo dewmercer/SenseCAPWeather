@@ -49,12 +49,24 @@
 # <Version> in windows/SenseCAP_Weather/SenseCAP_Weather.csproj, versionName
 # in android/app/build.gradle.kts and PROJECT_VER in indicator/CMakeLists.txt.
 
+# scripts/release/build_release.sh
+#
+# Purpose:
+#   Builds the GitHub release downloads (Mac, Windows, Android, Indicator) and
+#   their checksums. Exits 0 on success, 1 on failure.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
+# Repo root.
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 
+# Prints the header help. Takes no arguments; returns 0.
 usage() { sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; }
 
+# Platforms to build: mac, windows, android and/or indicator.
 PLATFORMS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -66,6 +78,7 @@ done
 [[ ${#PLATFORMS[@]} -gt 0 ]] || PLATFORMS=(mac windows android indicator)
 
 # The version, from all four projects, which have to agree.
+# Version declared by each of the four projects; all must match.
 MAC_VERSION=$(grep -m1 'MARKETING_VERSION:' "$REPO/macos/project.yml" | sed -E 's/.*"([^"]+)".*/\1/')
 WIN_VERSION=$(sed -nE 's/.*<Version>([^<]+)<\/Version>.*/\1/p' "$REPO/windows/SenseCAP_Weather/SenseCAP_Weather.csproj")
 if [[ "$MAC_VERSION" != "$WIN_VERSION" ]]; then
@@ -82,9 +95,13 @@ if [[ "$MAC_VERSION" != "$ANDROID_VERSION" ]]; then
     echo "Version mismatch: macos/project.yml says $MAC_VERSION, android/app/build.gradle.kts says $ANDROID_VERSION." >&2
     exit 1
 fi
+# The release version.
 VERSION=$MAC_VERSION
+# Prefix of every output file name.
 NAME="SenseCAP-Weather-$VERSION"
+# Output directory.
 OUT="$REPO/build/release/$VERSION"
+# Directory for intermediate files and logs.
 WORK="$OUT/work"
 
 # A release should be built from committed code, so it can be reproduced
@@ -95,6 +112,7 @@ fi
 
 # The Developer ID certificate, by its SHA-1 (the name has spaces, and
 # there may be more than one Apple certificate in the keychain).
+# Arguments: none. Prints the hash, or nothing; returns the pipeline's status.
 developer_id() {
     security find-identity -v -p codesigning \
         | awk '/"Developer ID Application: .*\(439DFSB44F\)"/ { print $2; exit }'
@@ -103,6 +121,7 @@ developer_id() {
 # Builds the Mac .dmg: archive, export signed with Developer ID, put the app
 # in a .dmg beside an Applications shortcut, sign the .dmg, and notarize and
 # staple it when NOTARY_PROFILE is set.
+# Arguments: none. Returns 0; exits non-zero on failure.
 build_mac() {
     echo "== macOS $VERSION"
     local identity
@@ -162,6 +181,7 @@ build_mac() {
 
 # Builds one Windows zip: a self-contained single-file .exe (no .NET
 # install needed) for runtime $1 (win-x64 or win-arm64).
+# Arguments: $1 = runtime ID. Returns 0; exits non-zero on failure.
 build_windows_one() {
     local rid=$1 arch=${1#win-}
     local publish="$WORK/windows-$rid"
@@ -184,6 +204,7 @@ build_windows_one() {
 }
 
 # Builds both Windows zips.
+# Arguments: none. Returns 0; exits non-zero on failure.
 build_windows() {
     echo "== Windows $VERSION"
     build_windows_one win-x64
@@ -192,6 +213,7 @@ build_windows() {
 
 # Builds the Android APK from clean, signed with the release key from
 # android/keystore.properties, and checks its signer and version.
+# Arguments: none. Returns 0; exits non-zero on failure.
 build_android() {
     echo "== Android $VERSION"
     [[ -f "$REPO/android/keystore.properties" ]] \
@@ -224,6 +246,7 @@ build_android() {
 # Builds the Indicator firmware from scratch and writes the two .bin files:
 # the full image (bootloader, partition table and app merged from 0x0, with
 # the NVS partition between them left blank) and the app on its own.
+# Arguments: none. Returns 0; exits non-zero on failure.
 build_indicator() {
     echo "== Indicator $VERSION"
     local idf="${IDF_PATH:-$HOME/esp/esp-idf}"

@@ -1,3 +1,8 @@
+// indicator/main/sensor/cobs.h
+// Purpose:
+//   Interface for Consistent Overhead Byte Stuffing encode and decode.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Consistent Overhead Byte Stuffing (COBS) — encode/decode a byte string
@@ -46,6 +51,8 @@
 // sensor/onboard_sensor.c's small, fixed-size outgoing command frames
 // are ever expected to produce; the others exist for the general-purpose
 // contract this utility was ported with.
+// COBS_ENCODE_OK: success. _NULL_POINTER: a buffer pointer was NULL.
+// _OUT_BUFFER_OVERFLOW: the destination was too small.
 typedef enum {
     COBS_ENCODE_OK = 0x00,
     COBS_ENCODE_NULL_POINTER = 0x01,
@@ -60,6 +67,7 @@ typedef struct {
     // before detecting overflow); callers here only ever act on this
     // when status == COBS_ENCODE_OK.
     size_t out_len;
+    // Outcome of the call.
     cobs_encode_status status;
 } cobs_encode_result;
 
@@ -67,6 +75,10 @@ typedef struct {
 // anything other than COBS_DECODE_OK as "drop this frame, wait for the
 // next one" — a single corrupted UART frame (noise, a mid-stream
 // connection, etc.) is expected to happen occasionally and isn't fatal.
+// Bit flags, so several can be set at once. COBS_DECODE_OK: success.
+// _NULL_POINTER: a buffer pointer was NULL. _OUT_BUFFER_OVERFLOW: the
+// destination was too small. _ZERO_BYTE_IN_INPUT: a 0x00 inside the frame.
+// _INPUT_TOO_SHORT: a length code ran past the end of the input.
 typedef enum {
     COBS_DECODE_OK = 0x00,
     COBS_DECODE_NULL_POINTER = 0x01,
@@ -82,6 +94,7 @@ typedef struct {
     // when status != COBS_DECODE_OK, same caveat as
     // cobs_encode_result.out_len above.
     size_t out_len;
+    // Outcome of the call (possibly several flags).
     cobs_decode_status status;
 } cobs_decode_result;
 

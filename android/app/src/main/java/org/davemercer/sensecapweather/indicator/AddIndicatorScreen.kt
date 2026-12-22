@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/indicator/AddIndicatorScreen.kt
+//
+// Purpose:
+//   The Compose screens for adding a SenseCAP Indicator: scanning for devices and entering the Wi-Fi
+//   network to pair with.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.indicator
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -48,8 +57,9 @@ import org.davemercer.sensecapweather.ui.SubPage
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Settings → Add SenseCAP Indicator (AddIndicatorView.swift): scan for Indicators in pairing mode,
- * pick one, enter the Wi-Fi network it should join, and pair.
+ * Settings → Add SenseCAP Indicator (AddIndicatorView.swift): scan for Indicators in pairing mode, pick one, enter the
+ * Wi-Fi network it should join, and pair.
+ * @param onBack leaves the screen; also called once pairing succeeds.
  */
 @Composable
 fun AddIndicatorScreen(onBack: () -> Unit) {
@@ -106,6 +116,13 @@ fun AddIndicatorScreen(onBack: () -> Unit) {
     }
 }
 
+/**
+ * The Wi-Fi step for one Indicator.
+ * @param client the provisioning client that found the Indicator.
+ * @param indicator the Indicator to pair.
+ * @param onBack returns to the device list.
+ * @param onComplete called after pairing succeeds.
+ */
 /** The Wi-Fi step for one Indicator. */
 @Composable
 private fun WiFiStep(client: IndicatorProvisioningClient, indicator: DiscoveredIndicator, onBack: () -> Unit, onComplete: () -> Unit) {

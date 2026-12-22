@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/CredentialManagerStore.cs
+//
+// Purpose:
+//   P/Invoke wrapper around the Windows Credential Manager for storing, reading and
+//   deleting the app's string secrets.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Runtime.InteropServices;
 
 namespace SenseCAP_Weather.Models;
@@ -22,36 +31,69 @@ public static class CredentialManagerStore
     /// <summary>The target-name prefix every credential this app stores uses, so they're grouped and distinguishable from any other app's Credential Manager entries. Carries <see cref="StorageScope.Suffix"/> so a test run can be isolated from the real user's saved credentials; empty in every normal run, leaving the prefix exactly as it was.</summary>
     private static readonly string TargetPrefix = $"SenseCAP_Weather.credentials{StorageScope.Suffix}:";
 
+    /// <summary>Win32 CRED_TYPE_GENERIC. Fixed.</summary>
     private const int CredTypeGeneric = 1;
+    /// <summary>Win32 CRED_PERSIST_LOCAL_MACHINE. Fixed.</summary>
     private const int CredPersistLocalMachine = 2;
+    /// <summary>Win32 ERROR_NOT_FOUND. Fixed.</summary>
     private const uint ErrorNotFound = 1168;
 
+    /// <summary>Managed layout of the Win32 CREDENTIALW structure.</summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct CREDENTIAL
     {
+        /// <summary>CRED_FLAGS_* bits; left 0.</summary>
         public uint Flags;
+        /// <summary>CRED_TYPE_* value.</summary>
         public int Type;
+        /// <summary>Name that identifies the credential.</summary>
         public string TargetName;
+        /// <summary>Optional comment; unused.</summary>
         public string? Comment;
+        /// <summary>FILETIME of the last write, set by Windows.</summary>
         public long LastWritten;
+        /// <summary>Length of the secret in bytes.</summary>
         public uint CredentialBlobSize;
+        /// <summary>Pointer to the secret bytes.</summary>
         public IntPtr CredentialBlob;
+        /// <summary>CRED_PERSIST_* value.</summary>
         public int Persist;
+        /// <summary>Number of attributes; left 0.</summary>
         public uint AttributeCount;
+        /// <summary>Pointer to the attributes; unused.</summary>
         public IntPtr Attributes;
+        /// <summary>Optional alias; unused.</summary>
         public string? TargetAlias;
+        /// <summary>Account name stored with the secret.</summary>
         public string? UserName;
     }
 
+    /// <summary>Win32 CredWriteW: creates or replaces a credential.</summary>
+    /// <param name="credential">The credential to write.</param>
+    /// <param name="flags">Write flags; 0.</param>
+    /// <returns>True on success.</returns>
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool CredWrite(ref CREDENTIAL credential, uint flags);
 
+    /// <summary>Win32 CredReadW: reads a credential.</summary>
+    /// <param name="target">Target name.</param>
+    /// <param name="type">CRED_TYPE_* value.</param>
+    /// <param name="flags">Reserved; 0.</param>
+    /// <param name="credentialPtr">Receives a buffer to release with <see cref="CredFree"/>.</param>
+    /// <returns>True on success.</returns>
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool CredRead(string target, int type, uint flags, out IntPtr credentialPtr);
 
+    /// <summary>Win32 CredDeleteW: deletes a credential.</summary>
+    /// <param name="target">Target name.</param>
+    /// <param name="type">CRED_TYPE_* value.</param>
+    /// <param name="flags">Reserved; 0.</param>
+    /// <returns>True on success.</returns>
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool CredDelete(string target, int type, uint flags);
 
+    /// <summary>Win32 CredFree: releases a buffer returned by the credential APIs.</summary>
+    /// <param name="buffer">The buffer to free.</param>
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern void CredFree(IntPtr buffer);
 
@@ -60,6 +102,7 @@ public static class CredentialManagerStore
     /// </summary>
     /// <param name="value">The string to store.</param>
     /// <param name="key">The account name to store it under (appended to <see cref="TargetPrefix"/>).</param>
+    /// <remarks>A failed CredWrite is not reported to the caller.</remarks>
     public static void Set(string value, string key)
     {
         var blob = System.Text.Encoding.Unicode.GetBytes(value);

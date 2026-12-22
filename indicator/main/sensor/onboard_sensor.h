@@ -1,3 +1,8 @@
+// indicator/main/sensor/onboard_sensor.h
+// Purpose:
+//   Interface to the onboard sensors read through the RP2040 co-processor.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>

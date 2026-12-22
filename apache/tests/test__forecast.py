@@ -1,3 +1,13 @@
+# apache/tests/test__forecast.py
+#
+# Purpose:
+#   Unit tests for _forecast: icons, time labels, grid lookup, hourly and
+#   daily forecasts, unit conversion and NWS errors.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_forecast.py.
 
 Covers _condition_icon()'s keyword-matching precedence, format_hour_label()/
@@ -19,6 +29,7 @@ from _common import ApiError
 # below) — used by tests whose focus is period-mapping/truncation/
 # day-night-pairing, not the conversion math itself (see
 # ConvertForecastTemperatureTests/ConvertWindTextTests for that).
+# Units matching what NWS returns, so values pass through unconverted.
 PASSTHROUGH_UNITS = {"temperature": "fahrenheit", "pressure": "inHg", "speed": "mph"}
 
 
@@ -292,6 +303,15 @@ class FetchJsonTests(unittest.TestCase):
         captured = {}
 
         def fake_urlopen(request, timeout=None):
+            """Record the User-Agent header.
+
+            Args:
+                request: the urllib Request.
+                timeout: seconds, or None; ignored.
+
+            Returns:
+                A fake 200 response.
+            """
             captured["ua"] = request.get_header("User-agent")
             return testutil.fake_urlopen(200, b"{}")
 

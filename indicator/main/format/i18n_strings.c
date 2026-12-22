@@ -1,12 +1,16 @@
-// The firmware's translations: English text -> fr, de, es, it, nl,
-// pt-BR, pt-PT (i18n_lang_t order, English excluded). tr() binary-searches
-// this table, so entries must stay sorted by strcmp() on their English
-// text (byte order: capitals before lower case). To add a string, add an
-// entry here in that sorted position with all seven translations,
-// keeping every printf conversion specifier in the same order (see
-// format/i18n.h); host_tests/ checks both rules. Non-ASCII characters
-// are written as octal UTF-8 escapes; every one must be in
-// fonts/sensecap_latin_*.c's character set or it renders blank.
+// indicator/main/format/i18n_strings.c
+// Purpose:
+//   The firmware's translations: English text -> fr, de, es, it, nl,
+//   pt-BR, pt-PT (i18n_lang_t order, English excluded). tr() binary-searches
+//   this table, so entries must stay sorted by strcmp() on their English
+//   text (byte order: capitals before lower case). To add a string, add an
+//   entry here in that sorted position with all seven translations,
+//   keeping every printf conversion specifier in the same order (see
+//   format/i18n.h); host_tests/ checks both rules. Non-ASCII characters
+//   are written as octal UTF-8 escapes; every one must be in
+//   fonts/sensecap_latin_*.c's character set or it renders blank.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 
 #include "format/i18n.h"
 

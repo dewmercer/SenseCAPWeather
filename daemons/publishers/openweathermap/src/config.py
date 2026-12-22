@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/openweathermap/src/config.py
+#
+# Purpose:
+#   Loads and validates the OpenWeatherMap publisher's .ini file: the API key,
+#   station ID or registration details, and check and upload intervals.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Configuration loading for the SenseCAP OpenWeatherMap Publisher.
 
 Same ``configparser``-based ``.ini`` file and single ``ConfigError`` as
@@ -127,6 +135,8 @@ def load_config(path=None):
         ConfigError: If the file, a section or ``api_key`` is missing; if
             there's no ``station_id`` and no position to register with; or
             if a value is malformed or out of range.
+        configparser.Error: If the file is not valid INI syntax, or a value
+            has a stray ``%`` (interpolation).
     """
     resolved_path = path or config_path()
     parser = configparser.ConfigParser()

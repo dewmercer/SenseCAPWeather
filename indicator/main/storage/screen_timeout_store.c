@@ -1,3 +1,9 @@
+// indicator/main/storage/screen_timeout_store.c
+// Purpose:
+//   NVS persistence of the screen timeout; see storage/screen_timeout_store.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "screen_timeout_store.h"
 
 #include "nvs.h"

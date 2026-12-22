@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Models/Reading.swift
+//
+// Purpose:
+//   The telemetry value types: the latest Reading, a ValueRange of low/high, a
+//   chart HistoryPoint and the HistoryRange presets.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// A single "latest telemetry" reading, ready to display on a tile.

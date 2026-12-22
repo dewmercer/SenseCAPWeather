@@ -1,3 +1,9 @@
+// indicator/main/ui/night_dim.c
+// Purpose:
+//   Implementation of ui/night_dim.h: night windows and the periodic re-check.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "night_dim.h"
 
 #include <time.h>

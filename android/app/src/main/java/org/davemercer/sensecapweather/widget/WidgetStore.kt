@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/widget/WidgetStore.kt
+//
+// Purpose:
+//   The widget's preferences-backed cache of the last entry and station position.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.widget
 
 import android.content.Context
@@ -23,6 +31,11 @@ object WidgetStore {
     /** Key of the station longitude, degrees (−180…180). */
     private const val KEY_LON = "longitude"
 
+    /**
+     * Opens the widget's preferences.
+     * @param context any context.
+     * @return the preferences file.
+     */
     /** @return the widget's preferences file. */
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -33,17 +46,32 @@ object WidgetStore {
      */
     @Volatile private var flow: MutableStateFlow<WidgetEntry?>? = null
 
+    /**
+     * The entry flow, seeded from disk on first use.
+     * @param context any context.
+     * @return the flow; its value is null before the first refresh.
+     */
     /** @return the entry flow, seeded from disk on first use; its value is null before the first refresh. */
     @Synchronized
     fun entries(context: Context): StateFlow<WidgetEntry?> =
         flow ?: MutableStateFlow(prefs(context).getString(KEY_ENTRY, null)?.let(WidgetEntry::fromJson)).also { flow = it }
 
+    /**
+     * Saves [entry] and publishes it to any running widget session.
+     * @param context any context.
+     * @param entry the new entry.
+     */
     /** Saves [entry] and publishes it to any running widget session. */
     fun saveEntry(context: Context, entry: WidgetEntry) {
         prefs(context).edit().putString(KEY_ENTRY, entry.toJson()).apply()
         (entries(context) as MutableStateFlow).value = entry
     }
 
+    /**
+     * The station position.
+     * @param context any context.
+     * @return the position, or null when unknown.
+     */
     /** The station position, or null when unknown. */
     fun position(context: Context): DevicePosition? {
         val p = prefs(context)
@@ -53,6 +81,7 @@ object WidgetStore {
 
     /**
      * Remembers the station position for the widget's sunrise/sunset row.
+     * @param context any context.
      * @param position the station position, or null to forget it.
      */
     fun savePosition(context: Context, position: DevicePosition?) {
@@ -61,6 +90,10 @@ object WidgetStore {
         e.apply()
     }
 
+    /**
+     * Forgets everything (credentials reset).
+     * @param context any context.
+     */
     /** Forgets everything (credentials reset). */
     fun clear(context: Context) {
         prefs(context).edit().clear().apply()

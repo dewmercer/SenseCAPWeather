@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Networking/SenseCAPClientTests.cs
+//
+// Purpose:
+//   Tests for the SenseCAP API client with a mocked HttpClient.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using System.Net;
 using System.Text;
@@ -18,8 +26,11 @@ namespace SenseCAP_WeatherTests.Networking;
 [TestClass]
 public sealed class SenseCAPClientTests
 {
+    /// <summary>Dummy credentials.</summary>
     private Credentials _credentials = null!;
+    /// <summary>Stub handler behind the client under test.</summary>
     private MockHttpMessageHandler _handler = null!;
+    /// <summary>The client under test.</summary>
     private SenseCAPClient _client = null!;
 
     /// <summary>Creates fresh credentials and a SenseCAPClient backed by a mocked HttpClient for each test.</summary>
@@ -31,6 +42,10 @@ public sealed class SenseCAPClientTests
         _client = new SenseCAPClient(_credentials, httpClient);
     }
 
+    /// <summary>Builds a JSON response.</summary>
+    /// <param name="status">HTTP status code.</param>
+    /// <param name="body">Response body.</param>
+    /// <returns>The response.</returns>
     private static HttpResponseMessage JsonResponse(int status, string body) => new((HttpStatusCode)status)
     {
         Content = new StringContent(body, Encoding.UTF8, "application/json"),
@@ -42,9 +57,11 @@ public sealed class SenseCAPClientTests
     /// (unconverted — conversion now happens at render time, per the
     /// caller's UnitPreferences, not at fetch time; see the tile controls).
     /// </summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchLatestReadingsParsesAndSortsReadings()
     {
+        // Canned latest readings: two channels, out of display order.
         const string body = """
         {"code": "0", "data": [
             {"points": [{"measurement_value": 5, "measurement_id": "4105", "time": "2024-01-01T00:00:00.000Z"}]},
@@ -59,6 +76,7 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>The outgoing request must include the device EUI in its URL and a Basic-auth Authorization header.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchLatestReadingsRequestIncludesBasicAuthAndDeviceEUI()
     {
@@ -77,6 +95,7 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>A SenseCAP application-level error response (non-"0" code) must throw SenseCAPException(Api) carrying SenseCAP's own message.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchLatestReadingsApiErrorCode()
     {
@@ -88,6 +107,7 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>A non-200 HTTP response must throw SenseCAPException(Http) carrying that status code.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchLatestReadingsHTTPErrorStatus()
     {
@@ -99,6 +119,7 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>A 200 response whose body isn't valid JSON must throw SenseCAPException(Decoding).</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchLatestReadingsMalformedJSONThrowsDecodingError()
     {
@@ -109,14 +130,17 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>A Rain Accumulation (4213) reading must have its raw since-reset value replaced with the computed rolling 24-hour total, via one extra FetchHistoryAsync call for that measurement.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchLatestReadingsReplacesRainAccumulationWithRollingTotal()
     {
+        // Canned latest reading with a since-reset rain total.
         const string latestBody = """
         {"code": "0", "data": [
             {"points": [{"measurement_value": 999, "measurement_id": "4213", "time": "2024-01-01T00:05:00.000Z"}]}
         ]}
         """;
+        // Canned rain history rising from 100 to 105 mm.
         const string historyBody = """
         {"code": "0", "data": {"list": [
             [[0, "4213"]],
@@ -136,9 +160,11 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>If the extra history fetch needed to compute the rolling total fails, the Rain Accumulation reading must be omitted entirely rather than showing the misleading raw since-reset value.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchLatestReadingsOmitsRainAccumulationWhenHistoryFetchFails()
     {
+        // Canned latest readings: rain accumulation and temperature.
         const string latestBody = """
         {"code": "0", "data": [
             {"points": [{"measurement_value": 999, "measurement_id": "4213", "time": "t"}]},
@@ -158,9 +184,11 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>When this cycle's reading has no Rain Accumulation measurement at all, the extra history fetch must never happen.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchLatestReadingsSkipsHistoryFetchWhenNoRainAccumulationPresent()
     {
+        // Canned latest readings without rain accumulation.
         const string body = """
         {"code": "0", "data": [
             {"points": [{"measurement_value": 20, "measurement_id": "4097", "time": "t"}]}
@@ -178,9 +206,11 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>A complete view_devices record must parse into a DeviceInfo with matching position and name.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchDeviceInfoParsesPositionAndName()
     {
+        // Canned device record with position and name.
         const string body = """
         {"code": "0", "data": [
             {"position": {"latitude": 47.6, "longitude": -122.3}, "device_name": "Backyard"}
@@ -195,10 +225,12 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>The FetchDeviceInfoAsync() request must be a POST with an "application/json" Content-Type header.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchDeviceInfoRequestIsPOSTWithJSONBody()
     {
         HttpRequestMessage? captured = null;
+        // Canned device record with a position.
         const string body = """{"code": "0", "data": [{"position": {"latitude": 1, "longitude": 2}}]}""";
         _handler.Handler = request =>
         {
@@ -212,9 +244,11 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>A record with no device_name field must parse to a null name (not an error).</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchDeviceInfoMissingNameIsNull()
     {
+        // Canned device record without a name.
         const string body = """{"code": "0", "data": [{"position": {"latitude": 1, "longitude": 2}}]}""";
         _handler.Handler = _ => JsonResponse(200, body);
         var info = await _client.FetchDeviceInfoAsync();
@@ -222,6 +256,7 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>A record with no position field must throw SenseCAPException(Api) mentioning "no position on file".</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchDeviceInfoMissingPositionThrowsApiError()
     {
@@ -237,9 +272,11 @@ public sealed class SenseCAPClientTests
     /// correctly, with points left in SenseCAP's own raw unit (unconverted
     /// — see the readings test above for why) and sorted ascending by time.
     /// </summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchHistoryParsesHeterogeneousShapeAndSortsAscending()
     {
+        // Canned history, newest point first.
         const string body = """
         {"code": "0", "data": {"list": [
             [[0, "4097"]],
@@ -255,6 +292,7 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>A response with no "list" data must return an empty points array rather than throwing.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchHistoryEmptyListReturnsEmptyArray()
     {
@@ -325,6 +363,7 @@ public sealed class SenseCAPClientTests
     }
 
     /// <summary>FetchWindRoseAsync requests Wind Direction and Wind Speed over 30 days with the rose's own 12,000 limit, and pairs the two. Mirrors the iOS testFetchWindRoseRequestsBothMeasurementsAndBins.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchWindRoseRequestsBothMeasurementsAndBins()
     {

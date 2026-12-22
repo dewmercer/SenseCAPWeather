@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/SetupGuideScreen.kt
+//
+// Purpose:
+//   The first-run guide to finding the Device EUI and API keys, and the browser-opening helper.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import android.content.Intent
@@ -38,6 +46,11 @@ import org.davemercer.sensecapweather.R
 /** The SenseCAP Portal, where the API keys are created. */
 const val PORTAL_URL = "https://sensecap.seeed.cc/portal/"
 
+/**
+ * Opens [url] in the browser; does nothing if no app can.
+ * @param context used to start the activity.
+ * @param url the address.
+ */
 /** Opens [url] in the browser. */
 fun openUrl(context: android.content.Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -82,6 +95,12 @@ fun SetupGuideScreen(buttonLabel: String, onFinish: () -> Unit) {
     }
 }
 
+/**
+ * One numbered step.
+ * @param number step number, from 1.
+ * @param title heading.
+ * @param detail explanation.
+ */
 /** One numbered step. */
 @Composable
 private fun GuideStep(number: Int, title: String, detail: String) {

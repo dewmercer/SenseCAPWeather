@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Views/DashboardView.swift
+//
+// Purpose:
+//   DashboardView, the watch app's main screen: fetches and lists the station's
+//   readings, warnings, NWS alerts, air quality, derived values and Sun & Moon.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Combine // autoRefreshTimer's inferred type is Combine's Publishers.Autoconnect<Timer.TimerPublisher>
 import SwiftUI
 import WidgetKit
@@ -17,7 +26,7 @@ struct DashboardView: View {
     /// (raw units) — fetched alongside `readings`; a failed fetch keeps the
     /// previous values rather than blanking them.
     @State private var dailyExtremes: [String: ValueRange] = [:]
-    /// Temperature's and Barometric Pressure's 3-hour trends (raw
+    /// Temperature's, Humidity's and Barometric Pressure's 3-hour trends (raw
     /// units), from the same fetch as `dailyExtremes` and kept the same way.
     @State private var dailyTrends: [String: ValueTrend] = [:]
     /// The station's SenseCAP health (online, battery), or nil until that
@@ -60,6 +69,7 @@ struct DashboardView: View {
         credentialsStore.credentials.map { SenseCAPClient(credentials: $0) }
     }
 
+    /// The scrolling list of rows, with its refresh triggers.
     var body: some View {
         ScrollViewReader { proxy in
         NavigationStack {
@@ -176,6 +186,9 @@ struct DashboardView: View {
     /// `.task`/`.refreshable` both await this indirectly via
     /// `refreshAllDetached()` below rather than calling this directly — see
     /// its doc comment for why (mirrors ios/'s DashboardView exactly).
+    ///
+    /// Refreshes readings, ranges, status and position-based data concurrently,
+    /// then updates the widgets' config.
     private func refreshAll() async {
         async let weather: () = refreshReadings()
         async let extremes: () = refreshDailyExtremes()
@@ -248,6 +261,10 @@ struct DashboardView: View {
     /// The Temperature row's feels-like temperature (°C), from the latest
     /// temperature, humidity, and wind readings — see FeelsLike.swift.
     private var feelsLikeC: Double? {
+        /// Looks up the latest raw value of a measurement.
+        ///
+        /// - Parameter id: SenseCAP measurement_id.
+        /// - Returns: The value, or nil if there's no reading for it.
         func value(_ id: String) -> Double? { readings.first { $0.measurementID == id }?.value }
         guard let air = value("4097") else { return nil }
         return FeelsLike.temperatureC(airC: air, humidity: value("4098"), windMetersPerSecond: value("4105"))

@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Networking/AirQualityClientTests.swift
+//
+// Purpose:
+//   Unit tests for AirQualityClient against a mocked URLSession.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -22,6 +30,8 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// A successful "current" response must parse into an AirQualityReading with matching aqi/pm2_5/pm10.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchCurrentParsesReading() async throws {
         let body = """
         {"current": {"us_aqi": 42, "pm2_5": 5.5, "pm10": 10.1, "time": "2024-01-01T00:00"}}
@@ -35,6 +45,8 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// A 200 response with no `us_aqi` value must throw AirQualityError.malformedResponse.
+    ///
+    /// - Throws: Any error other than `AirQualityError`, which fails the test.
     func testFetchCurrentMalformedResponseThrows() async throws {
         MockURLProtocol.requestHandler = { _ in (200, #"{"current": {}}"#.data(using: .utf8)!, [:]) }
 
@@ -51,6 +63,8 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// A non-200 HTTP response must throw AirQualityError.http carrying that status code.
+    ///
+    /// - Throws: Any error other than `AirQualityError`, which fails the test.
     func testFetchCurrentHTTPErrorThrows() async throws {
         MockURLProtocol.requestHandler = { _ in (500, Data(), [:]) }
 
@@ -67,6 +81,8 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// A forecast response must bucket hourly points individually and reduce them to a per-date maximum in `daily`.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchForecastBucketsHourlyAndDaily() async throws {
         let body = """
         {"hourly": {"time": ["2024-01-01T05:00", "2024-01-01T10:00"], "us_aqi": [30, 60]}}
@@ -79,6 +95,8 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// fetchHistory() must exclude points outside the requested range's window, keeping only in-window points.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchHistoryFiltersToWindow() async throws {
         let now = Date()
         let inWindowFormatted = Self.formatted(now.addingTimeInterval(-3600))
@@ -94,6 +112,9 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// Formats a Date as Open-Meteo's naive "yyyy-MM-dd'T'HH:mm" UTC timestamp string, for building test fixture JSON.
+    ///
+    /// - Parameter date: The date to format.
+    /// - Returns: The timestamp string.
     private static func formatted(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"

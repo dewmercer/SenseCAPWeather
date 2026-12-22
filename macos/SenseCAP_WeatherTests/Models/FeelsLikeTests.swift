@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Models/FeelsLikeTests.swift
+//
+// Purpose:
+//   Unit tests for the "feels like" temperature in FeelsLike.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

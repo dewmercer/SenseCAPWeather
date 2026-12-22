@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Networking/SenseCAPClient.cs
+//
+// Purpose:
+//   Client for the SenseCAP Device Data and Device Management APIs, its exception,
+//   and the app's shared HttpClient.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using System.Globalization;
 using System.Net.Http.Headers;
@@ -32,6 +41,11 @@ public sealed class SenseCAPException : Exception
     /// <summary>The HTTP status code, when <see cref="Kind"/> is <see cref="SenseCAPErrorKind.Http"/>.</summary>
     public int? HttpStatusCode { get; }
 
+    /// <summary>Creates the exception; use the static factories.</summary>
+    /// <param name="kind">Failure mode.</param>
+    /// <param name="message">Localized message.</param>
+    /// <param name="httpStatusCode">HTTP status, or null.</param>
+    /// <param name="inner">Underlying exception, or null.</param>
     private SenseCAPException(SenseCAPErrorKind kind, string message, int? httpStatusCode = null, Exception? inner = null)
         : base(message, inner)
     {
@@ -39,17 +53,32 @@ public sealed class SenseCAPException : Exception
         HttpStatusCode = httpStatusCode;
     }
 
+    /// <summary>Builds the error for a non-200 status.</summary>
+    /// <param name="statusCode">The HTTP status code.</param>
+    /// <param name="message">SenseCAP's own message, or null for a generic one.</param>
+    /// <returns>The exception.</returns>
     public static SenseCAPException Http(int statusCode, string? message) =>
         new(SenseCAPErrorKind.Http, message ?? Loc.F("SenseCAP returned HTTP {0}.", statusCode), statusCode);
 
+    /// <summary>Builds the error for a transport failure.</summary>
+    /// <param name="inner">The underlying exception.</param>
+    /// <returns>The exception.</returns>
     public static SenseCAPException Network(Exception inner) =>
         new(SenseCAPErrorKind.Network, Loc.F("Could not reach SenseCAP: {0}", inner.Message), inner: inner);
 
+    /// <summary>Builds the error for an undecodable body.</summary>
+    /// <param name="inner">The underlying exception.</param>
+    /// <returns>The exception.</returns>
     public static SenseCAPException Decoding(Exception inner) =>
         new(SenseCAPErrorKind.Decoding, Loc.F("Could not parse SenseCAP's response: {0}", inner.Message), inner: inner);
 
+    /// <summary>Builds the error for an application-level failure.</summary>
+    /// <param name="message">The message to show.</param>
+    /// <returns>The exception.</returns>
     public static SenseCAPException Api(string message) => new(SenseCAPErrorKind.Api, message);
 
+    /// <summary>Builds the error for an unexpected response.</summary>
+    /// <returns>The exception.</returns>
     public static SenseCAPException MalformedResponse() =>
         new(SenseCAPErrorKind.MalformedResponse, Loc.T("SenseCAP returned an unexpected response shape."));
 }
@@ -103,6 +132,7 @@ public sealed class SenseCAPClient
     /// <returns>A list of <see cref="Reading"/>s, sorted into the app's preferred display order (see <see cref="MeasurementInfo.SortKey"/>).</returns>
     /// <exception cref="SenseCAPException">On any request/decode/API-level failure fetching the latest telemetry itself.</exception>
     /// <exception cref="OperationCanceledException">If <paramref name="cancellationToken"/> was cancelled, including mid-flight during the extra Rain Accumulation history fetch.</exception>
+    /// <param name="cancellationToken">Cancels the requests.</param>
     public async Task<IReadOnlyList<Reading>> FetchLatestReadingsAsync(CancellationToken cancellationToken = default)
     {
         var data = await FetchAsync("view_latest_telemetry_data", new Dictionary<string, string>
@@ -189,6 +219,8 @@ public sealed class SenseCAPClient
     /// </summary>
     /// <returns>The station's position and (optional) display name.</returns>
     /// <exception cref="SenseCAPException">On any request/decode/API-level failure, including when SenseCAP has no position on file.</exception>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     public async Task<DeviceInfo> FetchDeviceInfoAsync(CancellationToken cancellationToken = default)
     {
         var data = await PostFetchAsync(
@@ -277,6 +309,8 @@ public sealed class SenseCAPClient
     /// <param name="limit">Record-count cap to use instead of the range's own, or null (the default). The Wind Rose passes <see cref="WindRose.Limit"/>, since a whole month of 5-minute readings (~8,640) is more than the charts' 30-day cap.</param>
     /// <returns>History points ascending by time, in SenseCAP's own raw unit.</returns>
     /// <exception cref="SenseCAPException">On any request/decode/API-level failure.</exception>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="range"/> is not a defined value.</exception>
     public async Task<IReadOnlyList<HistoryPoint>> FetchHistoryAsync(
         string measurementID, HistoryRange range, CancellationToken cancellationToken = default,
         TimeSpan leadIn = default, int? limit = null)
@@ -379,6 +413,8 @@ public sealed class SenseCAPClient
     /// <param name="cancellationToken">Cancels both requests.</param>
     /// <returns>The binned rose; its <see cref="WindRose.Total"/> is 0 if the station reported no wind in that window.</returns>
     /// <exception cref="SenseCAPException">If either request fails.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="range"/> is not a defined value.</exception>
+    /// <exception cref="OperationCanceledException">If the requests were cancelled.</exception>
     public async Task<WindRose> FetchWindRoseAsync(HistoryRange range, CancellationToken cancellationToken = default)
     {
         var limit = WindRose.Limit(range);
@@ -404,6 +440,7 @@ public sealed class SenseCAPClient
     /// <param name="cancellationToken">Cancels the requests.</param>
     /// <returns>The day's ranges and trends; measurements with no readings in the window, or in <see cref="ExtremesExcludedMeasurementIDs"/> (other than Rain's separately computed one), have no range.</returns>
     /// <exception cref="SenseCAPException">If the all-measurements request fails.</exception>
+    /// <exception cref="OperationCanceledException">If a request was cancelled.</exception>
     public async Task<DailySummary> FetchDailySummaryAsync(CancellationToken cancellationToken = default)
     {
         var now = DateTimeOffset.UtcNow;
@@ -446,6 +483,7 @@ public sealed class SenseCAPClient
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns><see cref="ParseSeries"/> of the response.</returns>
     /// <exception cref="SenseCAPException">On any request/API failure.</exception>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     public async Task<Dictionary<string, List<HistoryPoint>>> FetchSeriesAsync(DateTimeOffset start, DateTimeOffset end, CancellationToken cancellationToken = default)
     {
         var data = await FetchAsync("list_telemetry_data", new Dictionary<string, string>
@@ -461,6 +499,7 @@ public sealed class SenseCAPClient
     /// <summary>Parses an all-measurements <c>list_telemetry_data</c> response into each measurement's timestamped readings, ascending (two channels for one measurement merge). Empty if there's no list.</summary>
     /// <param name="data">The raw response body (shape as in <see cref="ParseDailySummary"/>).</param>
     /// <exception cref="SenseCAPException">MalformedResponse if the body isn't a SenseCAP JSON envelope; Api on a non-"0" code.</exception>
+    /// <returns>Readings keyed by measurement_id.</returns>
     public static Dictionary<string, List<HistoryPoint>> ParseSeries(byte[] data)
     {
         JsonDocument document;
@@ -643,6 +682,7 @@ public sealed class SenseCAPClient
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The station's status.</returns>
     /// <exception cref="SenseCAPException">On any request/decode/API-level failure.</exception>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     public async Task<StationStatus> FetchStationStatusAsync(CancellationToken cancellationToken = default)
     {
         var data = await PostFetchAsync(
@@ -685,6 +725,7 @@ public sealed class SenseCAPClient
             throw SenseCAPException.MalformedResponse();
         }
         var device = devices[0];
+        // Reads one of the device's integer fields; null if absent or not a 32-bit integer.
         int? Int(string name) =>
             device.TryGetProperty(name, out var element) && element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var number)
                 ? number
@@ -713,6 +754,8 @@ public sealed class SenseCAPClient
     /// <param name="query">Query parameters to send.</param>
     /// <returns>The raw response body.</returns>
     /// <exception cref="SenseCAPException">On any request/HTTP-status failure.</exception>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     private async Task<byte[]> FetchAsync(string endpoint, IReadOnlyDictionary<string, string> query, CancellationToken cancellationToken)
     {
         var queryString = string.Join("&", query.Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));
@@ -729,6 +772,8 @@ public sealed class SenseCAPClient
     /// <param name="jsonBody">Request body, encoded as JSON.</param>
     /// <returns>The raw response body.</returns>
     /// <exception cref="SenseCAPException">On any request/HTTP-status failure.</exception>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     private async Task<byte[]> PostFetchAsync(string endpoint, object jsonBody, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{Host}/{endpoint}")
@@ -746,6 +791,7 @@ public sealed class SenseCAPClient
     /// <returns>The raw response body, only once a 200 status is confirmed.</returns>
     /// <exception cref="OperationCanceledException">If <paramref name="cancellationToken"/> was cancelled (e.g. a superseded refresh) — not wrapped, so callers can check for it specifically to avoid showing a "Could not reach SenseCAP: cancelled" error over a non-error.</exception>
     /// <exception cref="SenseCAPException"><see cref="SenseCAPErrorKind.Network"/> for any other transport failure, <see cref="SenseCAPErrorKind.Http"/> for a non-200 status.</exception>
+    /// <param name="cancellationToken">Cancels the request.</param>
     private async Task<byte[]> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         HttpResponseMessage response;
@@ -800,6 +846,7 @@ public sealed class SenseCAPClient
 /// </summary>
 internal static class SharedHttpClient
 {
+    /// <summary>The shared client; pooled connections are recycled every 5 minutes.</summary>
     public static readonly HttpClient Instance = new(new SocketsHttpHandler
     {
         PooledConnectionLifetime = TimeSpan.FromMinutes(5),

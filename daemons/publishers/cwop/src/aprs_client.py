@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/cwop/src/aprs_client.py
+#
+# Purpose:
+#   Formats APRS weather report packets and sends them to CWOP over an
+#   APRS-IS TCP connection.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """CWOP APRS-IS client.
 
 The Citizen Weather Observer Program doesn't have an HTTP upload endpoint
@@ -51,6 +59,7 @@ import socket
 #: operators if they ever need to trace a misbehaving uploader back to the
 #: software that sent it.
 SOFTWARE_NAME = "SenseCAP-CWOP-Publisher"
+#: Version sent after SOFTWARE_NAME in the APRS-IS login line.
 SOFTWARE_VERSION = "1.0"
 
 #: Socket timeout, in seconds, for connecting and for each read/write.
@@ -65,6 +74,7 @@ _SOCKET_TIMEOUT_SECONDS = 15
 #: but-published report is more useful than no report at all for a
 #: transient sensor glitch (an out-of-range gust reading, say).
 _TEMP_MIN, _TEMP_MAX = -99, 999
+#: Humidity clamp, percent (1-100); 100 is transmitted as "00".
 _HUMIDITY_MIN, _HUMIDITY_MAX = 1, 100
 
 
@@ -243,6 +253,9 @@ def build_weather_packet(config, timestamp_ms, aprs_fields):
         ``CW1234>APRS,TCPIP*:@171200z4903.50N/07201.75W_202/005g010t077
         r000p000P000h50b10132.SenseCAP-CWOP-Publisher`` — ready to be sent
         with a ``\\r\\n`` terminator by :func:`publish`.
+
+    Raises:
+        KeyError: If `config` lacks ``station_id``, ``latitude`` or ``longitude``.
     """
     dt = datetime.datetime.fromtimestamp(timestamp_ms / 1000, tz=datetime.timezone.utc)
     day_hour_minute = dt.strftime("%d%H%M")
@@ -300,6 +313,8 @@ def publish(config, logger, status_tracker, timestamp_ms, aprs_fields):
         CWOPPublishError: If `aprs_fields` is empty (nothing convertible
             to send), or the connection/login/send sequence failed at the
             transport level (DNS failure, connection refused, timeout).
+        UnicodeEncodeError: If the login line or packet is not ASCII, e.g.
+            a non-ASCII ``station_id``.
     """
     if not aprs_fields:
         raise CWOPPublishError(

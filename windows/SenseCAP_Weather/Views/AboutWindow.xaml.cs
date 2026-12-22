@@ -24,6 +24,9 @@ public partial class AboutWindow : Window
     /// noun, never translated), what the app uses it for (an English key
     /// in Strings.resx) and its website.
     /// </summary>
+    /// <param name="Name">Service name.</param>
+    /// <param name="Usage">English key describing what the app uses it for.</param>
+    /// <param name="Url">Absolute website URL.</param>
     private sealed record DataSource(string Name, string Usage, string Url);
 
     /// <summary>
@@ -74,6 +77,7 @@ public partial class AboutWindow : Window
     /// </summary>
     /// <param name="sender">The hyperlink.</param>
     /// <param name="e">Carries the link's URI.</param>
+    /// <exception cref="System.ComponentModel.Win32Exception">If Windows cannot open the link.</exception>
     private void Link_RequestNavigate(object sender, RequestNavigateEventArgs e)
     {
         Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
@@ -81,5 +85,7 @@ public partial class AboutWindow : Window
     }
 
     /// <summary>Closes the dialog.</summary>
+    /// <param name="sender">The Done button.</param>
+    /// <param name="e">Event data.</param>
     private void DoneButton_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Networking/OpenMeteoForecastClientTests.swift
+//
+// Purpose:
+//   Unit tests for OpenMeteoForecastClient's forecast requests and parsing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -22,6 +30,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A valid hourly response must map WMO codes to icon keys and truncate to the requested hour count.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchHourlyParsesWMOCodesAndTruncates() async throws {
         let body = """
         {"hourly": {
@@ -41,6 +51,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A valid daily response must parse the high/low temperatures and map the WMO code to an icon/shortForecast.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchDailyParsesHighLowAndCode() async throws {
         let body = """
         {"daily": {
@@ -61,6 +73,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A wind gust well above the sustained speed must format both as "<mph> mph" text, direction converted to a compass label.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchHourlyFormatsWindAndGustAboveThreshold() async throws {
         let body = """
         {"hourly": {
@@ -82,6 +96,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A gust within 10 mph of the sustained speed (Open-Meteo always reports one) must be omitted, unlike NWS's own windGust field.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchHourlyOmitsGustBelowThreshold() async throws {
         let body = """
         {"hourly": {
@@ -102,6 +118,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A daily response's wind fields must parse the same way as the hourly ones.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchDailyParsesWind() async throws {
         let body = """
         {"daily": {
@@ -123,6 +141,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A 200 response whose body isn't valid JSON must throw OpenMeteoForecastError.malformedResponse.
+    ///
+    /// - Throws: Any error other than `OpenMeteoForecastError`, which fails the test.
     func testMalformedResponseThrows() async throws {
         MockURLProtocol.requestHandler = { _ in (200, "not json".data(using: .utf8)!, [:]) }
 
@@ -139,6 +159,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A non-200 HTTP response must throw OpenMeteoForecastError.http carrying that status code.
+    ///
+    /// - Throws: Any error other than `OpenMeteoForecastError`, which fails the test.
     func testHTTPErrorThrows() async throws {
         MockURLProtocol.requestHandler = { _ in (500, Data(), [:]) }
 
@@ -155,6 +177,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A `weather_code` array shorter than `time` must not crash — the missing index falls back to code 0 (Clear) via the safe subscript.
+    ///
+    /// - Throws: If the client call fails.
     func testMismatchedArrayLengthsAreToleratedViaSafeSubscript() async throws {
         // "codes" is shorter than "time" — index 1 should just fall back to 0 (Clear).
         let body = """
@@ -173,6 +197,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// A given model id must be sent as the `models` query parameter.
+    ///
+    /// - Throws: If the client call fails.
     func testModelParameterAddedWhenGiven() async throws {
         let seen = ForecastRequestLog()
         MockURLProtocol.requestHandler = { request in
@@ -185,6 +211,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// With no model given, no `models` parameter may be sent (today's behaviour).
+    ///
+    /// - Throws: If the client call fails.
     func testNoModelParameterByDefault() async throws {
         let seen = ForecastRequestLog()
         MockURLProtocol.requestHandler = { request in
@@ -196,6 +224,8 @@ final class OpenMeteoForecastClientTests: XCTestCase {
     }
 
     /// Models with a short horizon (e.g. Météo-France) return all-null entries past it; those must be dropped, not rendered as sunny days with no temperatures.
+    ///
+    /// - Throws: If the client call fails.
     func testPeriodsWithNoDataAreDropped() async throws {
         let hourlyBody = #"{"hourly": {"time": ["2024-01-01T00:00", "2024-01-01T01:00"], "temperature_2m": [55, null], "weather_code": [3, null], "is_day": [1, null]}}"#.data(using: .utf8)!
         MockURLProtocol.requestHandler = { _ in (200, hourlyBody, [:]) }

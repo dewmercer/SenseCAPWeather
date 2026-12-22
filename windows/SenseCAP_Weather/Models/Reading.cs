@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/Reading.cs
+//
+// Purpose:
+//   The latest-reading, value-range and history-point records, and the preset
+//   history ranges.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using SenseCAP_Weather.Support;
 
 namespace SenseCAP_Weather.Models;
@@ -68,6 +77,9 @@ public enum HistoryRange
 public static class HistoryRangeExtensions
 {
     /// <summary>Human-readable label shown on the range-selector control.</summary>
+    /// <param name="range">The range.</param>
+    /// <returns>The localized label.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="range"/> is not a defined <see cref="HistoryRange"/> value.</exception>
     public static string Label(this HistoryRange range) => range switch
     {
         HistoryRange.Day => Loc.T("24 Hours"),
@@ -77,6 +89,9 @@ public static class HistoryRangeExtensions
     };
 
     /// <summary>Length of the lookback window, ending "now."</summary>
+    /// <param name="range">The range.</param>
+    /// <returns>The window length.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="range"/> is not a defined <see cref="HistoryRange"/> value.</exception>
     public static TimeSpan Span(this HistoryRange range) => range switch
     {
         HistoryRange.Day => TimeSpan.FromHours(24),
@@ -86,6 +101,9 @@ public static class HistoryRangeExtensions
     };
 
     /// <summary>Safety cap on returned records — see the comment on HISTORY_RANGES in _weather_readings.py for why this exists.</summary>
+    /// <param name="range">The range.</param>
+    /// <returns>The maximum number of records to request.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="range"/> is not a defined <see cref="HistoryRange"/> value.</exception>
     public static int Limit(this HistoryRange range) => range switch
     {
         HistoryRange.Day => 600,

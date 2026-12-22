@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Views/SetupGuideView.swift
+//
+// Purpose:
+//   The first-run guide explaining which SenseCAP credentials are needed and where
+//   to find them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The first-run welcome page: explains what the app needs (a Device EUI, and
@@ -23,6 +32,7 @@ struct SetupGuideView: View {
     /// Called when the user taps the button (advances to, or returns to, the form).
     let onFinish: () -> Void
 
+    /// The guide with its bottom button.
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -99,6 +109,7 @@ private struct GuideStep: View {
     /// The step's explanation (a localized string key).
     let detail: LocalizedStringKey
 
+    /// The numbered icon beside the heading and text.
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "\(number).circle.fill")

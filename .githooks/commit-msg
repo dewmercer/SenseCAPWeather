@@ -15,6 +15,7 @@
 set -euo pipefail
 
 # The message without comment lines (git's own "# ..." template text).
+# Exit status: 0 if the message is acceptable, 1 otherwise.
 message=$(grep -v '^#' "$1" || true)
 title=$(printf '%s\n' "$message" | sed -n '1p')
 

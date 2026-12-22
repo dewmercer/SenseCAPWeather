@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/RadarTiles.kt
+//
+// Purpose:
+//   Radar tile keys, Web Mercator tile maths, the rate-limit-aware tile cache and the radar log helper.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import okhttp3.Call
@@ -15,7 +23,9 @@ import kotlin.math.min
 /**
  * One radar tile of one frame.
  * @property template the frame's URL template.
- * @property z/x/y Web Mercator tile coordinates.
+ * @property z zoom level.
+ * @property x Web Mercator tile column.
+ * @property y Web Mercator tile row.
  */
 data class RadarTileKey(val template: String, val z: Int, val x: Int, val y: Int) {
     /** The tile's URL. */
@@ -26,7 +36,8 @@ data class RadarTileKey(val template: String, val z: Int, val x: Int, val y: Int
  * Where to draw a map tile from.
  * @property key the source tile (at most zoom 7).
  * @property shift how many zoom levels it's upscaled (0 = itself).
- * @property subX/subY which cell of the source tile, in a 2^shift grid.
+ * @property subX column of the cell within the source tile, in a 2^shift grid.
+ * @property subY row of that cell.
  */
 data class RadarSource(val key: RadarTileKey, val shift: Int, val subX: Int, val subY: Int)
 
@@ -34,6 +45,11 @@ data class RadarSource(val key: RadarTileKey, val shift: Int, val subX: Int, val
 object RadarTiles {
     /**
      * Tiles covering a rectangle of the world, in normalised coordinates (0…1 from the top-left).
+     * @param minX left edge.
+     * @param minY top edge.
+     * @param maxX right edge.
+     * @param maxY bottom edge.
+     * @param z zoom level.
      * @return (x, y) pairs, row by row.
      */
     fun tiles(minX: Double, minY: Double, maxX: Double, maxY: Double, z: Int): List<Pair<Int, Int>> {
@@ -48,8 +64,13 @@ object RadarTiles {
     }
 
     /**
-     * The source tile for a map tile: itself up to zoom 7, else a crop of its zoom-7 ancestor
-     * (RainViewer's free tiles stop at 7, and deeper requests return a placeholder).
+     * The source tile for a map tile: itself up to zoom 7, else a crop of its zoom-7 ancestor (RainViewer's free tiles
+     * stop at 7, and deeper requests return a placeholder).
+     * @param template the frame's URL template.
+     * @param z map tile zoom.
+     * @param x map tile column.
+     * @param y map tile row.
+     * @return the source tile and crop.
      */
     fun source(template: String, z: Int, x: Int, y: Int): RadarSource {
         val shift = max(0, z - RainViewerClient.MAX_ZOOM)
@@ -88,12 +109,27 @@ class RadarTileStore<T : Any>(
     /** After a 429, no tile is requested before this time (Retry-After, 1…3600 s); null when not paused. */
     private var pausedUntil: Instant? = null
 
+    /**
+     * Looks up a cached tile.
+     * @param key the tile.
+     * @return the cached image, or null.
+     */
     /** @return the cached image, or null. */
     fun image(key: RadarTileKey): T? = synchronized(lock) { images[key] }
 
+    /**
+     * Whether all the tiles are cached.
+     * @param keys the tiles.
+     * @return true when every key is loaded (vacuously for none).
+     */
     /** @return true when every key is loaded (vacuously for none). */
     fun hasAll(keys: Collection<RadarTileKey>): Boolean = synchronized(lock) { keys.all { it in images } }
 
+    /**
+     * Whether a set of tiles is worth showing.
+     * @param keys the tiles.
+     * @return true when at least one key is loaded and every other has failed or is loaded.
+     */
     /** @return true when at least one key is loaded and every other has failed — a frame worth showing. */
     fun isComplete(keys: Collection<RadarTileKey>): Boolean = synchronized(lock) {
         keys.any { it in images } && keys.all { it in images || it in failed }
@@ -101,6 +137,7 @@ class RadarTileStore<T : Any>(
 
     /**
      * Starts fetching a tile unless it's loaded, in flight, waiting to retry, or all fetches are paused.
+     * @param key the tile.
      * @param done called (on an OkHttp thread) when a started fetch ends, either way.
      */
     fun fetch(key: RadarTileKey, done: () -> Unit) {
@@ -116,12 +153,22 @@ class RadarTileStore<T : Any>(
         }
         if (!start) return
         http.newCall(Request.Builder().url(key.url).build()).enqueue(object : Callback {
+            /**
+             * Records the failed download.
+             * @param call the failed call.
+             * @param e the failure.
+             */
             override fun onFailure(call: Call, e: IOException) {
                 logWarning("radar tile ${key.z}/${key.x}/${key.y} failed: $e")
                 finish(key, null, null)
                 done()
             }
 
+            /**
+             * Decodes the tile and records the outcome, pausing fetches on a 429.
+             * @param call the finished call.
+             * @param response its response.
+             */
             override fun onResponse(call: Call, response: Response) {
                 response.use {
                     val image = if (it.code == 200) {
@@ -140,6 +187,12 @@ class RadarTileStore<T : Any>(
         })
     }
 
+    /**
+     * Records a fetch's outcome; evicts the oldest images past [CAPACITY].
+     * @param key the tile.
+     * @param image the decoded tile, or null on failure.
+     * @param pauseSeconds pause for all fetches after a 429, or null.
+     */
     /** Records a fetch's outcome; evicts the oldest images past [CAPACITY]. */
     private fun finish(key: RadarTileKey, image: T?, pauseSeconds: Long?) {
         val time = now()
@@ -171,7 +224,8 @@ class RadarTileStore<T : Any>(
         const val RATE_LIMIT_PAUSE_SECONDS = 60L
 
         /**
-         * @param header the Retry-After value.
+         * Interprets a 429's Retry-After.
+         * @param header the Retry-After value, or null.
          * @return its seconds when 1…3600, else [RATE_LIMIT_PAUSE_SECONDS].
          */
         fun retryAfter(header: String?): Long =

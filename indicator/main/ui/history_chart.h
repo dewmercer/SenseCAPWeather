@@ -1,3 +1,8 @@
+// indicator/main/ui/history_chart.h
+// Purpose:
+//   Interface to the full-screen 24-hour history chart.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Full-screen line chart of the last 24 hours for one tile's history —

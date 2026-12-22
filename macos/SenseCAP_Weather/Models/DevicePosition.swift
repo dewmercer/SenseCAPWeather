@@ -1,3 +1,11 @@
+// macos/SenseCAP_Weather/Models/DevicePosition.swift
+//
+// Purpose:
+//   DevicePosition and DeviceInfo: the station's registered position and name.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The weather station's own registered position on SenseCAP (Device

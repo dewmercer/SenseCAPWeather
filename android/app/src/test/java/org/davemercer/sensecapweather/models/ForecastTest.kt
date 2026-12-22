@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/models/ForecastTest.kt
+//
+// Purpose:
+//   Tests for the forecast icon mapping and forecast unit conversion.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import org.davemercer.sensecapweather.formatting.SpeedUnit
@@ -8,6 +16,7 @@ import org.junit.Test
 
 /** Port of ios/SenseCAP_WeatherTests/Models/ForecastTests.swift. */
 class ForecastTest {
+    /** NWS keywords map to icons. */
     @Test fun conditionKeywords() {
         assertEquals(WeatherIconKey.STORM, WeatherIconKey.forCondition("Thunderstorms likely", true))
         assertEquals(WeatherIconKey.SNOW, WeatherIconKey.forCondition("Snow showers", true))
@@ -22,6 +31,7 @@ class ForecastTest {
         assertEquals(WeatherIconKey.MOON, WeatherIconKey.forCondition("Clear", false))
     }
 
+    /** WMO codes map to icons. */
     @Test fun wmoCodes() {
         assertEquals(WeatherIconKey.STORM, WeatherIconKey.forWMOCode(95, true))
         assertEquals(WeatherIconKey.STORM, WeatherIconKey.forWMOCode(99, true))
@@ -37,12 +47,14 @@ class ForecastTest {
         assertEquals(WeatherIconKey.SUN, WeatherIconKey.forWMOCode(12345, true))
     }
 
+    /** Temperatures convert to whole degrees. */
     @Test fun temperatureConversion() {
         assertEquals(68, ForecastUnitConversion.convertTemperature(68, "F", TemperatureUnit.FAHRENHEIT))
         assertEquals(20, ForecastUnitConversion.convertTemperature(68, "F", TemperatureUnit.CELSIUS))
         assertNull(ForecastUnitConversion.convertTemperature(null, "F", TemperatureUnit.CELSIUS))
     }
 
+    /** Wind text is converted to the chosen unit. */
     @Test fun windText() {
         assertEquals("5 to 10 mph", ForecastUnitConversion.convertWindText("5 to 10 mph", SpeedUnit.MPH))
         assertEquals("9 kn", ForecastUnitConversion.convertWindText("10 mph", SpeedUnit.KNOTS))

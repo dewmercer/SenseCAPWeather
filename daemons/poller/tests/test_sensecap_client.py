@@ -1,3 +1,11 @@
+# daemons/poller/tests/test_sensecap_client.py
+#
+# Purpose:
+#   Unit tests for sensecap_client: telemetry and station status parsing and
+#   fetching.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/poller/src/sensecap_client.py.
 
 Covers latest_reading_time_ms()'s newest-across-channels search and
@@ -110,6 +118,7 @@ class FetchLatestTelemetryTests(unittest.TestCase):
 class StationStatusTests(unittest.TestCase):
     """Unit tests for sensecap_client.parse_station_status()/fetch_station_status()."""
 
+    #: Fake SenseCAP configuration.
     CONFIG = {"host": "https://example.com/api", "api_id": "id", "api_key": "key", "device_eui": "EUI"}
 
     def test_parses_first_device(self):

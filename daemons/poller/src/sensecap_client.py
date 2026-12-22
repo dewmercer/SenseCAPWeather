@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/poller/src/sensecap_client.py
+#
+# Purpose:
+#   SenseCAP API client for the poller: fetches the latest telemetry and the
+#   station's running status.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP "latest telemetry" fetch logic for the Poller daemon.
 
 Mirrors ``apache/cgi-bin/_common.py``'s ``fetch_sensecap``/
@@ -89,6 +97,9 @@ def latest_reading_time_ms(payload):
     Returns:
         int | None: Epoch milliseconds of the newest point found, or
         ``None`` if the payload has no usable timestamps at all.
+
+    Raises:
+        AttributeError: If ``payload``, a channel or a point is not a dict.
     """
     latest = None
     for channel in payload.get("data") or []:
@@ -124,6 +135,8 @@ def fetch_latest_telemetry(config, logger, status_tracker):
             request, by ``http_client.RequestFailed`` before it re-raises)
             — callers only need to catch this to decide how to schedule
             the next poll, not to ensure the attempt gets logged.
+        AttributeError: If the body is valid JSON but not shaped as objects
+            (see latest_reading_time_ms()).
     """
     request = _build_request(config["device_eui"], config)
     try:
@@ -213,7 +226,14 @@ def parse_station_status(payload):
     device = devices[0]
 
     def as_int(name):
-        """The device field `name` as an int, or None if absent/non-numeric."""
+        """The device field `name` as an int, or None if absent/non-numeric.
+
+        Args:
+            name (str): Key in the device's status object.
+
+        Returns:
+            int | None: The value truncated to an int; booleans give None.
+        """
         value = device.get(name)
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             return None

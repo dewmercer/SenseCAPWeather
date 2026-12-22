@@ -1,3 +1,9 @@
+// indicator/main/ui/provisioning_choice_screen.c
+// Purpose:
+//   Implementation of ui/provisioning_choice_screen.h: the two setup buttons.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "provisioning_choice_screen.h"
 
 #include "lvgl.h"

@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/DevicePositionTests.swift
+//
+// Purpose:
+//   Unit tests for the DevicePosition and DeviceInfo models.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

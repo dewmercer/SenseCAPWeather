@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/TileOrder.cs
+//
+// Purpose:
+//   The user's custom and hidden dashboard tile lists: encoding, ordering, and the
+//   Settings row type.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using SenseCAP_Weather.Support;
 
 namespace SenseCAP_Weather.Models;
@@ -89,5 +98,6 @@ public static class TileOrder
 public sealed record TileOrderItem(string ID, string Label, string Icon, bool Hidden = false)
 {
     /// <summary>The row's text in the Settings list: icon, two spaces, title, and "(hidden)" for a hidden tile.</summary>
+    /// <returns>The row text.</returns>
     public override string ToString() => Hidden ? $"{Icon}  {Label}  {Loc.T("(hidden)")}" : $"{Icon}  {Label}";
 }

@@ -1,3 +1,9 @@
+// indicator/main/format/derived.c
+// Purpose:
+//   Implementation of format/derived.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "derived.h"
 
 #include <math.h>
@@ -16,6 +22,7 @@
 #define MJ_TO_MM 0.408
 
 // Rounds to one decimal place, halves away from zero.
+// v: any finite value. Returns: the rounded value.
 static double round1(double v)
 {
     return round(v * 10.0) / 10.0;

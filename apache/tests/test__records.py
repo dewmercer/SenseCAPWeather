@@ -1,3 +1,13 @@
+# apache/tests/test__records.py
+#
+# Purpose:
+#   Unit tests for _records: day summaries, the on-disk store, backfill and
+#   records.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_records.py: day summaries, the store, backfill and the records themselves."""
 import datetime
 import json
@@ -16,7 +26,14 @@ DAY_MS = 1704067200000
 
 
 def payload(series):
-    """A list_telemetry_data payload from {measurement_id: [(epoch_ms, value)]}."""
+    """A list_telemetry_data payload from {measurement_id: [(epoch_ms, value)]}.
+
+    Args:
+        series: dict of measurement ID to (epoch ms, value) pairs.
+
+    Returns:
+        The payload dict.
+    """
     ids = list(series)
     iso = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).isoformat()  # noqa: E731
     return {"code": "0", "data": {"list": [[[1, i] for i in ids],

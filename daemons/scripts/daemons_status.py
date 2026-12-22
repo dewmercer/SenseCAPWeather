@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/scripts/daemons_status.py
+#
+# Purpose:
+#   Prints a one-table status summary of the poller and every installed
+#   publisher daemon.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Prints a one-screen summary of the SenseCAP poller and every installed
 publisher daemon.
 
@@ -48,6 +56,7 @@ import shutil
 import subprocess
 import sys
 
+#: Directory holding this script.
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 #: The shared daemon code. ``daemons/`` is deployed to the host as a whole
 #: (``install.sh`` rsyncs it to ``/opt/sensecap-weather/daemons``), so this
@@ -341,6 +350,9 @@ def main(argv=None):
 
     Returns:
         int: The exit status described in the module docstring.
+
+    Raises:
+        SystemExit: From argparse, on ``--help`` or bad arguments.
     """
     parser = argparse.ArgumentParser(
         description="Summarize the status of the SenseCAP poller and every installed publisher daemon."

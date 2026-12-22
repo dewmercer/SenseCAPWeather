@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/windy/src/publisher.py
+#
+# Purpose:
+#   The Windy publisher daemon: watches the poller's data file and publishes
+#   each new reading, remembering the last one sent.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP Windy Publisher daemon — see
 daemons/publishers/windy/README.md and REQUIREMENTS.md.
 
@@ -173,9 +181,21 @@ def _install_signal_handlers():
 
     Identical in purpose to ``daemons/poller/src/poller.py``'s function of
     the same name — see its docstring.
+
+    Raises:
+        ValueError: If called from a thread other than the main thread.
     """
 
     def _handler(signum, _frame):
+        """Turns a termination signal into _ShutdownRequested.
+
+        Args:
+            signum (int): The signal received (SIGTERM or SIGINT).
+            _frame (frame | None): Interrupted stack frame; unused.
+
+        Raises:
+            _ShutdownRequested: Always, carrying the signal's name.
+        """
         raise _ShutdownRequested(signal.Signals(signum).name)
 
     signal.signal(signal.SIGTERM, _handler)
@@ -286,6 +306,10 @@ def _write_last_published_timestamp_ms(timestamp_ms):
     Args:
         timestamp_ms (int): The reading timestamp that was just
             successfully published.
+
+    Raises:
+        OSError: If the temp file cannot be created, written or renamed into
+            place.
     """
     path = _state_path()
     directory = os.path.dirname(path)
@@ -327,6 +351,9 @@ def _run_one_check(cfg, logger, status_tracker, last_published_timestamp_ms, rat
         int | None: The timestamp to remember for the next call —
         unchanged unless this check published (or skipped as too old) a
         new reading.
+
+    Raises:
+        OSError: If the tracker state or last-published marker cannot be written.
     """
     now = time.time() if now is None else now
     try:
@@ -419,6 +446,9 @@ def main(argv=None):
         int: Process exit code (0 on a clean shutdown or completed
         ``--once`` run; 1 if the daemon could not even start, e.g. due to
         a config error).
+
+    Raises:
+        SystemExit: From argparse, on ``--help`` or an unrecognised argument.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(

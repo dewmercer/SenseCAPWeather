@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/Theme.kt
+//
+// Purpose:
+//   The Material colour schemes, the app theme and the severity and warning colours.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -40,10 +48,10 @@ private val DARK_SCHEME = darkColorScheme(
 )
 
 /**
- * The app theme: the same blue accent as the iOS app's AccentColor on every Android version (no
- * wallpaper-based dynamic colour, so the app looks like the other platforms), light/dark from the
- * Settings → Appearance choice.
+ * The app theme: the same blue accent as the iOS app's AccentColor on every Android version (no wallpaper-based
+ * dynamic colour, so the app looks like the other platforms), light/dark from the Settings → Appearance choice.
  * @param theme the user's Light/Dark/System choice.
+ * @param content the themed UI.
  */
 @Composable
 fun SenseCAPTheme(theme: AppTheme, content: @Composable () -> Unit) {

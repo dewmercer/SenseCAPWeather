@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/networking/NWSClient.kt
+//
+// Purpose:
+//   Client for the National Weather Service forecast API: hourly periods and daily highs and lows.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.networking
 
 import okhttp3.OkHttpClient
@@ -17,6 +25,9 @@ import java.time.OffsetDateTime
  */
 class NWSClient(private val http: OkHttpClient = Http.client, private val baseUrl: String = HOST) {
     /**
+     * Fetches the hourly forecast.
+     * @param latitude degrees.
+     * @param longitude degrees.
      * @param hours how many hourly periods to return (≥ 1).
      * @return up to [hours] periods, earliest first.
      * @throws ServiceException on failure (NoForecastForLocation outside NWS coverage).
@@ -42,11 +53,13 @@ class NWSClient(private val http: OkHttpClient = Http.client, private val baseUr
     }
 
     /**
-     * Pairs NWS's day/night periods by calendar date into daily highs and lows; the daytime period
-     * supplies the icon, text and wind, the night's only when there's no daytime period (today's
-     * evening).
+     * Pairs NWS's day/night periods by calendar date into daily highs and lows; the daytime period supplies the icon,
+     * text and wind, the night's only when there's no daytime period (today's evening).
+     * @param latitude degrees.
+     * @param longitude degrees.
      * @param days how many days to return.
      * @return up to [days] days, earliest first.
+     * @throws ServiceException on failure (NoForecastForLocation outside NWS coverage).
      */
     suspend fun fetchDaily(latitude: Double, longitude: Double, days: Int = 7): List<DailyForecastPeriod> {
         val (forecastUrl, _) = gridUrls(latitude, longitude)
@@ -80,12 +93,25 @@ class NWSClient(private val http: OkHttpClient = Http.client, private val baseUr
         return buckets.values.take(days)
     }
 
+    /**
+     * Fetches the `properties.periods` array.
+     * @param url a forecast URL.
+     * @return the period objects.
+     * @throws ServiceException on failure or a missing array.
+     */
     /** The `properties.periods` array at [url]. */
     private suspend fun periods(url: String): List<JSONObject> {
         val periods = fetchJSON(url).optJSONObject("properties")?.optJSONArray("periods") ?: throw ServiceException.Malformed()
         return (0 until periods.length()).mapNotNull { periods.optJSONObject(it) }
     }
 
+    /**
+     * Looks up the grid's forecast URLs.
+     * @param latitude degrees.
+     * @param longitude degrees.
+     * @return (forecast, hourly) URLs.
+     * @throws ServiceException on failure; NoForecastForLocation when either URL is missing.
+     */
     /** The grid's (forecast, hourly) URLs for a position. */
     private suspend fun gridUrls(latitude: Double, longitude: Double): Pair<String, String> {
         val props = fetchJSON("$baseUrl/points/$latitude,$longitude").optJSONObject("properties")
@@ -95,6 +121,12 @@ class NWSClient(private val http: OkHttpClient = Http.client, private val baseUr
         return forecast to hourly
     }
 
+    /**
+     * GETs a URL with NWS's required headers and parses the JSON object.
+     * @param url the full URL.
+     * @return the object.
+     * @throws ServiceException on failure.
+     */
     /** GETs [url] with NWS's required headers and parses the JSON object. */
     private suspend fun fetchJSON(url: String): JSONObject =
         parseObject(fetchText(http, url, mapOf("User-Agent" to NWS_USER_AGENT, "Accept" to "application/geo+json")).second)
@@ -103,6 +135,11 @@ class NWSClient(private val http: OkHttpClient = Http.client, private val baseUr
         /** NWS API root. */
         const val HOST = "https://api.weather.gov"
 
+        /**
+         * Parses an NWS time with offset, e.g. "2024-01-01T06:00:00-08:00".
+         * @param value a JSON value.
+         * @return the instant, or null when it isn't a parseable string.
+         */
         /** Parses an NWS time with offset, e.g. "2024-01-01T06:00:00-08:00". */
         fun parseTime(value: Any?): Instant? = (value as? String)?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
     }

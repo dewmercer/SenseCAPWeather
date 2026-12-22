@@ -1,3 +1,11 @@
+# daemons/poller/tests/test_poller.py
+#
+# Purpose:
+#   Unit tests for the poller: data file handling, poll scheduling and
+#   main().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/poller/src/poller.py.
 
 Covers _read_last_written_timestamp_ms()'s recovery-at-startup behavior,

@@ -1,3 +1,13 @@
+# apache/tests/test__common.py
+#
+# Purpose:
+#   Unit tests for _common: config loading, query parameters, SenseCAP
+#   fetching and caching, responses and run().
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_common.py.
 
 Covers load_config()'s parsing/validation/defaults, the query-param
@@ -22,7 +32,17 @@ class LoadConfigTests(unittest.TestCase):
     """Unit tests for _common.load_config()."""
 
     def _write_ini(self, contents):
-        """Write `contents` to a fresh temporary config.ini file and return its path."""
+        """Write `contents` to a fresh temporary config.ini file and return its path.
+
+        Args:
+            contents: text of the ini file.
+
+        Returns:
+            The file's path; the file is removed at test cleanup.
+
+        Raises:
+            OSError: if the file can't be written.
+        """
         tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(tmpdir.cleanup)
         path = os.path.join(tmpdir.name, "config.ini")
@@ -139,7 +159,11 @@ class FetchSensecapTests(unittest.TestCase):
     """Unit tests for _common.fetch_sensecap()."""
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def test_successful_fetch_returns_status_and_body(self):
@@ -154,6 +178,15 @@ class FetchSensecapTests(unittest.TestCase):
         captured = {}
 
         def fake_urlopen(request, timeout=None):
+            """Record the request URL.
+
+            Args:
+                request: the urllib Request.
+                timeout: seconds, or None; ignored.
+
+            Returns:
+                A fake 200 response.
+            """
             captured["url"] = request.full_url
             return testutil.fake_urlopen(200, b"{}")
 
@@ -167,6 +200,15 @@ class FetchSensecapTests(unittest.TestCase):
         captured = {}
 
         def fake_urlopen(request, timeout=None):
+            """Record the Authorization header.
+
+            Args:
+                request: the urllib Request.
+                timeout: seconds, or None; ignored.
+
+            Returns:
+                A fake 200 response.
+            """
             captured["auth"] = request.get_header("Authorization")
             return testutil.fake_urlopen(200, b"{}")
 
@@ -206,7 +248,11 @@ class FetchSensecapCachedTests(unittest.TestCase):
     """Unit tests for _common.fetch_sensecap_cached()."""
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def test_non_latest_telemetry_endpoint_bypasses_cache_entirely(self):
@@ -326,6 +372,15 @@ class RunTests(unittest.TestCase):
     def test_happy_path_calls_fetch_and_responds(self):
         """A successful run must call `build_request`, then `fetch` with its result, and respond with that fetch's status/body."""
         def build_request(params, config):
+            """Stand-in request builder.
+
+            Args:
+                params: parsed query parameters.
+                config: loaded settings; ignored.
+
+            Returns:
+                (endpoint name, query dict).
+            """
             return "view_latest_telemetry_data", {"device_eui": params.get("device_eui")}
 
         fetch = mock.Mock(return_value=(200, b'{"ok": true}'))
@@ -340,6 +395,15 @@ class RunTests(unittest.TestCase):
     def test_api_error_from_build_request_is_reported_as_json(self):
         """An ApiError raised by `build_request` must be reported as a JSON error body with that error's status."""
         def build_request(params, config):
+            """Stand-in request builder that fails validation.
+
+            Args:
+                params: ignored.
+                config: ignored.
+
+            Raises:
+                ApiError: always, status 400.
+            """
             raise common.ApiError(400, "missing device_eui")
 
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
@@ -352,6 +416,15 @@ class RunTests(unittest.TestCase):
     def test_unexpected_exception_is_reported_as_500(self):
         """Any non-ApiError exception must be caught and reported as a generic 500 with the exception text."""
         def build_request(params, config):
+            """Stand-in request builder that crashes.
+
+            Args:
+                params: ignored.
+                config: ignored.
+
+            Raises:
+                RuntimeError: always.
+            """
             raise RuntimeError("boom")
 
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
@@ -364,6 +437,15 @@ class RunTests(unittest.TestCase):
     def test_config_error_short_circuits_before_fetch(self):
         """A config-load failure must short-circuit before `build_request` is ever called."""
         def build_request(params, config):  # pragma: no cover - should not be reached
+            """Stand-in request builder that must not be reached.
+
+            Args:
+                params: ignored.
+                config: ignored.
+
+            Returns:
+                A dummy (endpoint name, query dict).
+            """
             raise AssertionError("build_request should not be called when config fails to load")
 
         with mock.patch.object(common, "load_config", side_effect=common.ApiError(500, "no config")), \

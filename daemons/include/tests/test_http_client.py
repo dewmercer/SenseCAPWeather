@@ -1,3 +1,11 @@
+# daemons/include/tests/test_http_client.py
+#
+# Purpose:
+#   Unit tests for http_client: logged_request()'s outcomes and
+#   redact_url()'s masking of secrets.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/include/src/http_client.py.
 
 Covers logged_request()'s success/non-2xx/HTTPError/URLError/timeout
@@ -32,7 +40,11 @@ class HttpClientTests(unittest.TestCase):
         self.status_tracker = daemon_status.StatusTracker("testd", status_dir=self._tmpdir.name)
 
     def _log_contents(self):
-        """Return the full text currently written to the active log file."""
+        """Return the full text currently written to the active log file.
+
+        Returns:
+            str: The log file's contents.
+        """
         with open(self.logger.active_path, encoding="utf-8") as f:
             return f.read()
 
@@ -167,6 +179,7 @@ class RedactUrlTests(unittest.TestCase):
 class RedactionInLoggedRequestTests(unittest.TestCase):
     """Confirms every log line and status detail logged_request() can emit is redacted, not just the success path."""
 
+    #: Upload URL carrying a made-up PASSWORD that must never be logged.
     SECRET_URL = "http://example.test/upload?ID=KTEST1&PASSWORD=GjB2ZC5B&tempf=54.7"
 
     def setUp(self):
@@ -178,12 +191,20 @@ class RedactionInLoggedRequestTests(unittest.TestCase):
         self.status_tracker = daemon_status.StatusTracker("testd", status_dir=self._tmpdir.name)
 
     def _log_contents(self):
-        """Return the full text currently written to the active log file."""
+        """Return the full text currently written to the active log file.
+
+        Returns:
+            str: The log file's contents.
+        """
         with open(self.logger.active_path, encoding="utf-8") as f:
             return f.read()
 
     def _assert_secret_absent(self):
-        """Fail if the raw credential appears anywhere in the log file or the status tracker's recorded error detail."""
+        """Fail if the raw credential appears anywhere in the log file or the status tracker's recorded error detail.
+
+        Raises:
+            AssertionError: If the credential appears in either place.
+        """
         self.assertNotIn("GjB2ZC5B", self._log_contents())
         self.assertNotIn("GjB2ZC5B", str(self.status_tracker.state))
 

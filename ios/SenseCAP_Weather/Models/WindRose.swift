@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Models/WindRose.swift
+//
+// Purpose:
+//   TimedValue and WindRose: binning paired wind direction and speed readings into
+//   compass sectors and speed bands.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// One timestamped reading in SenseCAP's raw unit — the shape the wind rose
@@ -85,6 +94,8 @@ struct WindRose: Equatable {
     }
 
     /// Bins (direction °, speed m/s) pairs.
+    ///
+    /// - Parameter pairs: Direction in degrees (any finite value) and speed in m/s.
     init(pairs: [(direction: Double, speed: Double)]) {
         var rose = Self.empty
         let width = 360.0 / Double(Self.sectorCount)
@@ -104,6 +115,11 @@ struct WindRose: Equatable {
     }
 
     /// Memberwise initializer.
+    ///
+    /// - Parameters:
+    ///   - sectors: Counts per sector per speed band.
+    ///   - calm: Readings below `calmMPS`, >= 0.
+    ///   - total: All paired readings, >= `calm`.
     init(sectors: [[Int]], calm: Int, total: Int) {
         self.sectors = sectors
         self.calm = calm

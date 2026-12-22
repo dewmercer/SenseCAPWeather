@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Networking/AirQualityClient.swift
+//
+// Purpose:
+//   AirQualityClient, which fetches the current AQI/PM reading and the last 24
+//   hours' AQI range from Open-Meteo, and its AirQualityError.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Failure modes `AirQualityClient`'s methods can throw.
@@ -9,6 +18,7 @@ enum AirQualityError: LocalizedError {
     /// The response wasn't shaped the way this client expects.
     case malformedResponse
 
+    /// A user-facing message for this error.
     var errorDescription: String? {
         switch self {
         case .http(let code):

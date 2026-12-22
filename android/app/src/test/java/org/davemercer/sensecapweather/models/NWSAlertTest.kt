@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/models/NWSAlertTest.kt
+//
+// Purpose:
+//   Tests for reflowing and filtering NWS alerts.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import org.json.JSONArray
@@ -8,9 +16,14 @@ import java.time.Instant
 
 /** Port of ios/SenseCAP_WeatherTests/Models/NWSAlertTests.swift. */
 class NWSAlertTest {
+    /** The fixed "current time". */
     private val now: Instant = Instant.parse("2026-12-08T20:00:00Z")
 
-    /** One alert feature; a value of [JSONObject.NULL] removes that property. */
+    /**
+     * One alert feature; a value of [JSONObject.NULL] removes that property.
+     * @param overrides properties to replace or remove.
+     * @return the feature.
+     */
     private fun feature(overrides: Map<String, Any> = emptyMap()): JSONObject {
         val base = mutableMapOf<String, Any>(
             "id" to "urn:oid:1", "event" to "Wind Advisory", "headline" to "Wind Advisory issued December 8",
@@ -25,8 +38,14 @@ class NWSAlertTest {
         return JSONObject().put("properties", JSONObject(base as Map<*, *>))
     }
 
+    /**
+     * An alerts response body.
+     * @param features array entries.
+     * @return the JSON text.
+     */
     private fun body(vararg features: Any) = JSONObject().put("features", JSONArray(features.toList())).toString()
 
+    /** Wrapped lines join and blank lines separate paragraphs. */
     @Test fun reflowJoinsWrappedLinesAndKeepsParagraphs() {
         assertEquals("Line one continues here.\n\nSecond paragraph ends.", NWSAlert.reflow("Line one\r\ncontinues  here.\n\n\n\nSecond   paragraph\nends."))
         assertEquals("a\n\nb c", NWSAlert.reflow("a\n \nb\tc"))
@@ -34,6 +53,7 @@ class NWSAlertTest {
         assertEquals("", NWSAlert.reflow("  \n "))
     }
 
+    /** Response fields map to the alert. */
     @Test fun normalizeMapsFields() {
         val alert = NWSAlert.normalize(body(feature()), now).single()
         assertEquals("Wind Advisory", alert.event)
@@ -46,12 +66,14 @@ class NWSAlertTest {
         assertEquals("Use extra caution when driving.", alert.instruction)
     }
 
+    /** Onset and ends fall back to effective and expires. */
     @Test fun normalizeFallsBackToEffectiveAndExpires() {
         val alert = NWSAlert.normalize(body(feature(mapOf("onset" to JSONObject.NULL, "effective" to "2026-12-08T19:00:00+00:00", "ends" to JSONObject.NULL))), now).single()
         assertEquals(Instant.parse("2026-12-08T19:00:00Z"), alert.starts)
         assertEquals(Instant.parse("2026-12-09T04:00:00Z"), alert.ends)
     }
 
+    /** Cancelled, ended, duplicate and malformed entries are dropped. */
     @Test fun normalizeDropsCancelledEndedDuplicateAndMalformed() {
         val alerts = NWSAlert.normalize(
             body(
@@ -67,6 +89,7 @@ class NWSAlertTest {
         assertEquals(listOf("Wind Advisory"), alerts.map { it.event })
     }
 
+    /** Alerts sort by severity, then start. */
     @Test fun normalizeSortsBySeverityThenStart() {
         val alerts = NWSAlert.normalize(
             body(
@@ -82,6 +105,7 @@ class NWSAlertTest {
         assertEquals(NWSAlertSeverity.UNKNOWN, alerts.last().severity)
     }
 
+    /** A bad body gives no alerts. */
     @Test fun normalizeMalformedBodyYieldsNothing() {
         for (text in listOf("", "[]", "{}", "{\"features\": null}", "not json")) {
             assertEquals(text, emptyList<NWSAlert>(), NWSAlert.normalize(text, now))

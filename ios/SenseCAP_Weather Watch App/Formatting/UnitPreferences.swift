@@ -1,6 +1,16 @@
+// ios/SenseCAP_Weather Watch App/Formatting/UnitPreferences.swift
+//
+// Purpose:
+//   The selectable display units (temperature, pressure, speed, rain) with their
+//   labels, symbols and conversions, the UserDefaults keys and defaults they are
+//   stored under, and the UnitPreferences bundle of all four choices.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
-/// Adopted by TemperatureUnit/PressureUnit/SpeedUnit so `allCasesSortedByLabel`
+/// Adopted by TemperatureUnit/PressureUnit/SpeedUnit/RainUnit so `allCasesSortedByLabel`
 /// below can be shared rather than reimplemented per enum. `CaseIterable`'s
 /// own `allCases` lists cases in declaration order (raw-passthrough case
 /// first, by convention in this file) — UnitsSettingsView wants each
@@ -11,6 +21,7 @@ protocol LabeledUnit {
     var label: String { get }
 }
 
+/// Label-sorted case listing for the unit enums.
 extension CaseIterable where Self: LabeledUnit {
     /// `allCases`, sorted alphabetically by `label` — what UnitsSettingsView's
     /// Pickers actually iterate, so adding a new case never has to worry
@@ -30,8 +41,10 @@ extension CaseIterable where Self: LabeledUnit {
 /// "4097"). SenseCAP's own raw unit is Celsius, so `.celsius` is a
 /// pass-through and `.fahrenheit` is the only real conversion.
 enum TemperatureUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
+    /// Degrees Celsius (SenseCAP's raw unit) or degrees Fahrenheit.
     case celsius, fahrenheit
 
+    /// Stable identity for `ForEach`/`Picker`: the raw value.
     var id: String { rawValue }
 
     /// Label shown in the unit picker, in the user's language.
@@ -66,8 +79,10 @@ enum TemperatureUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
 /// "4101"). SenseCAP's own raw unit is pascals; every case here is a
 /// conversion away from it (Pa itself isn't offered as a display option).
 enum PressureUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
+    /// Inches of mercury, millimetres of mercury, or hectopascals.
     case inHg, mmHg, hPa
 
+    /// Stable identity for `ForEach`/`Picker`: the raw value.
     var id: String { rawValue }
 
     /// Label shown in the unit picker.
@@ -105,6 +120,7 @@ enum PressureUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
 /// (measurement_ids "4105"/"4191"). SenseCAP's own raw unit is
 /// meters/second, so `.metersPerSecond` is a pass-through.
 enum SpeedUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
+    /// Metres/second (SenseCAP's raw unit), knots, miles/hour, or kilometres/hour.
     case metersPerSecond, knots, mph, kph
     /// Smoots per fortnight — a whimsical option (the smoot is Oliver R.
     /// Smoot's height, used since 1958 to mark off Cambridge, Massachusetts's
@@ -112,6 +128,7 @@ enum SpeedUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
     /// 14 days), included alongside the serious units above by request.
     case smootsPerFortnight
 
+    /// Stable identity for `ForEach`/`Picker`: the raw value.
     var id: String { rawValue }
 
     /// Label shown in the unit picker.
@@ -154,8 +171,10 @@ enum SpeedUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
 /// User-selectable display unit for rain (measurement_ids "4113"/"4213").
 /// SenseCAP's own raw unit is millimeters, so `.mm` is a pass-through.
 enum RainUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
+    /// Millimetres (SenseCAP's raw unit), inches (raw value "in"), or smoots.
     case mm, inches = "in", smoots
 
+    /// Stable identity for `ForEach`/`Picker`: the raw value.
     var id: String { rawValue }
 
     /// Label shown in the unit picker: the symbols, the same in every language.
@@ -218,24 +237,36 @@ enum RainUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
 /// underlying UserDefaults value across every property declared with the
 /// same key, the same pattern this app already uses for "appTheme".
 enum UnitPreferenceKeys {
+    /// UserDefaults key for the `TemperatureUnit` raw value.
     static let temperature = "unitTemperature"
+    /// UserDefaults key for the `PressureUnit` raw value.
     static let pressure = "unitPressure"
+    /// UserDefaults key for the `SpeedUnit` raw value.
     static let speed = "unitSpeed"
+    /// UserDefaults key for the `RainUnit` raw value.
     static let rain = "unitRain"
 
+    /// Temperature unit used until the user chooses one.
     static let defaultTemperature = TemperatureUnit.fahrenheit
+    /// Pressure unit used until the user chooses one.
     static let defaultPressure = PressureUnit.inHg
+    /// Speed unit used until the user chooses one.
     static let defaultSpeed = SpeedUnit.knots
+    /// Rain unit used until the user chooses one.
     static let defaultRain = RainUnit.mm
 }
 
 /// The three unit choices bundled together — a convenience for call sites
-/// (ReadingFormatter, WatchConnectivityManager) that need all three at
+/// (ReadingFormatter, WatchConnectivityManager) that need all of them at
 /// once rather than one `@AppStorage` value apiece.
 struct UnitPreferences: Equatable {
+    /// Unit temperatures are shown in.
     var temperature: TemperatureUnit
+    /// Unit barometric pressure is shown in.
     var pressure: PressureUnit
+    /// Unit wind speed and gust are shown in.
     var speed: SpeedUnit
+    /// Unit rainfall is shown in.
     var rain: RainUnit = UnitPreferenceKeys.defaultRain
 
     /// The same defaults `UnitPreferenceKeys` documents — used by previews

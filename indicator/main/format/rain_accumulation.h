@@ -1,3 +1,8 @@
+// indicator/main/format/rain_accumulation.h
+// Purpose:
+//   Interface for turning SenseCAP's since-reset rain counter into 24-hour totals.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stddef.h>

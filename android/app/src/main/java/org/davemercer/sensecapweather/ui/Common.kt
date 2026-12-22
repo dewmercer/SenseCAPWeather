@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/Common.kt
+//
+// Purpose:
+//   Shared composables: card containers, severity badge, low/high and trend lines and captions.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -41,7 +49,9 @@ const val TILE_HEIGHT_DP = 200
 
 /**
  * The rounded, outlined container every tile and station card sits in.
+ * @param modifier layout modifier.
  * @param onClick makes it tappable when non-null.
+ * @param content the card's column contents.
  */
 @Composable
 fun CardSurface(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -52,6 +62,12 @@ fun CardSurface(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, co
     else Surface(modifier, shape = CardCorner, color = color, border = border, content = inner)
 }
 
+/**
+ * A station card: a titled [CardSurface].
+ * @param title the heading.
+ * @param modifier layout modifier.
+ * @param content the card's body.
+ */
 /** A station card: a titled [CardSurface]. */
 @Composable
 fun StationCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -61,6 +77,11 @@ fun StationCard(title: String, modifier: Modifier = Modifier, content: @Composab
     }
 }
 
+/**
+ * A coloured capsule label (UV risk, AQI tier).
+ * @param text the label.
+ * @param severity picks the colours.
+ */
 /** A coloured capsule label (UV risk, AQI tier). */
 @Composable
 fun SeverityBadge(text: String, severity: Severity) {
@@ -73,6 +94,11 @@ fun SeverityBadge(text: String, severity: Severity) {
     )
 }
 
+/**
+ * "↓ low  ↑ high" — the 24-hour extremes line under a tile's value.
+ * @param low formatted low.
+ * @param high formatted high.
+ */
 /** "↓ low  ↑ high" — the 24-hour extremes line under a tile's value. */
 @Composable
 fun ExtremesLine(low: String, high: String) {
@@ -87,6 +113,11 @@ fun ExtremesLine(low: String, high: String) {
     }
 }
 
+/**
+ * A tile's 3-hour trend line.
+ * @param text the formatted change.
+ * @param direction picks the icon and spoken label.
+ */
 /** A tile's 3-hour trend line. */
 @Composable
 fun TrendLine(text: String, direction: TrendDirection) {
@@ -105,6 +136,11 @@ fun TrendLine(text: String, direction: TrendDirection) {
     Row(Modifier.clearAndSetSemantics { contentDescription = "$label, $text" }) { SmallIconText(icon, text) }
 }
 
+/**
+ * A caption-sized icon and text.
+ * @param icon the symbol.
+ * @param text the caption.
+ */
 /** A caption-sized icon and text. */
 @Composable
 fun SmallIconText(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
@@ -114,6 +150,11 @@ fun SmallIconText(icon: androidx.compose.ui.graphics.vector.ImageVector, text: S
     }
 }
 
+/**
+ * A secondary-coloured caption.
+ * @param text the caption.
+ * @param modifier layout modifier.
+ */
 /** A secondary-coloured caption. */
 @Composable
 fun Caption(text: String, modifier: Modifier = Modifier) =

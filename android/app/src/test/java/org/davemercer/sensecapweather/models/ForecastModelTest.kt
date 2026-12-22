@@ -1,7 +1,9 @@
 // android/app/src/test/java/org/davemercer/sensecapweather/models/ForecastModelTest.kt
+//
 // Purpose:
-//   Tests for ForecastModel: storage round trips, the fall-back-to-Automatic rule for
-//   unknown values, and the Open-Meteo ids pinned by the spec.
+//   Tests for ForecastModel: storage round trips, the fall-back-to-Automatic rule for unknown values,
+//   and the Open-Meteo ids pinned by the spec.
+//
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 

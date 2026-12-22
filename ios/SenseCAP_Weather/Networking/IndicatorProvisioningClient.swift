@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Networking/IndicatorProvisioningClient.swift
+//
+// Purpose:
+//   IndicatorProvisioningClient, which finds SenseCAP Indicators over BLE and
+//   sends them the SenseCAP and Wi-Fi credentials, with its errors and helpers.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import ESPProvision
 
@@ -9,8 +18,11 @@ import ESPProvision
 /// apart). `device` is the ESPProvision SDK's handle for actually
 /// connecting to and provisioning it.
 struct DiscoveredIndicator: Identifiable {
+    /// `Identifiable` conformance: the advertised BLE name.
     var id: String { name }
+    /// The advertised BLE device name, "PROV_xxxxxx".
     let name: String
+    /// The ESPProvision handle used to connect to and provision the device.
     let device: ESPDevice
 }
 
@@ -33,6 +45,7 @@ enum IndicatorProvisioningError: LocalizedError {
     /// Wi-Fi network (wrong password, AP out of range, etc).
     case wifiProvisioningFailed(String)
 
+    /// The user-facing message for this error, in the user's language.
     var errorDescription: String? {
         switch self {
         case .connectionFailed(let message):
@@ -221,6 +234,15 @@ final class IndicatorProvisioningClient: NSObject {
         }
     }
 
+    /// The language this app's UI is shown in, as a BCP 47 tag: the
+    /// localization iOS picked from the user's preferred languages and the
+    /// app's own (`"en"`, `"fr"`, `"de"`, `"es"`, `"it"`, `"nl"`, `"pt-BR"`,
+    /// `"pt-PT"`). Sent to the Indicator at pairing so it matches the phone;
+    /// the firmware treats anything it doesn't recognize as English.
+    static var appLanguageTag: String {
+        Bundle.main.preferredLocalizations.first ?? "en"
+    }
+
     /// Sends `credentials` as JSON to the device's custom
     /// `"sensecap-creds"` protocomm endpoint — the same
     /// `{device_eui, api_id, api_key, language}` shape
@@ -234,15 +256,6 @@ final class IndicatorProvisioningClient: NSObject {
     ///   - device: The already-connected device to send them to.
     /// - Throws: `IndicatorProvisioningError.credentialsRejected` if the
     ///   BLE call fails or the device replies with anything but `"SUCCESS"`.
-    /// The language this app's UI is shown in, as a BCP 47 tag: the
-    /// localization iOS picked from the user's preferred languages and the
-    /// app's own (`"en"`, `"fr"`, `"de"`, `"es"`, `"it"`, `"nl"`, `"pt-BR"`,
-    /// `"pt-PT"`). Sent to the Indicator at pairing so it matches the phone;
-    /// the firmware treats anything it doesn't recognize as English.
-    static var appLanguageTag: String {
-        Bundle.main.preferredLocalizations.first ?? "en"
-    }
-
     private func sendCredentials(_ credentials: Credentials, to device: ESPDevice) async throws {
         let payload = try JSONSerialization.data(withJSONObject: [
             "device_eui": credentials.deviceEUI,
@@ -319,6 +332,18 @@ final class IndicatorProvisioningClient: NSObject {
     }
 }
 
+/// Wraps a non-`Sendable` value (an `ESPDevice`/`[ESPDevice]?` here — a
+/// plain class from a third-party SDK with no `Sendable` conformance of
+/// its own) so it can cross an actor boundary — e.g. into a
+/// `Task { @MainActor in ... }` closure. `@unchecked` since the compiler
+/// can't verify this on its own; safe wherever it's actually used in
+/// this file because the value is handed off once (never read
+/// concurrently from two places at once) before the receiving side reads it.
+private struct UncheckedBox<T>: @unchecked Sendable {
+    /// The wrapped value.
+    let value: T
+}
+
 /// Makes a `CheckedContinuation` safe to resume from a completion handler
 /// that might fire more than once for what looks like a single call —
 /// confirmed behavior, not hypothetical, for ESPProvision's BLE
@@ -342,20 +367,12 @@ final class IndicatorProvisioningClient: NSObject {
 /// those are `@Sendable`), and every stored property here is either
 /// immutable (`continuation`) or guarded by `lock` (`hasResumed`) — the
 /// compiler can't see that itself, hence `@unchecked`.
-/// Wraps a non-`Sendable` value (an `ESPDevice`/`[ESPDevice]?` here — a
-/// plain class from a third-party SDK with no `Sendable` conformance of
-/// its own) so it can cross an actor boundary — e.g. into a
-/// `Task { @MainActor in ... }` closure. `@unchecked` since the compiler
-/// can't verify this on its own; safe wherever it's actually used in
-/// this file because the value is handed off once (never read
-/// concurrently from two places at once) before the receiving side reads it.
-private struct UncheckedBox<T>: @unchecked Sendable {
-    let value: T
-}
-
 private final class ResumeOnce<T: Sendable>: @unchecked Sendable {
+    /// The continuation being guarded.
     private let continuation: CheckedContinuation<T, Error>
+    /// Guards `hasResumed`.
     private let lock = NSLock()
+    /// True once `continuation` has been resumed.
     private var hasResumed = false
 
     /// - Parameter continuation: The continuation to guard. Must not have
@@ -366,6 +383,8 @@ private final class ResumeOnce<T: Sendable>: @unchecked Sendable {
 
     /// Resumes the wrapped continuation with `value`, or does nothing if
     /// it (or `resume(throwing:)`) was already called once before.
+    ///
+    /// - Parameter value: The value to return to the awaiting caller.
     func resume(returning value: T) {
         lock.lock()
         defer { lock.unlock() }
@@ -377,6 +396,8 @@ private final class ResumeOnce<T: Sendable>: @unchecked Sendable {
     /// Resumes the wrapped continuation by throwing `error`, or does
     /// nothing if it (or `resume(returning:)`) was already called once
     /// before.
+    ///
+    /// - Parameter error: The error to throw in the awaiting caller.
     func resume(throwing error: Error) {
         lock.lock()
         defer { lock.unlock() }
@@ -406,10 +427,19 @@ private final class ResumeOnce<T: Sendable>: @unchecked Sendable {
 // `NetServiceBrowserDelegate`/`NetServiceDelegate` conformances this file
 // used to have.
 extension IndicatorProvisioningClient: ESPDeviceConnectionDelegate {
+    /// `ESPDeviceConnectionDelegate` callback: supplies the proof-of-possession.
+    /// (The method name's spelling is the SDK's.)
+    /// - Parameters:
+    ///   - forDevice: The device being connected to (unused).
+    ///   - completionHandler: Called with `proofOfPossession`.
     nonisolated func getProofOfPossesion(forDevice: ESPDevice, completionHandler: @escaping (String) -> Void) {
         completionHandler(Self.proofOfPossession)
     }
 
+    /// `ESPDeviceConnectionDelegate` callback: there is no username in `.secure` mode.
+    /// - Parameters:
+    ///   - forDevice: The device being connected to (unused).
+    ///   - completionHandler: Called with nil.
     nonisolated func getUsername(forDevice: ESPDevice, completionHandler: @escaping (String?) -> Void) {
         completionHandler(nil)
     }

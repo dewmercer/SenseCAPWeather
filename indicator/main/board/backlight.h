@@ -1,3 +1,8 @@
+// indicator/main/board/backlight.h
+// Purpose:
+//   Interface for setting the LCD backlight's brightness by PWM.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Dimmable LCD backlight. Seeed's BSP (bsp_lcd.c) only drives the

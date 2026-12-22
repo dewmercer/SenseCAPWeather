@@ -1,3 +1,9 @@
+// indicator/main/sensor/onboard_sensor.c
+// Purpose:
+//   Implementation of sensor/onboard_sensor.h: the RP2040 UART link and packet parsing.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "onboard_sensor.h"
 
 #include <string.h>
@@ -171,6 +177,9 @@ static void handle_packet(const uint8_t *payload, size_t len)
     xSemaphoreGive(s_data_mutex);
 }
 
+// Longest one UART read blocks, in milliseconds (see rp2040_comm_task()). Must
+// be at least one RTOS tick (10 ms at 100 Hz) so the task sleeps.
+#define RP2040_UART_READ_TIMEOUT_MS 20
 // Background FreeRTOS task: owns the UART port for its whole lifetime
 // (this app never stops it), reading raw bytes, splitting them on the
 // 0x00 frame delimiter, COBS-decoding each frame, and dispatching it via
@@ -205,7 +214,6 @@ static void handle_packet(const uint8_t *payload, size_t len)
 // arg: FreeRTOS task pvParameters; unused (this task needs no
 // parameters — it owns RP2040_UART_PORT/s_data unconditionally).
 // Returns: nothing — this is a FreeRTOS task entry point; never returns.
-#define RP2040_UART_READ_TIMEOUT_MS 20
 static void rp2040_comm_task(void *arg)
 {
     (void)arg;

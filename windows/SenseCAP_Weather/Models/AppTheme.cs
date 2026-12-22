@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/AppTheme.cs
+//
+// Purpose:
+//   The display theme choices (follow Windows, light, dark) with their labels and
+//   icons.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using SenseCAP_Weather.Support;
 
 namespace SenseCAP_Weather.Models;
@@ -25,6 +34,9 @@ public enum AppTheme
 public static class AppThemeExtensions
 {
     /// <summary>Human-readable name shown in the theme picker.</summary>
+    /// <param name="theme">The theme to name.</param>
+    /// <returns>The localized name.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="theme"/> is not a defined <see cref="AppTheme"/> value.</exception>
     public static string Label(this AppTheme theme) => theme switch
     {
         AppTheme.System => Loc.T("System"),
@@ -34,6 +46,9 @@ public static class AppThemeExtensions
     };
 
     /// <summary>Emoji glyph shown alongside <see cref="Label"/> in the theme picker.</summary>
+    /// <param name="theme">The theme to illustrate.</param>
+    /// <returns>The emoji glyph.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="theme"/> is not a defined <see cref="AppTheme"/> value.</exception>
     public static string Icon(this AppTheme theme) => theme switch
     {
         AppTheme.System => "🌗",

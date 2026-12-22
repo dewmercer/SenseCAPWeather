@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/DerivedValuesTests.cs
+//
+// Purpose:
+//   Tests for heat index, wind chill, degree days and evapotranspiration.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

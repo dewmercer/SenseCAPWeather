@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather/Views/ForecastView.swift
+//
+// Purpose:
+//   The station-position forecast page: the 7-day grid and each day's hourly sheet.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// Second page of HomeView's swipeable pager — a 7-day National Weather
@@ -58,6 +66,7 @@ struct ForecastView: View {
         credentialsStore.credentials.map { SenseCAPClient(credentials: $0) }
     }
 
+    /// The page: forecast grid, spinner or error, with refresh, sheet and alert.
     var body: some View {
         NavigationStack {
             ScrollView {

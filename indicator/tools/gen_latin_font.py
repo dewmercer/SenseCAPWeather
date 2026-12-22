@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# indicator/tools/gen_latin_font.py
+# Purpose:
+#   Generator for the firmware's accented-letter supplement fonts
+#   (main/fonts/sensecap_latin_<size>.c), rendered from Montserrat Medium with Pillow.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Generates the firmware's accented-letter supplement fonts
 (main/fonts/sensecap_latin_<size>.c) from Montserrat-Medium.ttf.
 
@@ -32,7 +38,7 @@ from PIL import Image, ImageDraw, ImageFont
 # Dutch and Portuguese use), the French "œ"/"Œ", and the typographic
 # punctuation the translations use (en/em dashes, curly quotes, ellipsis,
 # minus sign). Anything outside this set and the built-in font's own
-# ASCII/symbol set renders blank, which i18n_test.c guards against.
+# ASCII/symbol set renders blank.
 CODE_POINTS = (
     list(range(0xA0, 0x100))
     + [0x152, 0x153, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x2212]
@@ -93,6 +99,13 @@ def write_font(ttf_path, size, out_dir):
         ttf_path: path to Montserrat-Medium.ttf.
         size: pixel size, a key of SIZES.
         out_dir: directory for the .c file.
+
+    Returns:
+        None.
+
+    Raises:
+        KeyError: if size is not a key of SIZES.
+        OSError: if the TTF can't be read or the output file can't be written.
     """
     line_height, base_line, underline_position = SIZES[size]
     font = ImageFont.truetype(ttf_path, size)
@@ -181,7 +194,14 @@ const lv_font_t {name} = {{
 
 
 def main():
-    """Entry point: argv[1] is the TTF, argv[2] the output directory."""
+    """Entry point: argv[1] is the TTF, argv[2] the output directory.
+
+    Takes no arguments and returns None.
+
+    Raises:
+        SystemExit: with the usage text, unless exactly two arguments are given.
+        OSError: from write_font().
+    """
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     for size in SIZES:

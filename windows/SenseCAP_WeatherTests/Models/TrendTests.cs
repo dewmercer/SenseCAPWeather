@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/TrendTests.cs
+//
+// Purpose:
+//   Tests for the 3-hour trend.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Formatting;
 using SenseCAP_Weather.Models;
@@ -12,6 +20,8 @@ public class TrendTests
     private static readonly DateTimeOffset T0 = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
 
     /// <summary>Readings every 30 minutes for <paramref name="hours"/> hours, valued by index.</summary>
+    /// <param name="hours">Span in hours, 0 or more.</param>
+    /// <returns>The points, oldest first.</returns>
     private static List<HistoryPoint> Series(int hours) =>
         Enumerable.Range(0, hours * 2 + 1).Select(i => new HistoryPoint(T0.AddMinutes(30 * i), i)).ToList();
 

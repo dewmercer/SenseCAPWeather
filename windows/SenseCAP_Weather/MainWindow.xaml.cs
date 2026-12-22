@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/MainWindow.xaml.cs
+//
+// Purpose:
+//   The top-level window, which shows onboarding or the home view depending on
+//   whether credentials are saved.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Windows;
 using SenseCAP_Weather.Views;
 using SenseCAP_Weather.Support;
@@ -13,6 +22,7 @@ namespace SenseCAP_Weather;
 /// </summary>
 public partial class MainWindow : Window
 {
+    /// <summary>Builds the window and keeps its content in step with the credentials store.</summary>
     public MainWindow()
     {
         InitializeComponent();
@@ -27,6 +37,7 @@ public partial class MainWindow : Window
         UpdateContent();
     }
 
+    /// <summary>Shows a new HomeView when credentials exist, otherwise a new OnboardingView.</summary>
     private void UpdateContent()
     {
         RootContent.Content = App.CredentialsStore.HasCredentials ? new HomeView() : new OnboardingView();

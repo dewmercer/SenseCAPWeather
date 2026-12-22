@@ -1,3 +1,11 @@
+# daemons/publishers/cwop/tests/test_aprs_client.py
+#
+# Purpose:
+#   Unit tests for the CWOP APRS-IS client (src/aprs_client.py), using fake
+#   sockets.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/cwop/src/aprs_client.py.
 
 Covers the APRS position/value formatting helpers
@@ -204,11 +212,22 @@ class _FakeStream:
         self.written = []
 
     def readline(self):
-        """Return the next scripted response, in the order given to __init__."""
+        """Return the next scripted response, in the order given to __init__.
+
+        Returns:
+            bytes: The next scripted line.
+
+        Raises:
+            IndexError: If both scripted lines have been consumed.
+        """
         return self._reads.pop(0)
 
     def write(self, data):
-        """Record `data` in `self.written` instead of sending it anywhere."""
+        """Record `data` in `self.written` instead of sending it anywhere.
+
+        Args:
+            data (bytes): Bytes the client sent.
+        """
         self.written.append(data)
 
     def flush(self):
@@ -216,11 +235,22 @@ class _FakeStream:
         pass
 
     def __enter__(self):
-        """Support use as a context manager, mirroring a real socket file object."""
+        """Support use as a context manager, mirroring a real socket file object.
+
+        Returns:
+            _FakeStream: This object.
+        """
         return self
 
     def __exit__(self, *exc_info):
-        """No cleanup needed; never suppresses an exception."""
+        """No cleanup needed; never suppresses an exception.
+
+        Args:
+            exc_info: Exception type, value and traceback, or Nones.
+
+        Returns:
+            bool: Always False.
+        """
         return False
 
 
@@ -241,19 +271,41 @@ class _FakeSocket:
         self._stream = stream
 
     def settimeout(self, timeout):
-        """No-op — timeouts are irrelevant to this in-memory fake."""
+        """No-op — timeouts are irrelevant to this in-memory fake.
+
+        Args:
+            timeout (float): Seconds; ignored.
+        """
         pass
 
     def makefile(self, mode):
-        """Return the wrapped `_FakeStream`, ignoring the requested `mode`."""
+        """Return the wrapped `_FakeStream`, ignoring the requested `mode`.
+
+        Args:
+            mode (str): File mode; ignored.
+
+        Returns:
+            _FakeStream: The stream given to __init__.
+        """
         return self._stream
 
     def __enter__(self):
-        """Support use as a context manager, mirroring a real socket."""
+        """Support use as a context manager, mirroring a real socket.
+
+        Returns:
+            _FakeSocket: This object.
+        """
         return self
 
     def __exit__(self, *exc_info):
-        """No cleanup needed; never suppresses an exception."""
+        """No cleanup needed; never suppresses an exception.
+
+        Args:
+            exc_info: Exception type, value and traceback, or Nones.
+
+        Returns:
+            bool: Always False.
+        """
         return False
 
 

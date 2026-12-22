@@ -1,4 +1,14 @@
 #!/bin/bash
+# scripts/pi_backup/pull-pi-backup.sh
+#
+# Purpose:
+#   Pulls a dated backup archive from the Pi to this Mac, prunes old ones and
+#   warns when backups are stale. Exits 0 on success or nothing to do, 1 on a
+#   failed backup.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 #
 # pull-pi-backup.sh — pull a backup of the SenseCAP Weather Pi to this Mac.
 #
@@ -58,10 +68,12 @@ ALERT_AGE_DAYS="${ALERT_AGE_DAYS:-3}"
 #: Longest an SSH connection may take to open, in seconds.
 SSH_CONNECT_TIMEOUT=15
 
+# 1 to back up regardless of the newest backup's age (--force), else 0.
 FORCE=0
 [[ "${1:-}" == "--force" ]] && FORCE=1
 
 # Appends a timestamped line to LOG_FILE (and to stdout, for manual runs).
+# Arguments: $* = the message. Returns echo's status.
 log() {
     local line
     line="$(date '+%Y-%m-%d %H:%M:%S') $*"
@@ -70,17 +82,20 @@ log() {
 }
 
 # Prints the path of the newest backup, or nothing if there are none.
+# Arguments: none. Returns the pipeline's status.
 newest_backup() {
     ls -1t "$BACKUP_DIR"/"$PI_HOST"-*.tar.gz 2>/dev/null | head -1
 }
 
 # Prints a file's age in whole hours.
+# Arguments: $1 = file path. Returns non-zero if the file can't be read.
 age_hours() {
     echo $(( ( $(date +%s) - $(stat -f %m "$1") ) / 3600 ))
 }
 
 # Shows a macOS notification if the newest backup is older than ALERT_AGE_DAYS
 # (or there is none at all).
+# Arguments: none. Returns 0 when no alert is needed, else osascript's status.
 alert_if_stale() {
     local newest
     newest="$(newest_backup)"
@@ -111,13 +126,17 @@ if ! mkdir "$LOCK_DIR" 2>/dev/null; then
 fi
 trap 'rmdir "$LOCK_DIR" 2>/dev/null' EXIT
 
+# Newest existing backup; empty if none.
 NEWEST="$(newest_backup)"
 if [[ "$FORCE" -eq 0 && -n "$NEWEST" ]] && (( $(age_hours "$NEWEST") < MIN_AGE_HOURS )); then
     exit 0
 fi
 
+# Timestamp in this backup's file name, YYYYmmdd-HHMMSS.
 STAMP="$(date '+%Y%m%d-%H%M%S')"
+# Path of the finished archive.
 FINAL="$BACKUP_DIR/$PI_HOST-$STAMP.tar.gz"
+# Path the archive is written to until verified.
 PARTIAL="$FINAL.partial"
 
 umask 077

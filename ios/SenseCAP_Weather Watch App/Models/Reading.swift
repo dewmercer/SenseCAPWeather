@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/Reading.swift
+//
+// Purpose:
+//   Reading, one latest telemetry value ready to display, and ValueRange, a
+//   measurement's low and high over a window.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// A single "latest telemetry" reading, ready to display on a row. Mirrors

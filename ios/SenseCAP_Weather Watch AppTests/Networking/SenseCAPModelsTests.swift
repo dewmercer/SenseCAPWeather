@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Networking/SenseCAPModelsTests.swift
+//
+// Purpose:
+//   XCTest cases for decoding the SenseCAP latest-telemetry models.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -7,6 +15,8 @@ import XCTest
 /// missing required field causing decode failure.
 final class SenseCAPModelsTests: XCTestCase {
     /// A complete, well-formed response must decode every field correctly, including a nested channel/point.
+    ///
+    /// - Throws: If decoding or unwrapping fails.
     func testDecodesFullResponse() throws {
         let json = """
         {
@@ -35,6 +45,8 @@ final class SenseCAPModelsTests: XCTestCase {
     }
 
     /// A response with no `msg` and an empty `data` array must decode those optional fields as nil/empty rather than failing.
+    ///
+    /// - Throws: If decoding fails.
     func testMissingOptionalFieldsDecodeAsNil() throws {
         let json = """
         {"code": "0", "data": []}
@@ -46,6 +58,8 @@ final class SenseCAPModelsTests: XCTestCase {
     }
 
     /// A SenseCAP application-level error response (non-"0" code) must still decode, carrying the error code/message with no data.
+    ///
+    /// - Throws: If decoding fails.
     func testErrorCodeResponse() throws {
         let json = """
         {"code": "1001", "msg": "device not found"}
@@ -58,6 +72,8 @@ final class SenseCAPModelsTests: XCTestCase {
     }
 
     /// A point with a null measurement_value must decode measurementValue as nil rather than failing.
+    ///
+    /// - Throws: If decoding fails.
     func testPointWithNullMeasurementValueDecodesAsNil() throws {
         let json = """
         {"measurement_value": null, "measurement_id": "4097", "time": "t"}

@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/RainAccumulation.swift
+//
+// Purpose:
+//   RainAccumulation: turns SenseCAP's since-reset rain counter into rolling and
+//   trailing 24-hour totals.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Turns SenseCAP's Rain Accumulation measurement (`4213`) — a running

@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/ForecastTests.cs
+//
+// Purpose:
+//   Tests for forecast icon selection and forecast unit conversion.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Formatting;
 using SenseCAP_Weather.Models;

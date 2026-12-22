@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/weather_underground/installer/uninstall.sh
+#
+# Purpose:
+#   Removes the Weather Underground publisher, and the shared SenseCAP
+#   resources if no sibling daemon remains.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # uninstall.sh — remove a SenseCAP Weather Underground Publisher install
 # created by install.sh.
@@ -47,12 +55,19 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # Defaults / argument parsing
 # ---------------------------------------------------------------------------
+# Deployment directory (absolute path); set by --install-dir.
 INSTALL_DIR="/opt/sensecap-weather"
+# System account the daemon runs as.
 SERVICE_USER="sensecap"
+# Where to back up the .ini before deleting it; empty means no backup.
 KEEP_CONFIG_PATH=""
+# 1 to keep the service account, else 0.
 KEEP_SERVICE_USER=0
+# 1 to skip the confirmation prompt, else 0.
 ASSUME_YES=0
 
+# Prints this script's header comment as help text.
+# Takes no arguments; returns the exit status of awk.
 usage() { awk '/^#!/{next} /^set -euo pipefail/{exit} {sub(/^# ?/,""); print}' "$0"; }
 
 while [[ $# -gt 0 ]]; do
@@ -67,8 +82,14 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# Prints a progress message to stdout.
+# $@ - message words. Returns the exit status of echo (0 normally).
 log()  { echo -e "\033[1;32m==>\033[0m $*"; }
+# Prints a warning to stderr.
+# $@ - message words. Returns the exit status of echo (0 normally).
 warn() { echo -e "\033[1;33m==> WARNING:\033[0m $*" >&2; }
+# Prints an error to stderr and ends the script.
+# $@ - message words. Does not return; exits with status 1.
 die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -78,13 +99,21 @@ if [[ $EUID -ne 0 ]]; then
     die "Must be run as root (try: sudo bash $0 ...)"
 fi
 
+# This daemon's systemd unit file.
 SERVICE_UNIT_PATH="/etc/systemd/system/sensecap-wu-publisher.service"
+# Config directory shared by all SenseCAP daemons.
 CONFIG_DIR="/etc/sensecap-weather"
+# This daemon's .ini file.
 CONFIG_FILE="$CONFIG_DIR/wu_publisher.ini"
+# Log directory shared by all SenseCAP daemons.
 LOG_DIR_PATH="/var/log/sensecap-weather"
+# This daemon's own code under the install directory.
 DAEMON_SUBTREE="$INSTALL_DIR/daemons/publishers/weather_underground"
+# This daemon's status file.
 STATUS_FILE="/var/tmp/sensecap-wu-publisher.status.json"
+# This daemon's last-published marker file.
 STATE_FILE="/var/tmp/sensecap-wu-publisher.published.json"
+# This daemon's daily-rain state file.
 DAILY_RAIN_STATE_FILE="/var/tmp/sensecap-wu-publisher.dailyrain.json"
 
 # ---------------------------------------------------------------------------
@@ -93,18 +122,23 @@ DAILY_RAIN_STATE_FILE="/var/tmp/sensecap-wu-publisher.dailyrain.json"
 # installs a "sensecap-<name>.service" unit, so this check generalizes to
 # daemons added after this one without needing to name them here.
 # ---------------------------------------------------------------------------
+# File name of this daemon's unit, excluded from the sibling search.
 THIS_UNIT_NAME="$(basename "$SERVICE_UNIT_PATH")"
+# File names of other installed sensecap-*.service units.
 OTHER_UNITS=()
 if [[ -d /etc/systemd/system ]]; then
     while IFS= read -r -d '' unit; do
         OTHER_UNITS+=("$(basename "$unit")")
     done < <(find /etc/systemd/system -maxdepth 1 -name 'sensecap-*.service' ! -name "$THIS_UNIT_NAME" -print0 2>/dev/null)
 fi
+# 1 if no other SenseCAP daemon unit is installed, else 0.
 LAST_DAEMON=1
 [[ "${#OTHER_UNITS[@]}" -gt 0 ]] && LAST_DAEMON=0
 
+# 1 if the install directory exists, else 0.
 INSTALL_DIR_EXISTS=0
 [[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_EXISTS=1
+# 1 if the unit file exists, else 0.
 SERVICE_UNIT_EXISTS=0
 [[ -e "$SERVICE_UNIT_PATH" ]] && SERVICE_UNIT_EXISTS=1
 
@@ -136,6 +170,7 @@ fi
 echo
 
 if [[ "$ASSUME_YES" -ne 1 ]]; then
+    # The user's answer; only y or Y proceeds.
     read -rp "Proceed? [y/N] " REPLY
     [[ "$REPLY" =~ ^[Yy]$ ]] || { echo "Aborted — nothing was changed."; exit 0; }
 fi

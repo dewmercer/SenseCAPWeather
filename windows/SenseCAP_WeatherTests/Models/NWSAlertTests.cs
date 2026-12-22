@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/NWSAlertTests.cs
+//
+// Purpose:
+//   Tests for NWS alert text re-flowing and response normalization.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -20,6 +28,8 @@ public sealed class NWSAlertTests
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 20, 0, 0, TimeSpan.Zero);
 
     /// <summary>One alert feature, with defaults overridden by <paramref name="overrides"/> (a null value removes the key).</summary>
+    /// <param name="overrides">Property keys and values to replace; a null value removes the key.</param>
+    /// <returns>The feature object.</returns>
     private static JsonObject Feature(params (string Key, string? Value)[] overrides)
     {
         var props = new JsonObject
@@ -40,6 +50,8 @@ public sealed class NWSAlertTests
     }
 
     /// <summary>Serializes features into an /alerts/active-shaped body.</summary>
+    /// <param name="features">Feature objects.</param>
+    /// <returns>The JSON text.</returns>
     private static string Body(params JsonNode?[] features) =>
         new JsonObject { ["features"] = new JsonArray(features) }.ToJsonString();
 

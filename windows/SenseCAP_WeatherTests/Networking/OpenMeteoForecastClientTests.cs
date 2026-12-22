@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Networking/OpenMeteoForecastClientTests.cs
+//
+// Purpose:
+//   Tests for the Open-Meteo forecast client with a mocked HttpClient.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using System.Net;
 using System.Text;
@@ -17,9 +25,12 @@ namespace SenseCAP_WeatherTests.Networking;
 [TestClass]
 public sealed class OpenMeteoForecastClientTests
 {
+    /// <summary>Stub handler behind the client under test.</summary>
     private MockHttpMessageHandler _handler = null!;
+    /// <summary>The client under test.</summary>
     private OpenMeteoForecastClient _client = null!;
 
+    /// <summary>Creates a client on a mocked HttpClient for each test.</summary>
     [TestInitialize]
     public void Setup()
     {
@@ -28,15 +39,20 @@ public sealed class OpenMeteoForecastClientTests
         _client = new OpenMeteoForecastClient(httpClient);
     }
 
+    /// <summary>Builds a JSON response.</summary>
+    /// <param name="body">Response body.</param>
+    /// <returns>The response, status 200.</returns>
     private static HttpResponseMessage JsonResponse(string body) => new(HttpStatusCode.OK)
     {
         Content = new StringContent(body, Encoding.UTF8, "application/json"),
     };
 
     /// <summary>Hourly parallel arrays must zip into HourlyForecastPeriods, with the WMO code translated to an icon/shortForecast.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchHourlyParsesParallelArrays()
     {
+        // Canned hourly response with a thunderstorm and strong gusts.
         const string body = """
         {"hourly": {
             "time": ["2024-01-01T00:00"],
@@ -63,9 +79,11 @@ public sealed class OpenMeteoForecastClientTests
     }
 
     /// <summary>A gust within 10 mph of the sustained speed must be omitted (Open-Meteo always reports a gust value, even a calm one).</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task GustCloseToSustainedIsOmitted()
     {
+        // Canned hourly response whose gust is close to the sustained wind.
         const string body = """
         {"hourly": {
             "time": ["2024-01-01T00:00"], "temperature_2m": [68], "weather_code": [0], "is_day": [1],
@@ -79,9 +97,11 @@ public sealed class OpenMeteoForecastClientTests
     }
 
     /// <summary>Daily parallel arrays must zip into DailyForecastPeriods with high/low from the max/min arrays.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchDailyParsesParallelArrays()
     {
+        // Canned one-day daily response.
         const string body = """
         {"daily": {
             "time": ["2024-01-01"],
@@ -100,6 +120,7 @@ public sealed class OpenMeteoForecastClientTests
     }
 
     /// <summary>A given model id must be sent as the <c>models</c> query parameter.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task ModelParameterAddedWhenGiven()
     {
@@ -115,6 +136,7 @@ public sealed class OpenMeteoForecastClientTests
     }
 
     /// <summary>With no model given, no <c>models</c> parameter may be sent.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task NoModelParameterByDefault()
     {
@@ -129,6 +151,7 @@ public sealed class OpenMeteoForecastClientTests
     }
 
     /// <summary>Models with a short horizon (e.g. Météo-France) return all-null entries past it; those must be dropped, not rendered as sunny days with no temperatures.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task PeriodsWithNoDataAreDropped()
     {

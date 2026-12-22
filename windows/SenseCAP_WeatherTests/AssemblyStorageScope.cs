@@ -1,3 +1,12 @@
+// windows/SenseCAP_WeatherTests/AssemblyStorageScope.cs
+//
+// Purpose:
+//   Assembly-wide test setup: moves the app's stored data to a test scope and pins the
+//   UI language to English.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
@@ -31,6 +40,8 @@ namespace SenseCAP_WeatherTests;
 [TestClass]
 public static class AssemblyStorageScope
 {
+    /// <summary>Sets the test storage scope and the en-US UI culture before any test runs.</summary>
+    /// <param name="context">MSTest context; unused.</param>
     [AssemblyInitialize]
     public static void Initialize(TestContext context)
     {

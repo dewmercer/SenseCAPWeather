@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/TileOrderTests.swift
+//
+// Purpose:
+//   Unit tests for the saved dashboard tile order.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

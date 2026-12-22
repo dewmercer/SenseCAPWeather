@@ -1,3 +1,11 @@
+# daemons/publishers/weather_underground/tests/test_unit_conversion.py
+#
+# Purpose:
+#   Unit tests for the Weather Underground publisher's measurement
+#   conversion (src/unit_conversion.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/weather_underground/src/unit_conversion.py.
 
 Covers as_float()'s coercion, each raw converter (Celsius->Fahrenheit,
@@ -121,7 +129,15 @@ class ConvertReadingsToPwsFieldsTests(unittest.TestCase):
     """Unit tests for unit_conversion.convert_readings_to_pws_fields()."""
 
     def _channel(self, measurement_id, value):
-        """Build a one-point SenseCAP channel dict for the given measurement_id/value."""
+        """Build a one-point SenseCAP channel dict for the given measurement_id/value.
+
+        Args:
+            measurement_id (str): SenseCAP measurement ID.
+            value: The raw measurement value.
+
+        Returns:
+            dict: A channel with one point.
+        """
         return {"points": [{"measurement_id": measurement_id, "measurement_value": value, "time": "t"}]}
 
     def test_maps_known_measurements(self):

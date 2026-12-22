@@ -1,9 +1,16 @@
+// indicator/main/storage/credentials_store.c
+// Purpose:
+//   NVS persistence of the SenseCAP credentials; see storage/credentials_store.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "credentials_store.h"
 
 #include <string.h>
 #include "nvs.h"
 #include "esp_log.h"
 
+// ESP_LOG tag for every log line this file emits. Fixed string.
 static const char *TAG = "credentials_store";
 
 // Own NVS namespace, separate from the Wi-Fi provisioning manager's own

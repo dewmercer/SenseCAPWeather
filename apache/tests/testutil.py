@@ -1,3 +1,11 @@
+# apache/tests/testutil.py
+#
+# Purpose:
+#   Shared test helpers: import path and data-directory setup, fake HTTP
+#   responses, stdout capture and a fake config.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Shared test helpers for apache/tests/*.
 
 Puts apache/cgi-bin on sys.path (mirroring how each CGI script inserts its
@@ -44,15 +52,30 @@ class FakeHTTPResponse:
         self._body = body if isinstance(body, bytes) else body.encode("utf-8")
 
     def read(self):
-        """Return the fake response body, mirroring `http.client.HTTPResponse.read()`."""
+        """Return the fake response body, mirroring `http.client.HTTPResponse.read()`.
+
+        Returns:
+            The body as bytes.
+        """
         return self._body
 
     def __enter__(self):
-        """Support use as a context manager, mirroring urlopen()'s return value."""
+        """Support use as a context manager, mirroring urlopen()'s return value.
+
+        Returns:
+            This object.
+        """
         return self
 
     def __exit__(self, *exc_info):
-        """No cleanup needed; never suppresses an exception."""
+        """No cleanup needed; never suppresses an exception.
+
+        Args:
+            exc_info: exception type, value and traceback, or three Nones.
+
+        Returns:
+            False.
+        """
         return False
 
 

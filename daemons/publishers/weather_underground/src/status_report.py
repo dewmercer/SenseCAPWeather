@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/weather_underground/src/status_report.py
+#
+# Purpose:
+#   Command-line status report for the Weather Underground publisher, built
+#   from its status file and on-disk paths.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Prints a human-readable status report for the SenseCAP Weather
 Underground Publisher daemon.
 
@@ -13,7 +21,9 @@ Usage:
 import os
 import sys
 
+#: Absolute path of this daemon's src/ directory.
 _SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+#: Absolute path of the shared daemons/include/src directory.
 _INCLUDE_SRC_DIR = os.path.normpath(os.path.join(_SRC_DIR, "..", "..", "..", "include", "src"))
 sys.path.insert(0, _SRC_DIR)
 sys.path.insert(0, _INCLUDE_SRC_DIR)

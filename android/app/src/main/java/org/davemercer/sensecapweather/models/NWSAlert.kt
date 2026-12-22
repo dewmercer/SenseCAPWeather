@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/NWSAlert.kt
+//
+// Purpose:
+//   The National Weather Service alert model, its severity levels, and parsing and filtering of an
+//   /alerts/active response.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import androidx.annotation.StringRes
@@ -7,6 +16,10 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
+/**
+ * NWS alert severity, most severe first; sets the banner's edge colour.
+ * @property labelRes the severity's name.
+ */
 /** NWS alert severity, most severe first; sets the banner's edge colour. */
 enum class NWSAlertSeverity(@StringRes val labelRes: Int) {
     EXTREME(R.string.alert_extreme),
@@ -17,6 +30,7 @@ enum class NWSAlertSeverity(@StringRes val labelRes: Int) {
 
     companion object {
         /**
+         * Maps NWS's severity text.
          * @param text NWS's `severity` text.
          * @return the matching severity, or UNKNOWN.
          */
@@ -31,9 +45,19 @@ enum class NWSAlertSeverity(@StringRes val labelRes: Int) {
 }
 
 /**
- * One National Weather Service alert in force at the station — a port of
- * ios/SenseCAP_Weather/Models/NWSAlert.swift. Text fields are trimmed; [description] and
- * [instruction] are reflowed into paragraphs. NWS text is English only and isn't translated.
+ * One National Weather Service alert in force at the station — a port of ios/SenseCAP_Weather/Models/NWSAlert.swift.
+ * Text fields are trimmed; [description] and [instruction] are reflowed into paragraphs. NWS text is English only and
+ * isn't translated.
+ * @property id NWS's alert ID, else "event|headline".
+ * @property event the alert type, never empty.
+ * @property headline NWS's headline, or "".
+ * @property severity how severe it is.
+ * @property starts onset (else effective) time, or null.
+ * @property ends end (else expiry) time, or null.
+ * @property sender the issuing office, or "".
+ * @property area the affected area description, or "".
+ * @property description the full text, or "".
+ * @property instruction what to do, or "".
  */
 data class NWSAlert(
     val id: String,
@@ -72,6 +96,8 @@ data class NWSAlert(
         }
 
         /**
+         * Parses a JSON time.
+         * @param value a JSON value, possibly not a string.
          * @return [value] parsed as an ISO 8601 time with offset, or null.
          */
         private fun date(value: Any?): Instant? = (value as? String)?.let {
@@ -102,6 +128,11 @@ data class NWSAlert(
             for (i in 0 until features.length()) {
                 val feature = features.opt(i) as? JSONObject ?: continue
                 val props = feature.opt("properties") as? JSONObject ?: continue
+                /**
+                 * Reads a string property of the alert.
+                 * @param key the property name.
+                 * @return the trimmed text, or "" when absent or not a string.
+                 */
                 fun text(key: String) = (props.opt(key) as? String).orEmpty().trim()
                 if (props.opt("messageType") == "Cancel") continue
                 val event = text("event")

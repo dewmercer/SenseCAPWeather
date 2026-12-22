@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/StationStatus.kt
+//
+// Purpose:
+//   The station's running status and the rules deciding which warning banners apply.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import java.time.Instant
@@ -20,12 +28,20 @@ data class StationStatus(
 
 /** A problem the orange banner above the tiles reports. */
 sealed class StationWarning {
+    /**
+     * No new readings since [since].
+     * @property since the latest reading's time.
+     */
     /** No new readings since [since]. */
     data class Stale(val since: Instant) : StationWarning()
 
     /** SenseCAP reports the station offline. */
     data object Offline : StationWarning()
 
+    /**
+     * The battery is low.
+     * @property percent its level 0…100, or null when unknown.
+     */
     /** The battery is low; [percent] is its level, or null when unknown. */
     data class BatteryLow(val percent: Int?) : StationWarning()
 }
@@ -36,6 +52,7 @@ object StationHealth {
     private const val MINIMUM_STALE_SECONDS: Long = 30 * 60
 
     /**
+     * Computes how old a reading must be to count as stale.
      * @param status the station's status, or null when unknown.
      * @return 30 minutes, or 3 report intervals when that's longer, in seconds.
      */

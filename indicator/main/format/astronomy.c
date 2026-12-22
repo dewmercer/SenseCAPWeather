@@ -1,3 +1,10 @@
+// indicator/main/format/astronomy.c
+// Purpose:
+//   Implementation of format/astronomy.h: low-precision solar and lunar positions, horizon
+//   crossings and moon phase.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "astronomy.h"
 
 #include <math.h>
@@ -52,6 +59,7 @@ static double sun_longitude(double jd)
 // The Moon's ecliptic longitude [0, 360), latitude (±5.3°) and horizontal
 // parallax (~0.9°–1.0°), degrees.
 // jd: Julian Day; lon/lat/parallax: outputs, must not be NULL.
+// Returns: nothing (void).
 static void moon_ecliptic(double jd, double *lon, double *lat, double *parallax)
 {
     double t = (jd - J2000) / 36525.0;
@@ -92,10 +100,12 @@ static double altitude(double lon, double lat, double jd, double obs_lat, double
 }
 
 // Which body a horizon function measures.
+// BODY_SUN: the Sun; BODY_MOON: the Moon.
 typedef enum { BODY_SUN, BODY_MOON } body_t;
 
 // Degrees the body is above its rise/set altitude (positive while up).
 // body: which; t: Unix seconds; lat/lon: observer degrees.
+// Returns: the height above that altitude, degrees.
 static double above_horizon(body_t body, double t, double lat, double lon)
 {
     double jd = julian_day(t);
@@ -108,6 +118,8 @@ static double above_horizon(body_t body, double t, double lat, double lon)
 }
 
 // Narrows a crossing bracketed by [t0, t1]; rising means − to +.
+// body: which; lat/lon: observer degrees; t0 < t1: Unix seconds around one
+// crossing; rising: true for a rise, false for a set.
 // Returns: the crossing time, Unix seconds.
 static double bisect(body_t body, double lat, double lon, double t0, double t1, bool rising)
 {
@@ -123,6 +135,8 @@ static double bisect(body_t body, double lat, double lon, double t0, double t1, 
 }
 
 // The first rise and set of a body between start and end (Unix seconds).
+// body: which; lat/lon: observer degrees; start < end: the window.
+// Returns: the events found, or the up/down-all-day flags when there are none.
 static astronomy_rise_set_t find_rise_set(body_t body, double lat, double lon, double start, double end)
 {
     astronomy_rise_set_t r = {0};
@@ -166,6 +180,8 @@ astronomy_moon_phase_t astronomy_moon_phase(time_t t)
 }
 
 // Signed distance from the target elongation, degrees in [-180, 180).
+// t: Unix seconds; target: elongation, degrees.
+// Returns: the Moon's elongation at t minus target, wrapped.
 static double phase_offset(double t, double target)
 {
     return norm360(astronomy_moon_phase((time_t)t).elongation - target + 180) - 180;

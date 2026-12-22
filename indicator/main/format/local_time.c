@@ -1,3 +1,9 @@
+// indicator/main/format/local_time.c
+// Purpose:
+//   Implementation of format/local_time.h: the cached UTC offset.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "local_time.h"
 
 // The currently-cached UTC offset, in seconds east of UTC (negative for

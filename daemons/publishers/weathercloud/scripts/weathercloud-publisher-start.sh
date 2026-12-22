@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/weathercloud/scripts/weathercloud-publisher-start.sh
+#
+# Purpose:
+#   Starts the Weathercloud publisher's systemd service.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 # weathercloud-publisher-start.sh — start the sensecap-weathercloud-publisher systemd service.
 #
 # Thin wrapper around systemctl (this daemon runs under systemd once

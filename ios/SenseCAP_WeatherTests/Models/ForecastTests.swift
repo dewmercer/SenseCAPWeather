@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/ForecastTests.swift
+//
+// Purpose:
+//   Unit tests for weather icon selection and forecast unit conversion.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

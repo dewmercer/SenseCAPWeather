@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/widget/WidgetRefreshWorker.kt
+//
+// Purpose:
+//   The WorkManager worker that refreshes the widget, and its scheduling.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.widget
 
 import android.content.Context
@@ -17,13 +25,16 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Fetches the latest readings for the widget (the iOS widget's 15-minute timeline reload) and
- * redraws every widget instance.
+ * Fetches the latest readings for the widget (the iOS widget's 15-minute timeline reload) and redraws every widget
+ * instance.
+ * @param context the application context.
+ * @param params WorkManager's parameters.
  */
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     /**
      * One refresh: fetch the latest readings (or record why not), cache them, redraw every widget.
      * @return always success — a failed fetch is shown on the widget, and the next period retries.
+     * @throws java.util.concurrent.CancellationException if the work is cancelled.
      */
     override suspend fun doWork(): Result {
         val app = applicationContext as SenseCAPApplication
@@ -59,6 +70,10 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
         /** Only run when there's a network connection. */
         private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
+        /**
+         * Starts the 15-minute refresh (kept if already scheduled).
+         * @param context any context.
+         */
         /** Starts the 15-minute refresh (kept if already scheduled). */
         fun schedule(context: Context) {
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
@@ -67,6 +82,10 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             )
         }
 
+        /**
+         * Refreshes once, now.
+         * @param context any context.
+         */
         /** Refreshes once, now. */
         fun refreshNow(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
@@ -74,6 +93,10 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             )
         }
 
+        /**
+         * Stops refreshing (last widget removed).
+         * @param context any context.
+         */
         /** Stops refreshing (last widget removed). */
         fun cancel(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)

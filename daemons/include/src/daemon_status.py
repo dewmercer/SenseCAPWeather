@@ -1,4 +1,13 @@
 #!/usr/bin/env python3
+# daemons/include/src/daemon_status.py
+#
+# Purpose:
+#   Shared status reporting for every daemon: StatusTracker persists a
+#   daemon's counters and last error to JSON, and
+#   load_status()/format_report() read and render it.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Shared status-reporting helper for all SenseCAP Weather daemons.
 
 Implements the "Status Reporting" section of ``daemons/REQUIREMENTS.md``:
@@ -35,6 +44,9 @@ def _now_iso():
     Local time (rather than UTC) is used throughout this module so that
     the persisted timestamps read naturally next to the daemon's log file,
     which (per daemons/REQUIREMENTS.md) is also timestamped in local time.
+
+    Returns:
+        str: e.g. ``"2026-12-08T14:00:00-08:00"``, to whole seconds.
     """
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -51,6 +63,9 @@ def _parse_iso(value):
         treated as "unknown" rather than raising, since a hand-edited or
         corrupted status file should degrade to "no data" rather than
         crash the status script).
+
+    Raises:
+        TypeError: If ``value`` is truthy but not a string.
     """
     if not value:
         return None
@@ -91,6 +106,9 @@ class StatusTracker:
                 if missing. Defaults to ``/var/tmp``, matching the
                 well-known location the poller daemon also writes its
                 output data file to.
+
+        Raises:
+            OSError: If ``status_dir`` cannot be created.
         """
         self.daemon_name = daemon_name
         self.status_path = os.path.join(status_dir, f"{daemon_name}.status.json")
@@ -124,6 +142,9 @@ class StatusTracker:
 
         Should be called exactly once, early in the daemon's main entry
         point, before entering its poll loop.
+
+        Raises:
+            OSError: If the status file cannot be written.
         """
         self.state["last_started"] = _now_iso()
         self._save()
@@ -144,6 +165,10 @@ class StatusTracker:
                 system errors, they surface the most recent problem of
                 *any* kind, request failures included. Ignored when
                 ``success`` is True.
+
+        Raises:
+            OSError: If the status file cannot be written.
+            KeyError: If the state loaded from disk lacks a request counter.
         """
         self.state["requests_total"] += 1
         now = _now_iso()
@@ -166,6 +191,9 @@ class StatusTracker:
 
         Args:
             detail (str): Human-readable description of the error.
+
+        Raises:
+            OSError: If the status file cannot be written.
         """
         self.state["last_error_time"] = _now_iso()
         self.state["last_error_detail"] = detail
@@ -178,6 +206,11 @@ class StatusTracker:
         ``os.replace``s it over the real path, so a concurrently-running
         status-reporting script never observes a partially-written file
         (a plain ``open(..., "w")`` could be read mid-write).
+
+        Raises:
+            OSError: If the temporary file cannot be created, written or moved
+                into place.
+            TypeError: If ``self.state`` holds a value JSON cannot encode.
         """
         directory = os.path.dirname(self.status_path)
         fd, tmp_path = tempfile.mkstemp(dir=directory, prefix=".status-", suffix=".tmp")
@@ -307,12 +340,28 @@ def format_report(daemon_name, state, paths=None):
     now = datetime.datetime.now().astimezone()
 
     def since(field_name):
+        """Time elapsed since a recorded event.
+
+        Args:
+            field_name (str): A timestamp key of ``state``.
+
+        Returns:
+            str: ``"<duration> ago"``, or ``"never"`` if unset or unparsable.
+        """
         parsed = _parse_iso(state.get(field_name))
         if parsed is None:
             return "never"
         return f"{_format_timedelta(now - parsed)} ago"
 
     def raw(field_name):
+        """A recorded timestamp exactly as stored.
+
+        Args:
+            field_name (str): A timestamp key of ``state``.
+
+        Returns:
+            str: The stored value, or ``"never"`` if unset.
+        """
         return state.get(field_name) or "never"
 
     lines = [

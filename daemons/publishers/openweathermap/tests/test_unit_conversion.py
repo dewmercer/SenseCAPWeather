@@ -1,3 +1,10 @@
+# daemons/publishers/openweathermap/tests/test_unit_conversion.py
+#
+# Purpose:
+#   Unit tests for the SenseCAP-to-OpenWeatherMap field conversions.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/openweathermap/src/unit_conversion.py.
 
 Covers each mapped field's unit and rounding, the computed dew point and
@@ -11,7 +18,14 @@ import unit_conversion as uc
 
 
 def reading(**values):
-    """A one-channel SenseCAP data array from m<measurement_id>=value keyword args."""
+    """A one-channel SenseCAP data array from m<measurement_id>=value keyword args.
+
+    Args:
+        **values: ``m<measurement_id>=measurement_value`` pairs.
+
+    Returns:
+        list: One channel holding one point per keyword argument.
+    """
     return [{"points": [{"measurement_id": k[1:], "measurement_value": v} for k, v in values.items()]}]
 
 

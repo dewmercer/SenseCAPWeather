@@ -16,6 +16,8 @@ import Foundation
 /// in-memory stand-in.
 protocol SharedCredentialsStoring: AnyObject {
     /// The shared credentials, or nil if there are none (or they can't be read).
+    ///
+    /// - Returns: The stored credentials, or nil.
     func load() -> Credentials?
 
     /// Stores `credentials` as the shared copy, replacing any earlier one.
@@ -72,6 +74,8 @@ final class KeychainSharedCredentialsStore: SharedCredentialsStoring {
 
     /// The shared credentials, or nil if there's no shared item or it can't
     /// be decoded.
+    ///
+    /// - Returns: The stored credentials, or nil.
     func load() -> Credentials? {
         KeychainStore.getShared(forKey: account).flatMap(SharedCredentialsCoding.decode)
     }

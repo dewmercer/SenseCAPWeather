@@ -1,3 +1,8 @@
+// indicator/main/ui/manual_entry_screen.h
+// Purpose:
+//   Interface to the on-screen Wi-Fi and SenseCAP credential entry wizard.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Full-screen, on-device credential entry — the second of this app's two

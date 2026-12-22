@@ -14,6 +14,11 @@ final class WindArrowsTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
 
     /// Builds a history point `minutes` after `start`.
+    ///
+    /// - Parameters:
+    ///   - minutes: Minutes after `start`.
+    ///   - value: The point's value.
+    /// - Returns: The history point.
     private func point(_ minutes: Double, _ value: Double) -> HistoryPoint {
         HistoryPoint(date: start.addingTimeInterval(minutes * 60), value: value)
     }
@@ -37,6 +42,8 @@ final class WindArrowsTests: XCTestCase {
     }
 
     /// Bearings either side of north average to north, not south.
+    ///
+    /// - Throws: If a value expected to be non-nil is nil.
     func testCircularMeanAcrossNorth() throws {
         let mean = try XCTUnwrap(WindArrows.circularMean([350, 10]))
         XCTAssertEqual(min(mean, 360 - mean), 0, accuracy: 1e-6)
@@ -69,6 +76,8 @@ final class WindArrowsTests: XCTestCase {
     }
 
     /// Readings collapse into one arrow per occupied bucket, with the bucket's mean speed.
+    ///
+    /// - Throws: If a value expected to be non-nil is nil.
     func testArrowsBucketing() throws {
         let domain = start...start.addingTimeInterval(60 * 60)
         let directions = [point(5, 350), point(10, 10), point(40, 180)]

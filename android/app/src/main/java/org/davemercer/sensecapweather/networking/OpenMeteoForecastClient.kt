@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/networking/OpenMeteoForecastClient.kt
+//
+// Purpose:
+//   Client for Open-Meteo's forecast API, producing the same hourly and daily period types as NWS.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.networking
 
 import androidx.annotation.StringRes
@@ -21,8 +29,12 @@ import java.time.Instant
  */
 class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, private val baseUrl: String = HOST) {
     /**
+     * Fetches the hourly forecast.
+     * @param latitude degrees.
+     * @param longitude degrees.
      * @param hours how many hours to return.
-     * @param model Open-Meteo model id sent as the `models` parameter (e.g. "ecmwf_ifs025"); null lets Open-Meteo choose.
+     * @param model Open-Meteo model id sent as the `models` parameter (e.g. "ecmwf_ifs025"); null lets Open-Meteo
+     *     choose.
      * @return up to [hours] hourly periods.
      * @throws ServiceException on failure or a missing required array.
      */
@@ -65,9 +77,13 @@ class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, priv
     }
 
     /**
+     * Fetches the daily forecast.
+     * @param latitude degrees.
+     * @param longitude degrees.
      * @param days how many days to return.
      * @param model Open-Meteo model id sent as the `models` parameter; null lets Open-Meteo choose.
      * @return up to [days] daily periods, each dated noon UTC of its day.
+     * @throws ServiceException on failure or a missing required array.
      */
     suspend fun fetchDaily(latitude: Double, longitude: Double, days: Int = 7, model: String? = null): List<DailyForecastPeriod> {
         val root = get(
@@ -105,9 +121,24 @@ class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, priv
         }.take(days)
     }
 
+    /**
+     * Reads a required array.
+     * @param key the property name.
+     * @return the array.
+     * @throws ServiceException.Malformed when it is missing.
+     */
     /** A required array, or Malformed. */
     private fun JSONObject.required(key: String): JSONArray = optJSONArray(key) ?: throw ServiceException.Malformed()
 
+    /**
+     * GETs the endpoint for a position in °F/mph/UTC with one extra parameter, plus `models` when [model] is given.
+     * @param latitude degrees.
+     * @param longitude degrees.
+     * @param extra the hourly or daily variable list.
+     * @param model Open-Meteo model id, or null.
+     * @return the parsed response.
+     * @throws ServiceException on failure.
+     */
     /** GETs the endpoint for a position in °F/mph/UTC with one extra parameter, plus `models` when [model] is given. */
     private suspend fun get(latitude: Double, longitude: Double, extra: Pair<String, String>, model: String? = null): JSONObject {
         val url = urlWithQuery(
@@ -127,14 +158,26 @@ class OpenMeteoForecastClient(private val http: OkHttpClient = Http.client, priv
         /** Gusts are shown only when at least this many mph above the sustained wind. */
         private const val GUST_MARGIN_MPH = 10
 
+        /**
+         * Formats a wind speed.
+         * @param mph speed, or null.
+         * @return "N mph", rounded, or null.
+         */
         /** "N mph", rounded, or null. */
         private fun windText(mph: Double?): String? = mph?.let { "${roundHalfAwayFromZero(it).toLong()} mph" }
 
+        /**
+         * Formats a gust, only when notably above the sustained wind.
+         * @param mph gust speed, or null.
+         * @param sustained sustained speed, or null.
+         * @return "N mph" when the gust is at least sustained + 10 mph, else null.
+         */
         /** The gust as "N mph" when ≥ sustained + 10 mph, else null. */
         private fun gustText(mph: Double?, sustained: Double?): String? =
             if (mph != null && sustained != null && mph >= sustained + GUST_MARGIN_MPH) windText(mph) else null
 
         /**
+         * Names a weather code.
          * @param code a WMO weather code.
          * @return its translated condition name.
          */

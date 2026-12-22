@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/notifier/src/nws_watch.py
+#
+# Purpose:
+#   National Weather Service alerts for the notifier: fetching, normalizing,
+#   and working out new and ended notifications.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """National Weather Service alerts for the SenseCAP ntfy Notifier: fetches
 the alerts in force at the station's position and works out which ntfy
 notifications that calls for.
@@ -57,6 +65,7 @@ SEVERITY_TAGS = {"Extreme": "rotating_light", "Severe": "warning", "Moderate": "
 
 #: ntfy priority and tag for an "alert ended" notice.
 ENDED_PRIORITY = "low"
+#: ntfy tag for an "alert ended" notice.
 ENDED_TAG = "white_check_mark"
 
 #: Longest notification body sent, in characters. ntfy accepts 4096 bytes

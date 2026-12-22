@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/aggregate_chart_points.py
+#
+# Purpose:
+#   CGI endpoint proxying SenseCAP's aggregate_chart_points (bucketed average
+#   readings) API.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """CGI endpoint: GET /aggregate_chart_points
 
 Proxies SenseCAP's "segmented/aggregated data" API. Returns averaged
@@ -34,6 +42,9 @@ def build_request(params, config):
         A 2-tuple `(endpoint_name, query)` — the SenseCAP Device Data API
         path segment to call and the query dict to send it, as expected by
         `common.run()`.
+
+    Raises:
+        ApiError: status 400 if no device_eui is supplied or configured.
     """
     query = {
         # Required by the SenseCAP API; falls back to config.ini's

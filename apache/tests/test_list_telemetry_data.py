@@ -1,3 +1,12 @@
+# apache/tests/test_list_telemetry_data.py
+#
+# Purpose:
+#   Tests for the list_telemetry_data endpoint: query mapping and passthrough.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/list_telemetry_data.py.
 
 Covers build_request()'s mapping of query params to a SenseCAP

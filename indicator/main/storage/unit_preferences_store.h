@@ -1,3 +1,8 @@
+// indicator/main/storage/unit_preferences_store.h
+// Purpose:
+//   Interface for saving and loading the display-unit choices in NVS.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include "esp_err.h"
@@ -60,6 +65,7 @@ typedef enum {
 // The unit choices bundled together — mirrors the UnitPreferences
 // struct in UnitPreferences.swift.
 typedef struct {
+    // Selected display unit for each quantity; each holds one of its enum's values.
     unit_temperature_t temperature;
     unit_pressure_t pressure;
     unit_speed_t speed;

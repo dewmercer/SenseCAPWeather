@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Views/ForecastView.xaml.cs
+//
+// Purpose:
+//   Code-behind for the station Forecast tab: loads and shows the 7-day forecast for
+//   the station's SenseCAP position.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,9 +25,12 @@ public partial class ForecastView : UserControl
     private readonly AirQualityClient _airQualityClient = new();
     /// <summary>Hourly forecast periods, widened to a full week so any day's card can show its own hourly breakdown.</summary>
     private IReadOnlyList<HourlyForecastPeriod> _hourly = [];
+    /// <summary>AQI figures from the last load; empty if that fetch failed.</summary>
     private AQIForecast _aqiForecast = AQIForecast.Empty;
+    /// <summary>Cancels the in-flight load when a newer one starts.</summary>
     private CancellationTokenSource? _loadCts;
 
+    /// <summary>Builds the view; loads on Loaded and cancels on Unloaded.</summary>
     public ForecastView()
     {
         InitializeComponent();
@@ -59,6 +71,8 @@ public partial class ForecastView : UserControl
         ModelCaptionText.Visibility = model == ForecastModel.Automatic ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    /// <summary>Loads the station position, forecast and AQI and renders the days; failures are shown in the error text.</summary>
+    /// <returns>A task that completes when this load ends.</returns>
     private async Task LoadAsync()
     {
         _loadCts?.Cancel();
@@ -133,6 +147,8 @@ public partial class ForecastView : UserControl
         }
     }
 
+    /// <summary>Replaces the day cards.</summary>
+    /// <param name="daily">The days to show, in order.</param>
     private void RenderDays(IReadOnlyList<DailyForecastPeriod> daily)
     {
         DaysPanel.Children.Clear();
@@ -145,6 +161,8 @@ public partial class ForecastView : UserControl
         }
     }
 
+    /// <summary>Opens the hourly sheet for a day, or says there is none.</summary>
+    /// <param name="day">The clicked day.</param>
     private void OpenDay(DailyForecastPeriod day)
     {
         var hours = _hourly.Where(h => h.Time.ToLocalTime().Date == day.Date.ToLocalTime().Date).ToList();

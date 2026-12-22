@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Models/TileOrder.swift
+//
+// Purpose:
+//   TileOrder, the user's saved dashboard tile order and hidden tiles, and the row
+//   model for the Tile Order settings page.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The user's own dashboard tile order, set on Settings → Tile Order and

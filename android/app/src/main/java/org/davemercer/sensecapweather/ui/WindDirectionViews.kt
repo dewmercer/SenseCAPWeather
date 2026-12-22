@@ -1,8 +1,10 @@
 // android/app/src/main/java/org/davemercer/sensecapweather/ui/WindDirectionViews.kt
+//
 // Purpose:
-//   The drawing pieces of the Wind Direction history chart: the arrow shape, the speed colour ramp,
-//   the compass dial that follows the chart's selection, and the legend under the strip.
-//   Port of ios/SenseCAP_Weather/Views/WindDirectionViews.swift.
+//   The drawing pieces of the Wind Direction history chart: the arrow shape, the speed colour ramp, the
+//   compass dial that follows the chart's selection, and the legend under the strip. Port of
+//   ios/SenseCAP_Weather/Views/WindDirectionViews.swift.
+//
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -83,6 +85,7 @@ fun DrawScope.drawWindArrow(center: Offset, width: Float, height: Float, rotatio
  * @param trail earlier bearings, oldest first, to dot around the rim, newest the strongest; may be empty.
  * @param color the needle's colour (the wind-speed band colour).
  * @param convention which way the needle points relative to [degrees].
+ * @param modifier layout modifier.
  * @param needleScale the needle's size as a fraction of full size, in (0, 1] (see [WindArrows.needleScale]).
  */
 @Composable
@@ -142,6 +145,11 @@ fun WindCompass(degrees: Double?, trail: List<Double>, color: Color, convention:
 fun WindLegend(units: UnitPreferences, convention: WindArrowConvention) {
     val edges = WindArrows.SPEED_BAND_EDGES_MPS.map { ReadingFormatter.chartValue(WindArrows.SPEED_ID, it, "m/s", units) }
     val unit = edges.first().second
+    /**
+     * Formats a band edge.
+     * @param value speed in the display unit.
+     * @return it to two significant digits.
+     */
     fun f(value: Double) = String.format(Locale.ROOT, "%.2g", value)
     val labels = listOf("< ${f(edges[0].first)}", "${f(edges[0].first)}–${f(edges[1].first)}", "${f(edges[1].first)}–${f(edges[2].first)}", "≥ ${f(edges[2].first)}")
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {

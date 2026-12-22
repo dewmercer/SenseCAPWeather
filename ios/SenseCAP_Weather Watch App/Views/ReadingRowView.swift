@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Views/ReadingRowView.swift
+//
+// Purpose:
+//   ReadingRowView, the dashboard row for one measurement, with its low/high line,
+//   compact label style and large-text handling.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// One stat row — icon, label, value, and the same couple of special cases
@@ -26,9 +35,14 @@ struct ReadingRowView: View {
     /// WatchConnectivityManager.swift). Same `@AppStorage`-same-key
     /// pattern as ios/'s TileView, so this row's formatted value updates
     /// immediately as soon as the phone pushes a new preference.
+    ///
+    /// The user's temperature unit.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The user's pressure unit.
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
+    /// The user's speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    /// The user's rain unit.
     @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
     /// Display metadata (label/unit/icon) for `reading`'s measurement.
@@ -40,7 +54,7 @@ struct ReadingRowView: View {
     private var display: String { format(reading.value) }
 
     /// Formats one raw value of this row's measurement exactly like its
-    /// main value (current unit preferences, rain to one decimal place) —
+    /// main value (current unit preferences, including rain decimals) —
     /// shared by `display` and the low/high line.
     ///
     /// - Parameter value: A raw value in SenseCAP's unit for this measurement.
@@ -64,6 +78,7 @@ struct ReadingRowView: View {
         String(format(value).prefix { $0 != " " })
     }
 
+    /// The row's layout.
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: info.systemImage)
@@ -135,6 +150,7 @@ struct ExtremesLine: View {
     /// The already-formatted 24-hour high, e.g. "50.2".
     let high: String
 
+    /// The arrows and values, read by VoiceOver as one phrase.
     var body: some View {
         HStack(spacing: 6) {
             Label(low, systemImage: "arrow.down")
@@ -190,7 +206,10 @@ struct FitOrWrap: ViewModifier {
     }
 }
 
+/// Convenience for applying `FitOrWrap`.
 extension View {
     /// One line that shrinks to fit at normal sizes; wraps at accessibility text sizes. See `FitOrWrap`.
+    ///
+    /// - Returns: The modified view.
     func fitOrWrap() -> some View { modifier(FitOrWrap()) }
 }

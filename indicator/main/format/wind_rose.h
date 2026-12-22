@@ -1,3 +1,8 @@
+// indicator/main/format/wind_rose.h
+// Purpose:
+//   Types and functions for binning wind readings into a wind rose.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stddef.h>
@@ -33,17 +38,19 @@ typedef struct {
     int total;
 } wind_rose_t;
 
-// Zeroes a rose. rose: must not be NULL.
+// Zeroes a rose. rose: must not be NULL. Returns: nothing (void).
 void wind_rose_init(wind_rose_t *rose);
 
 // Adds one (direction, speed) reading.
 // rose: must not be NULL; direction_deg: any degrees; speed_mps: ≥ 0.
+// Returns: nothing (void).
 void wind_rose_add(wind_rose_t *rose, double direction_deg, double speed_mps);
 
 // Pairs each speed with the nearest direction reading within
 // WIND_ROSE_PAIR_TOLERANCE_S, and bins the pairs into a fresh rose.
 // directions/speeds: ascending by time (counts may be 0).
 // out: filled in; must not be NULL.
+// Returns: nothing (void).
 void wind_rose_from_series(const sensecap_history_point_t *directions, size_t direction_count,
                            const sensecap_history_point_t *speeds, size_t speed_count, wind_rose_t *out);
 

@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/widget/WeatherWidget.kt
+//
+// Purpose:
+//   The Glance home-screen widget, its receiver and its layout.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.widget
 
 import android.content.Context
@@ -47,6 +55,7 @@ private val MEDIUM = DpSize(250.dp, 110.dp)
  * [WidgetRefreshWorker] every 15 minutes and after each dashboard refresh; tapping opens the app.
  */
 class WeatherWidget : GlanceAppWidget() {
+    /** Offers the small and medium layouts. */
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM))
 
     /**
@@ -66,14 +75,23 @@ class WeatherWidget : GlanceAppWidget() {
 
 /** The widget's provider entry point (declared in the manifest). */
 class WeatherWidgetReceiver : GlanceAppWidgetReceiver() {
+    /** The widget this receiver serves. */
     override val glanceAppWidget: GlanceAppWidget = WeatherWidget()
 
+    /**
+     * First widget placed: start the 15-minute refresh.
+     * @param context any context.
+     */
     /** First widget placed: start the 15-minute refresh. */
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         WidgetRefreshWorker.schedule(context)
     }
 
+    /**
+     * Last widget removed: stop refreshing.
+     * @param context any context.
+     */
     /** Last widget removed: stop refreshing. */
     override fun onDisabled(context: Context) {
         super.onDisabled(context)

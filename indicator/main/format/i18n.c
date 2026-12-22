@@ -1,3 +1,10 @@
+// indicator/main/format/i18n.c
+// Purpose:
+//   Implementation of format/i18n.h: current language, language tags, table lookup and date
+//   formats.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "format/i18n.h"
 
 #include <stdio.h>

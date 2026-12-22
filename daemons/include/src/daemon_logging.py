@@ -1,4 +1,13 @@
 #!/usr/bin/env python3
+# daemons/include/src/daemon_logging.py
+#
+# Purpose:
+#   Shared daily-rotating logger (DailyRotatingLogger) used by every
+#   SenseCAP Weather daemon, plus active_log_path() for naming a daemon's
+#   log file.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Shared logging helper for all SenseCAP Weather daemons.
 
 This module implements the logging requirements laid out in
@@ -168,6 +177,11 @@ class DailyRotatingLogger:
         Args:
             message (str): Human-readable description of what succeeded,
                 e.g. ``"Polled view_latest_telemetry_data -> HTTP 200"``.
+
+        Raises:
+            OSError: If the line cannot be written, or the file cannot be reopened
+                during a day rollover.
+            ValueError: If the logger has been closed.
         """
         self._write("SUCCESS", message)
 
@@ -181,6 +195,11 @@ class DailyRotatingLogger:
 
         Args:
             message (str): Human-readable description of what failed.
+
+        Raises:
+            OSError: If the line cannot be written, or the file cannot be reopened
+                during a day rollover.
+            ValueError: If the logger has been closed.
         """
         self._write("FAILURE", message)
 
@@ -190,6 +209,11 @@ class DailyRotatingLogger:
         Args:
             message (str): Human-readable description of the error,
                 typically including the exception text.
+
+        Raises:
+            OSError: If the line cannot be written, or the file cannot be reopened
+                during a day rollover.
+            ValueError: If the logger has been closed.
         """
         self._write("ERROR", message)
 
@@ -198,6 +222,11 @@ class DailyRotatingLogger:
 
         Args:
             message (str): Human-readable description of the condition.
+
+        Raises:
+            OSError: If the line cannot be written, or the file cannot be reopened
+                during a day rollover.
+            ValueError: If the logger has been closed.
         """
         self._write("WARNING", message)
 
@@ -206,6 +235,11 @@ class DailyRotatingLogger:
 
         Args:
             message (str): Human-readable description of the event.
+
+        Raises:
+            OSError: If the line cannot be written, or the file cannot be reopened
+                during a day rollover.
+            ValueError: If the logger has been closed.
         """
         self._write("INFO", message)
 
@@ -214,6 +248,9 @@ class DailyRotatingLogger:
 
         Safe to call during process shutdown (e.g. from a SIGTERM
         handler). The logger must not be used again afterwards.
+
+        Raises:
+            OSError: If the final flush or close fails.
         """
         with self._lock:
             if self._handle and not self._handle.closed:
@@ -233,6 +270,11 @@ class DailyRotatingLogger:
             message (str): The message body to log, on one line. Embedded
                 newlines are left as-is (callers should avoid them so log
                 files stay one-entry-per-line and easy to grep/tail).
+
+        Raises:
+            OSError: If the line cannot be written, or the file cannot be reopened
+                during a day rollover.
+            ValueError: If the logger has been closed.
         """
         with self._lock:
             self._rotate_if_new_day_locked()
@@ -255,6 +297,11 @@ class DailyRotatingLogger:
         promptly; one that is briefly quiet rotates on its next log call,
         which is more than sufficient given daemons poll on the order of
         minutes, not days.
+
+        Raises:
+            OSError: If the active file cannot be flushed, closed or reopened.
+                A failed rename or merge is swallowed.
+            ValueError: If the logger has been closed and a day has passed.
         """
         today = datetime.date.today()
         if today == self._current_date:

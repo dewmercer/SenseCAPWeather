@@ -1,3 +1,10 @@
+// indicator/main/ui/history_chart.c
+// Purpose:
+//   Implementation of ui/history_chart.h: chart screen, axis labels, min/max summary, zoom and
+//   the wind chart.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "history_chart.h"
 
 #include <string.h>
@@ -33,7 +40,9 @@ static const char *AIR_QUALITY_ID = "air_quality"; // matches tile.c's sentinel
 // (an onboard sentinel id falls through to its generic "Measurement
 // <id>"/"" fallback, which is wrong for these).
 typedef struct {
+    // Chart title, English (translated when shown).
     const char *label;
+    // Y-axis unit suffix, "" for none.
     const char *unit;
 } onboard_chart_info_t;
 

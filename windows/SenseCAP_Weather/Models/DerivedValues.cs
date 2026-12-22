@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/DerivedValues.cs
+//
+// Purpose:
+//   The Derived card's calculations: heat index, wind chill, degree days and
+//   Hargreaves evapotranspiration.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 namespace SenseCAP_Weather.Models;
 
 /// <summary>
@@ -28,6 +37,9 @@ public static class DerivedValues
     public const double MjToMm = 0.408;
 
     /// <summary>The NWS heat index in °C (0.1), or null below 80 °F or without humidity.</summary>
+    /// <param name="airC">Air temperature, degrees C, or null.</param>
+    /// <param name="humidity">Relative humidity, 0-100 %, or null.</param>
+    /// <returns>The heat index in degrees C, or null when undefined.</returns>
     public static double? HeatIndexC(double? airC, double? humidity)
     {
         if (airC is not { } c || humidity is not { } rh)
@@ -58,6 +70,9 @@ public static class DerivedValues
     }
 
     /// <summary>The NWS (2001) wind chill in °C (0.1), or null above 50 °F, under 3 mph, or without wind.</summary>
+    /// <param name="airC">Air temperature, degrees C, or null.</param>
+    /// <param name="windMetersPerSecond">Wind speed, m/s, 0 or more, or null.</param>
+    /// <returns>The wind chill in degrees C, or null when undefined.</returns>
     public static double? WindChillC(double? airC, double? windMetersPerSecond)
     {
         if (airC is not { } c || windMetersPerSecond is not { } wind)
@@ -76,6 +91,9 @@ public static class DerivedValues
     }
 
     /// <summary>Heating and cooling degree days (°C·days, ≥ 0) for one day by the mean-temperature method.</summary>
+    /// <param name="minC">The day's lowest temperature, degrees C.</param>
+    /// <param name="maxC">The day's highest temperature, degrees C.</param>
+    /// <returns>Heating and cooling degree days, each 0 or more.</returns>
     public static (double Heating, double Cooling) DegreeDays(double minC, double maxC)
     {
         var mean = (minC + maxC) / 2;
@@ -83,6 +101,9 @@ public static class DerivedValues
     }
 
     /// <summary>Daily extraterrestrial radiation Ra (FAO-56 eqs. 21–25), MJ m⁻² day⁻¹, ≥ 0.</summary>
+    /// <param name="latitude">Degrees north, -90 to 90.</param>
+    /// <param name="dayOfYear">Day of the year, 1 to 366.</param>
+    /// <returns>Ra, MJ per square metre per day.</returns>
     public static double ExtraterrestrialRadiation(double latitude, int dayOfYear)
     {
         var phi = latitude * Math.PI / 180;
@@ -94,6 +115,11 @@ public static class DerivedValues
     }
 
     /// <summary>Hargreaves–Samani ET₀ (FAO-56 eq. 52), mm/day (0.1), ≥ 0.</summary>
+    /// <param name="minC">The day's lowest temperature, degrees C.</param>
+    /// <param name="maxC">The day's highest temperature, degrees C.</param>
+    /// <param name="latitude">Degrees north, -90 to 90.</param>
+    /// <param name="dayOfYear">Day of the year, 1 to 366.</param>
+    /// <returns>Reference evapotranspiration, mm/day.</returns>
     public static double HargreavesET0(double minC, double maxC, double latitude, int dayOfYear)
     {
         var ra = MjToMm * ExtraterrestrialRadiation(latitude, dayOfYear);

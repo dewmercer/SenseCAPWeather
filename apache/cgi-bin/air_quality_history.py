@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/air_quality_history.py
+#
+# Purpose:
+#   CGI endpoint returning Open-Meteo air-quality history for the station's
+#   position as chart JSON.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """CGI endpoint: GET /air_quality_history
 
 Backs the history chart on current_weather.py's Air Quality tile. Wraps

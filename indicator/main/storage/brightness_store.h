@@ -1,3 +1,8 @@
+// indicator/main/storage/brightness_store.h
+// Purpose:
+//   Interface for saving and loading the Brightness and Night Dimming choices in NVS.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Persists the Settings screen's Brightness and Night Dimming choices in

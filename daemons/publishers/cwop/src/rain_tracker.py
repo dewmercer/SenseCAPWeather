@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/cwop/src/rain_tracker.py
+#
+# Purpose:
+#   Derives rain since local midnight and in the trailing 24 hours from the
+#   station's cumulative rain counter, persisted across restarts.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Derives APRS's ``P`` (rain since local midnight) and ``p`` (rain in the
 last 24 hours) weather-report fields from SenseCAP's Rain Accumulation
 measurement (``4213``).
@@ -197,6 +205,10 @@ class RainAccumulationTracker:
         ``publisher.py``'s ``_write_last_published_timestamp_ms`` — so a
         concurrent reader (in practice, just this daemon's own next
         startup) never sees a partial write.
+
+        Raises:
+            OSError: If the temp file cannot be created, written or renamed into
+                place.
         """
         directory = os.path.dirname(self.state_path)
         fd, tmp_path = tempfile.mkstemp(
@@ -251,6 +263,10 @@ class RainAccumulationTracker:
             the underlying raw counter has behaved (day rollover, mid-day
             station reset, or a completely fresh tracker with no prior
             state).
+
+        Raises:
+            OSError: If the temp file cannot be created, written or renamed into
+                place.
         """
         reading_local_date = _local_date_for(reading_timestamp_ms).isoformat()
 

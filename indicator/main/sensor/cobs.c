@@ -1,9 +1,13 @@
-// Consistent Overhead Byte Stuffing — see cobs.h for what this is and why
-// this project has its own copy. The algorithm below is Seeed's own
-// (examples/indicator_basis/main/util/cobs.c in
-// SenseCAP_Indicator_ESP32), carried over essentially unchanged since
-// it's already proven correct against this exact RP2040 firmware; only
-// doc comments have been rewritten to this project's own verbose style.
+// indicator/main/sensor/cobs.c
+// Purpose:
+//   Consistent Overhead Byte Stuffing — see cobs.h for what this is and why
+//   this project has its own copy. The algorithm below is Seeed's own
+//   (examples/indicator_basis/main/util/cobs.c in
+//   SenseCAP_Indicator_ESP32), carried over essentially unchanged since
+//   it's already proven correct against this exact RP2040 firmware; only
+//   doc comments have been rewritten to this project's own verbose style.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 
 #include "cobs.h"
 

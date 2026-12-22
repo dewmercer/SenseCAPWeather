@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Views/StationCards.swift
+//
+// Purpose:
+//   The cards below the tiles (Sun & Moon, Derived, Records, Wind Rose) and their
+//   shared formatting and drawing views.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The cards under the dashboard's tile grid: Sun & Moon, Derived, Records
@@ -12,6 +21,7 @@ struct StationCard<Content: View>: View {
     /// The card's body.
     @ViewBuilder let content: Content
 
+    /// The titled card with its content.
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.headline)
@@ -33,6 +43,7 @@ struct CardRow: View {
     /// Optional secondary text after the value (e.g. a record's date).
     var detail: String? = nil
 
+    /// The label, value and optional detail on one line.
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(label).foregroundStyle(.secondary)
@@ -49,11 +60,17 @@ struct CardRow: View {
 /// Shared formatting for the cards.
 enum CardFormat {
     /// "7:34 AM"-style local time, or "—".
+    ///
+    /// - Parameter date: The time, or nil.
+    /// - Returns: The formatted time, or an em dash for nil.
     static func clock(_ date: Date?) -> String {
         date?.formatted(date: .omitted, time: .shortened) ?? "\u{2014}"
     }
 
     /// A "yyyy-MM-dd" day key as "Jul 14, 2026".
+    ///
+    /// - Parameter key: A "yyyy-MM-dd" day key.
+    /// - Returns: The formatted date, or `key` if it doesn't parse.
     static func day(_ key: String) -> String {
         let parser = DateFormatter()
         parser.calendar = Calendar(identifier: .gregorian)
@@ -63,6 +80,9 @@ enum CardFormat {
     }
 
     /// "9h 46m" (in the user's language), or "—".
+    ///
+    /// - Parameter seconds: A duration, >= 0, or nil.
+    /// - Returns: The text, or an em dash for nil.
     static func duration(_ seconds: TimeInterval?) -> String {
         guard let seconds else { return "\u{2014}" }
         let minutes = Int((seconds / 60).rounded())
@@ -71,11 +91,22 @@ enum CardFormat {
     }
 
     /// A °C value in the chosen unit, e.g. "105.8 °F".
+    ///
+    /// - Parameters:
+    ///   - celsius: Temperature, °C.
+    ///   - unit: Display unit.
+    /// - Returns: The value to 0.1 with its symbol.
     static func temperature(_ celsius: Double, _ unit: TemperatureUnit) -> String {
         "\(ReadingFormatter.formatValue((unit.convert(celsius: celsius) * 10).rounded() / 10)) \(unit.symbol)"
     }
 
     /// Heating/cooling degree days, e.g. "22.7 / 0.0 °F·d".
+    ///
+    /// - Parameters:
+    ///   - heating: Heating degree days, °C·days.
+    ///   - cooling: Cooling degree days, °C·days.
+    ///   - unit: Temperature unit deciding °F or °C degree days.
+    /// - Returns: "heating / cooling unit", one decimal each.
     static func degreeDays(_ heating: Double, _ cooling: Double, _ unit: TemperatureUnit) -> String {
         let scale = unit == .fahrenheit ? 1.8 : 1.0
         let suffix = unit == .fahrenheit ? "°F·d" : "°C·d"
@@ -89,6 +120,9 @@ struct MoonShape: Shape {
     /// Degrees east of the Sun, 0 new … 180 full.
     let elongation: Double
 
+    /// The lit part of the Moon.
+    /// - Parameter rect: The frame; the disc fills its shorter side.
+    /// - Returns: The lit outline.
     func path(in rect: CGRect) -> Path {
         let r = min(rect.width, rect.height) / 2
         let c = CGPoint(x: rect.midX, y: rect.midY)
@@ -118,6 +152,7 @@ struct SunMoonCard: View {
     /// The station's position, or nil if SenseCAP has none on file.
     let position: DevicePosition?
 
+    /// The card's times and Moon drawing, or a note without a position.
     var body: some View {
         StationCard(title: "Sun & Moon") {
             if let position {
@@ -154,6 +189,11 @@ struct SunMoonCard: View {
     }
 
     /// A rise/set time, or why there isn't one today.
+    ///
+    /// - Parameters:
+    ///   - body: The Sun's or Moon's rise/set result.
+    ///   - date: The rise or set time wanted, or nil.
+    /// - Returns: The time, "Up all day", "Down all day" or "None today".
     private func event(_ body: Astronomy.RiseSet, _ date: Date?) -> String {
         if let date { return CardFormat.clock(date) }
         if body.upAllDay { return String(localized: "Up all day", comment: "Sun/Moon never sets today") }
@@ -173,8 +213,10 @@ struct DerivedCard: View {
     /// The records (for month-to-date degree days), or nil.
     let records: StationRecords?
 
+    /// The chosen temperature unit.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
 
+    /// The heat index, wind chill, degree-day and ET0 rows.
     var body: some View {
         StationCard(title: "Derived") {
             let heat = DerivedValues.heatIndexC(airC: values["4097"], humidity: values["4098"])
@@ -204,10 +246,14 @@ struct RecordsCard: View {
     /// The records, or nil before the first computation.
     let records: StationRecords?
 
+    /// The chosen temperature unit.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The chosen wind-speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    /// The chosen rain unit.
     @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
+    /// The record rows, or a note while history is still building.
     var body: some View {
         StationCard(title: "Records") {
             if let records, records.dayCount > 0 {
@@ -228,6 +274,12 @@ struct RecordsCard: View {
     }
 
     /// One record row: value and date, or a dash.
+    ///
+    /// - Parameters:
+    ///   - label: The row label.
+    ///   - entry: The record, or nil.
+    ///   - format: Formats the raw value for display.
+    /// - Returns: The row.
     private func row(_ label: LocalizedStringKey, _ entry: StationRecords.Entry?, format: (Double) -> String) -> CardRow {
         guard let entry else { return CardRow(label: label, value: "\u{2014}") }
         return CardRow(label: label, value: format(entry.value), detail: CardFormat.day(entry.day))
@@ -251,6 +303,7 @@ struct WindRoseCard: View {
     /// Client for the longer ranges, or nil without credentials.
     let client: SenseCAPClient?
 
+    /// The chosen wind-speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
     /// The picked range (a `HistoryRange` raw value), remembered across launches.
     @AppStorage("windRoseRange") private var rangeRaw = HistoryRange.day.rawValue
@@ -325,12 +378,16 @@ struct WindRoseCard: View {
     /// Legend labels in the chosen speed unit, e.g. "1–3.9 kn".
     private var bandLabels: [String] {
         let edges = WindRose.speedBandsMPS.map { speedUnit.convert(metersPerSecond: $0) }
+        /// Formats a band edge: whole numbers and values of 10 or more without decimals.
+        /// - Parameter v: The edge in the chosen unit.
+        /// - Returns: The number text.
         func fmt(_ v: Double) -> String { v >= 10 || v == v.rounded() ? String(format: "%.0f", v) : String(format: "%.1f", v) }
         var labels = zip(edges, edges.dropFirst()).map { "\(fmt($0))\u{2013}\(fmt($1)) \(speedUnit.symbol)" }
         labels.append("\u{2265} \(fmt(edges.last ?? 0)) \(speedUnit.symbol)")
         return labels
     }
 
+    /// The range picker and the chart, legend, spinner or note.
     var body: some View {
         StationCard(title: "Wind Rose") {
             Picker("Range", selection: $rangeRaw) {
@@ -393,6 +450,7 @@ private struct FlowLegend: View {
     /// One label per band.
     let labels: [String]
 
+    /// The adaptive grid of colour swatches and labels.
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 6)], alignment: .leading, spacing: 4) {
             ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
@@ -411,6 +469,7 @@ struct WindRoseChart: View {
     /// The binned wind.
     let rose: WindRose
 
+    /// Draws rings, compass letters and wedges.
     var body: some View {
         Canvas { context, size in
             let c = CGPoint(x: size.width / 2, y: size.height / 2)

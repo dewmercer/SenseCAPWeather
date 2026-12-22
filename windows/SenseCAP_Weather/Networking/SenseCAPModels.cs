@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Networking/SenseCAPModels.cs
+//
+// Purpose:
+//   JSON record types for SenseCAP's view_latest_telemetry_data response.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Text.Json.Serialization;
 
 namespace SenseCAP_Weather.Networking;

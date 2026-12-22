@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Models/Credentials.swift
+//
+// Purpose:
+//   The SenseCAP credentials (device EUI, API ID and key) and CredentialsStore,
+//   which saves, loads, shares and clears them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import OSLog
 
@@ -87,6 +96,8 @@ final class CredentialsStore {
     /// The shared credentials to offer at sign-in: the shared copy, but only
     /// while this device has no credentials of its own. Read afresh from the
     /// shared store each time.
+    ///
+    /// Nil if there's no readable shared copy.
     var sharedOffer: Credentials? {
         // Never during the preview-video tour, which shows the sign-in form.
         guard !ScreenshotMode.isDemo else { return nil }

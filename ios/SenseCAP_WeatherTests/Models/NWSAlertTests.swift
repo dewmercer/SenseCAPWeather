@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/NWSAlertTests.swift
+//
+// Purpose:
+//   Unit tests for NWS alert text reflowing and alert normalization.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -12,6 +20,9 @@ final class NWSAlertTests: XCTestCase {
 
     /// One alert feature as JSON, with defaults overridden by `props`
     /// (a value of NSNull removes the key).
+    ///
+    /// - Parameter props: Properties to override or, with NSNull, remove.
+    /// - Returns: The feature dictionary.
     private func feature(_ props: [String: Any] = [:]) -> [String: Any] {
         var base: [String: Any] = [
             "id": "urn:oid:1", "event": "Wind Advisory", "headline": "Wind Advisory issued December 8",
@@ -29,6 +40,9 @@ final class NWSAlertTests: XCTestCase {
     }
 
     /// Serializes features into an /alerts/active-shaped body.
+    ///
+    /// - Parameter features: The features array.
+    /// - Returns: The JSON body.
     private func body(_ features: [Any]) -> Data {
         try! JSONSerialization.data(withJSONObject: ["features": features])
     }

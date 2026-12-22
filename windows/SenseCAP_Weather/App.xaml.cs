@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/App.xaml.cs
+//
+// Purpose:
+//   The WPF application class: owns the shared credentials store, applies the theme
+//   and opens the main window.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Windows;
 using SenseCAP_Weather.Models;
 using SenseCAP_Weather.Support;
@@ -17,6 +26,8 @@ public partial class App : Application
     /// <summary>The shared credentials store every view reads/writes through — this app's single source of truth for "are we onboarded yet."</summary>
     public static CredentialsStore CredentialsStore { get; } = new();
 
+    /// <summary>Applies the saved theme and shows the main window.</summary>
+    /// <param name="e">Startup event arguments.</param>
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);

@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/AppThemeTests.swift
+//
+// Purpose:
+//   Unit tests for the AppTheme setting.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 import XCTest
 @testable import SenseCAP_Weather

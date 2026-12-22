@@ -1,3 +1,11 @@
+# daemons/notifier/tests/test_alerts.py
+#
+# Purpose:
+#   Unit tests for the notifier's alert rules: evaluate(), format_duration()
+#   and the notification lifecycle.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/notifier/src/alerts.py.
 
 Covers evaluate()'s stale/offline/battery_low conditions (including the
@@ -21,7 +29,15 @@ NOW = 1_800_000_000.0
 
 
 def envelope(age_seconds, **status):
-    """A data-file envelope whose reading is `age_seconds` old, with an optional station_status."""
+    """A data-file envelope whose reading is `age_seconds` old, with an optional station_status.
+
+    Args:
+        age_seconds (float): Reading age relative to NOW, in seconds.
+        **status: Fields for ``station_status``; none leaves it None.
+
+    Returns:
+        dict: ``{"timestamp_ms": int, "station_status": dict | None}``.
+    """
     result = {"timestamp_ms": int((NOW - age_seconds) * 1000), "station_status": None}
     if status:
         result["station_status"] = status
@@ -29,7 +45,18 @@ def envelope(age_seconds, **status):
 
 
 def run_check(state, env, now, cfg=CFG, deliver=True):
-    """One notifier check: returns (notes, new_state), recording each note as sent if `deliver`."""
+    """One notifier check: returns (notes, new_state), recording each note as sent if `deliver`.
+
+    Args:
+        state (dict): Alert state from the previous check.
+        env (dict | None): Data-file envelope.
+        now (float): Current epoch seconds.
+        cfg (dict): Alert settings.
+        deliver (bool): False simulates every send failing.
+
+    Returns:
+        tuple[list[dict], dict]: The planned notes and the new state.
+    """
     current = alerts.evaluate(env, cfg, now, started_at=NOW - 10_000)
     notes = alerts.plan(state, current, cfg, now)
     new_state = alerts.advance(state, current, now)

@@ -1,3 +1,12 @@
+# apache/tests/test_current_weather_txt.py
+#
+# Purpose:
+#   Tests for the current_weather_txt endpoint: page rendering and main().
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/current_weather_txt.py.
 
 Covers render_page()'s HTML output for the error/empty/populated-readings

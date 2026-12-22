@@ -1,3 +1,13 @@
+# apache/tests/test__cache.py
+#
+# Purpose:
+#   Unit tests for _cache: round trip, expiry, key isolation, corrupt or
+#   unwritable storage and the age sweep.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_cache.py.
 
 Covers the on-disk cache's read/write round trip, staleness expiry, the

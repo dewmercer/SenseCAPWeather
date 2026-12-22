@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/mqtt/scripts/mqtt-publisher-start.sh
+#
+# Purpose:
+#   Starts the MQTT publisher's systemd service.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 # mqtt-publisher-start.sh — start the sensecap-mqtt-publisher systemd service.
 #
 # Thin wrapper around systemctl (this daemon runs under systemd once

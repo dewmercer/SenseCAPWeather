@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_unit_preferences.py
+#
+# Purpose:
+#   Reads the visitor's display-unit and wind-arrow choices from browser
+#   cookies, with defaults.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Reads the visitor's chosen display units (Temperature/Pressure/Wind
 Speed/Rainfall) from browser cookies set by current_weather.py's client-side unit
 picker (see its "Unit picker" section) — a per-browser preference, since
@@ -15,7 +23,9 @@ from http.cookies import SimpleCookie
 # version of this app, hand-edited, etc.) — never trust the raw cookie
 # value past this validation.
 TEMPERATURE_UNITS = ("celsius", "fahrenheit")
+# Accepted pressure unit choices.
 PRESSURE_UNITS = ("inHg", "mmHg", "hPa")
+# Accepted wind speed unit choices.
 SPEED_UNITS = ("metersPerSecond", "knots", "mph", "kph", "smootsPerFortnight")
 # Rainfall units; a smoot is 1.7018 m.
 RAIN_UNITS = ("mm", "in", "smoots")
@@ -24,13 +34,17 @@ RAIN_UNITS = ("mm", "in", "smoots")
 # is coming "from" (the meteorological convention, and the default) or "to" where it is going.
 WIND_ARROW_CHOICES = ("from", "to")
 
+# Wind-arrow convention when no valid cookie is set; one of WIND_ARROW_CHOICES.
 DEFAULT_WIND_ARROWS = "from"
 
 # Cookie holding the visitor's wind-arrow choice (set by current_weather.py's picker).
 WIND_ARROWS_COOKIE = "wind_arrows"
 
+# Temperature unit when no valid cookie is set; one of TEMPERATURE_UNITS.
 DEFAULT_TEMPERATURE_UNIT = "fahrenheit"
+# Pressure unit when no valid cookie is set; one of PRESSURE_UNITS.
 DEFAULT_PRESSURE_UNIT = "inHg"
+# Wind speed unit when no valid cookie is set; one of SPEED_UNITS.
 DEFAULT_SPEED_UNIT = "knots"
 # SenseCAP's own rain unit, so the default changes nothing on screen.
 DEFAULT_RAIN_UNIT = "mm"

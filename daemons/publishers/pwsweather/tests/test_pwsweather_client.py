@@ -1,3 +1,10 @@
+# daemons/publishers/pwsweather/tests/test_pwsweather_client.py
+#
+# Purpose:
+#   Unit tests for the PWSWeather upload client (src/pwsweather_client.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/pwsweather/src/pwsweather_client.py.
 
 Covers _format_dateutc()'s formatting, build_request()'s URL/credential

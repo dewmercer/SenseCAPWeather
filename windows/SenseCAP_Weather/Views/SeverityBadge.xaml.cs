@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Views/SeverityBadge.xaml.cs
+//
+// Purpose:
+//   Code-behind for the coloured severity pill.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Windows.Controls;
 using SenseCAP_Weather.Models;
 using SenseCAP_Weather.Support;
@@ -7,6 +15,7 @@ namespace SenseCAP_Weather.Views;
 /// <summary>Small colored pill — see SeverityBadge.xaml's doc comment.</summary>
 public partial class SeverityBadge : UserControl
 {
+    /// <summary>Builds the badge and translates its text.</summary>
     public SeverityBadge()
     {
         InitializeComponent();
@@ -18,6 +27,7 @@ public partial class SeverityBadge : UserControl
     /// </summary>
     /// <param name="text">The label text shown inside the pill (e.g. "Moderate").</param>
     /// <param name="severity">Determines the pill's background/text color.</param>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="severity"/> is not a defined <see cref="Severity"/> value.</exception>
     public void Set(string text, Severity severity)
     {
         BadgeText.Text = text;

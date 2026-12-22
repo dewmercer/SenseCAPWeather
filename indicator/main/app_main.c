@@ -1,60 +1,64 @@
-// Entry point — mirrors the boot-time role SenseCAP_WeatherApp.swift and
-// DashboardView.swift's .task together play on iOS: load/obtain
-// credentials, then poll SenseCAP (and Open-Meteo, for the Air Quality
-// tile) on a fixed cadence and keep the dashboard's tiles current.
+// indicator/main/app_main.c
+// Purpose:
+//   Entry point — mirrors the boot-time role SenseCAP_WeatherApp.swift and
+//   DashboardView.swift's .task together play on iOS: load/obtain
+//   credentials, then poll SenseCAP (and Open-Meteo, for the Air Quality
+//   tile) on a fixed cadence and keep the dashboard's tiles current.
 //
-// Boot sequence:
-//   1. nvs_flash_init() + credentials_store_init() +
-//      unit_preferences_store_init()/unit_preferences_init() +
-//      theme_store_init() + screen_timeout_store_init() +
-//      history_cache_init()
-//   2. display_init() — runs before Wi-Fi deliberately: this app has
-//      nothing else that can put anything on screen, so if step 3 below
-//      fails/hangs, the display should already be up rather than staying
-//      dark with no way to tell why (see the "beeps once, blank screen"
-//      failure this ordering fixes — display_init() never ran because
-//      an earlier ordering's Wi-Fi bring-up aborted the whole app first
-//      via ESP_ERROR_CHECK). display_set_theme() with the saved (or
-//      default) appearance runs right after, so the first thing shown is
-//      already in the right theme. onboard_sensor_init() (see
-//      sensor/onboard_sensor.h) runs right after — independent of
-//      Wi-Fi/SenseCAP entirely, so it starts as early as boot allows,
-//      giving the onboard CO2/TVOC/temperature/humidity tiles (see
-//      ui/dashboard_tileview.c) the most time to have real data by the
-//      time the dashboard first appears.
-//   3. wifi_init_common() — brings up the TCP/IP stack, the default
-//      event loop, and the Wi-Fi driver itself (STA mode), unconditionally
-//      and regardless of what happens next; no actual connection is
-//      attempted yet.
-//   4. provisioning_is_complete() decides which of two paths this boot
-//      takes:
-//      - Already provisioned (real Wi-Fi STA credentials AND SenseCAP
-//        credentials both already stored): esp_wifi_start() connects
-//        using those stored credentials directly, wait_for_wifi_connection()
-//        blocks briefly for the result, then step 5 below runs.
-//      - Not yet provisioned: ui/provisioning_choice_screen.h shows two
-//        buttons — "Pair with Phone" (net/provisioning.h's BLE-based
-//        flow) or "Enter Manually" (ui/manual_entry_screen.h's on-screen
-//        form) — requested directly: "implement three mechanisms and
-//        ask the user which to choose" (narrowed to these two; a third,
-//        SD-card-based option was ruled out — see net/provisioning.h's
-//        doc comment for why). Either mechanism's completion callback
-//        re-enters this same step 4 decision (on_ble_provisioning_complete()/
-//        on_manual_entry_complete() both lead to step 5 once both
-//        credential sets are confirmed present).
-//   5. sensecap_client_fetch_device_info() once (feeds the Air Quality
-//      tile's/chart's location and format/local_time.h's timezone
-//      lookup), then start the dashboard, ui/idle_screen.h's inactivity
-//      watcher (must come after the dashboard is loaded — see its own
-//      doc comment), and the 5-minute refresh timer. Each refresh also
-//      re-fetches every tile's 24h history into net/history_cache.h's
-//      background cache — see refresh_task()'s doc comment — so opening
-//      a chart never has to fetch anything itself. The same timer also
-//      samples sensor/onboard_sensor_history.h's local rolling 24h
-//      history for the four onboard-sensor tiles (no fetch involved —
-//      see that module's doc comment for why it shares this timer
-//      anyway), first seeded immediately in step 5 itself rather than
-//      waiting for the timer's first tick.
+//   Boot sequence:
+//     1. nvs_flash_init() + credentials_store_init() +
+//        unit_preferences_store_init()/unit_preferences_init() +
+//        theme_store_init() + screen_timeout_store_init() +
+//        history_cache_init()
+//     2. display_init() — runs before Wi-Fi deliberately: this app has
+//        nothing else that can put anything on screen, so if step 3 below
+//        fails/hangs, the display should already be up rather than staying
+//        dark with no way to tell why (see the "beeps once, blank screen"
+//        failure this ordering fixes — display_init() never ran because
+//        an earlier ordering's Wi-Fi bring-up aborted the whole app first
+//        via ESP_ERROR_CHECK). display_set_theme() with the saved (or
+//        default) appearance runs right after, so the first thing shown is
+//        already in the right theme. onboard_sensor_init() (see
+//        sensor/onboard_sensor.h) runs right after — independent of
+//        Wi-Fi/SenseCAP entirely, so it starts as early as boot allows,
+//        giving the onboard CO2/TVOC/temperature/humidity tiles (see
+//        ui/dashboard_tileview.c) the most time to have real data by the
+//        time the dashboard first appears.
+//     3. wifi_init_common() — brings up the TCP/IP stack, the default
+//        event loop, and the Wi-Fi driver itself (STA mode), unconditionally
+//        and regardless of what happens next; no actual connection is
+//        attempted yet.
+//     4. provisioning_is_complete() decides which of two paths this boot
+//        takes:
+//        - Already provisioned (real Wi-Fi STA credentials AND SenseCAP
+//          credentials both already stored): esp_wifi_start() connects
+//          using those stored credentials directly, wait_for_wifi_connection()
+//          blocks briefly for the result, then step 5 below runs.
+//        - Not yet provisioned: ui/provisioning_choice_screen.h shows two
+//          buttons — "Pair with Phone" (net/provisioning.h's BLE-based
+//          flow) or "Enter Manually" (ui/manual_entry_screen.h's on-screen
+//          form) — requested directly: "implement three mechanisms and
+//          ask the user which to choose" (narrowed to these two; a third,
+//          SD-card-based option was ruled out — see net/provisioning.h's
+//          doc comment for why). Either mechanism's completion callback
+//          re-enters this same step 4 decision (on_ble_provisioning_complete()/
+//          on_manual_entry_complete() both lead to step 5 once both
+//          credential sets are confirmed present).
+//     5. sensecap_client_fetch_device_info() once (feeds the Air Quality
+//        tile's/chart's location and format/local_time.h's timezone
+//        lookup), then start the dashboard, ui/idle_screen.h's inactivity
+//        watcher (must come after the dashboard is loaded — see its own
+//        doc comment), and the 5-minute refresh timer. Each refresh also
+//        re-fetches every tile's 24h history into net/history_cache.h's
+//        background cache — see refresh_task()'s doc comment — so opening
+//        a chart never has to fetch anything itself. The same timer also
+//        samples sensor/onboard_sensor_history.h's local rolling 24h
+//        history for the four onboard-sensor tiles (no fetch involved —
+//        see that module's doc comment for why it shares this timer
+//        anyway), first seeded immediately in step 5 itself rather than
+//        waiting for the timer's first tick.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 
 #include <string.h>
 #include <time.h>

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_air_quality.py
+#
+# Purpose:
+#   Current, historical and forecast U.S. Air Quality Index data from the
+#   Open-Meteo air-quality API, with EPA tier classification.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Open-Meteo Air Quality API (https://open-meteo.com/en/docs/air-quality-api)
 — free, no API key or account needed, global coverage.
 
@@ -102,6 +110,10 @@ def _fetch(query):
 
     Returns:
         The parsed JSON response body (dict).
+
+    Raises:
+        ApiError: as raised by `_fetch_raw`.
+        ValueError: if the response body is not valid JSON.
     """
     _, body = _fetch_raw(query)
     return json.loads(body)
@@ -272,6 +284,10 @@ def get_air_quality_forecast(lat, lon, tz_name="UTC"):
     Returns:
         {"hourly": {epoch_hour_ms: aqi}, "daily": {"YYYY-MM-DD": max_aqi}}
         for use alongside the NWS forecast on current_weather.py.
+
+    Raises:
+        ApiError: as raised by `_fetch`.
+        ValueError: if the response body is not valid JSON.
     """
     data = _fetch({
         "latitude": lat,

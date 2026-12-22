@@ -1,3 +1,11 @@
+# daemons/notifier/tests/test_ntfy_client.py
+#
+# Purpose:
+#   Unit tests for ntfy_client: request building, the masked logged URL and
+#   send().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/notifier/src/ntfy_client.py.
 
 Covers build_request()'s URL, body and headers (with and without an
@@ -60,7 +68,17 @@ class SendTests(unittest.TestCase):
         self.status_tracker = daemon_status.StatusTracker("testd", status_dir=self._tmpdir.name)
 
     def _send(self, **kwargs):
-        """Run send() with http_client.logged_request mocked by `kwargs`; returns the mock."""
+        """Run send() with http_client.logged_request mocked by `kwargs`; returns the mock.
+
+        Args:
+            **kwargs: ``return_value`` or ``side_effect`` for the mock.
+
+        Returns:
+            mock.MagicMock: The patched logged_request.
+
+        Raises:
+            ntfy_client.NtfyError: If the mocked outcome makes send() fail.
+        """
         with mock.patch.object(http_client, "logged_request", **kwargs) as logged_request:
             ntfy_client.send(CFG, self.logger, self.status_tracker, "t", "m", "warning")
         return logged_request

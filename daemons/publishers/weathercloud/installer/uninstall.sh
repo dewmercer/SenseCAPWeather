@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/weathercloud/installer/uninstall.sh
+#
+# Purpose:
+#   Removes the Weathercloud publisher's service, code, config and runtime files, and the
+#   shared resources if no other SenseCAP daemon remains.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # uninstall.sh — remove a SenseCAP Weathercloud Publisher install
 # created by install.sh.
@@ -47,12 +55,19 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # Defaults / argument parsing
 # ---------------------------------------------------------------------------
+# Directory the app is deployed to (absolute path).
 INSTALL_DIR="/opt/sensecap-weather"
+# System account the daemon runs as.
 SERVICE_USER="sensecap"
+# Where to copy the .ini before deleting it; empty for no copy.
 KEEP_CONFIG_PATH=""
+# 1 to leave the service account in place (0 or 1).
 KEEP_SERVICE_USER=0
+# 1 to skip the confirmation prompt (0 or 1).
 ASSUME_YES=0
 
+# usage: print this script's header comment as the help text.
+# Arguments: none. Returns: awk's exit status (0 on success).
 usage() { awk '/^#!/{next} /^set -euo pipefail/{exit} {sub(/^# ?/,""); print}' "$0"; }
 
 while [[ $# -gt 0 ]]; do
@@ -67,8 +82,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# log: print $* to stdout with a green "==>" prefix. Returns 0 on success.
 log()  { echo -e "\033[1;32m==>\033[0m $*"; }
+# warn: print $* to stderr as a warning. Returns 0 on success.
 warn() { echo -e "\033[1;33m==> WARNING:\033[0m $*" >&2; }
+# die: print $* to stderr as an error, then exit the script with status 1.
 die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -78,13 +96,21 @@ if [[ $EUID -ne 0 ]]; then
     die "Must be run as root (try: sudo bash $0 ...)"
 fi
 
+# Where this daemon's systemd unit file is installed.
 SERVICE_UNIT_PATH="/etc/systemd/system/sensecap-weathercloud-publisher.service"
+# Config directory shared by every SenseCAP daemon.
 CONFIG_DIR="/etc/sensecap-weather"
+# This daemon's .ini file.
 CONFIG_FILE="$CONFIG_DIR/weathercloud_publisher.ini"
+# Log directory shared by every SenseCAP daemon.
 LOG_DIR_PATH="/var/log/sensecap-weather"
+# This daemon's own code directory.
 DAEMON_SUBTREE="$INSTALL_DIR/daemons/publishers/weathercloud"
+# This daemon's recorded-status file.
 STATUS_FILE="/var/tmp/sensecap-weathercloud-publisher.status.json"
+# This daemon's last-published marker file.
 STATE_FILE="/var/tmp/sensecap-weathercloud-publisher.published.json"
+# The daily rain tracker's state file.
 DAILY_RAIN_STATE_FILE="/var/tmp/sensecap-weathercloud-publisher.dailyrain.json"
 
 # ---------------------------------------------------------------------------
@@ -93,18 +119,23 @@ DAILY_RAIN_STATE_FILE="/var/tmp/sensecap-weathercloud-publisher.dailyrain.json"
 # installs a "sensecap-<name>.service" unit, so this check generalizes to
 # daemons added after this one without needing to name them here.
 # ---------------------------------------------------------------------------
+# File name of this daemon's unit, excluded from the sibling search.
 THIS_UNIT_NAME="$(basename "$SERVICE_UNIT_PATH")"
+# Unit file names of the other installed SenseCAP daemons.
 OTHER_UNITS=()
 if [[ -d /etc/systemd/system ]]; then
     while IFS= read -r -d '' unit; do
         OTHER_UNITS+=("$(basename "$unit")")
     done < <(find /etc/systemd/system -maxdepth 1 -name 'sensecap-*.service' ! -name "$THIS_UNIT_NAME" -print0 2>/dev/null)
 fi
+# 1 if no other SenseCAP daemon is installed, else 0.
 LAST_DAEMON=1
 [[ "${#OTHER_UNITS[@]}" -gt 0 ]] && LAST_DAEMON=0
 
+# 1 if the install directory exists, else 0.
 INSTALL_DIR_EXISTS=0
 [[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_EXISTS=1
+# 1 if this daemon's unit file exists, else 0.
 SERVICE_UNIT_EXISTS=0
 [[ -e "$SERVICE_UNIT_PATH" ]] && SERVICE_UNIT_EXISTS=1
 

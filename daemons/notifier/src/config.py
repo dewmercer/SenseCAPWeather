@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/notifier/src/config.py
+#
+# Purpose:
+#   Loads and validates notifier.ini: ntfy server and topic, alert
+#   thresholds and the optional [nws] section.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Configuration loading for the SenseCAP ntfy Notifier.
 
 Same ``configparser``-based ``.ini`` file and "raise a single
@@ -182,6 +190,8 @@ def load_config(path=None):
     Raises:
         ConfigError: If the file or a required section/key is missing, or
             a value is out of range.
+        configparser.Error: If the file is syntactically invalid, or a value
+            has a bad ``%`` interpolation (neither is converted to ConfigError).
     """
     resolved_path = path or config_path()
     parser = configparser.ConfigParser()

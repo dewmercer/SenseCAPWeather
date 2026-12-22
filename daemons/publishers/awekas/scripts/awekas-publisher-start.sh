@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/awekas/scripts/awekas-publisher-start.sh
+#
+# Purpose:
+#   Starts the AWEKAS publisher's systemd service.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 # awekas-publisher-start.sh — start the sensecap-awekas-publisher systemd service.
 #
 # Thin wrapper around systemctl (this daemon runs under systemd once

@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/Forecast.cs
+//
+// Purpose:
+//   Forecast icon keys, render-time unit conversion of forecast values, and the
+//   hourly and daily forecast period records.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Text.RegularExpressions;
 using SenseCAP_Weather.Formatting;
@@ -11,14 +20,23 @@ namespace SenseCAP_Weather.Models;
 /// </summary>
 public enum WeatherIconKey
 {
+    /// <summary>Thunderstorm.</summary>
     Storm,
+    /// <summary>Snow, sleet or ice.</summary>
     Snow,
+    /// <summary>Rain, showers or drizzle.</summary>
     Rain,
+    /// <summary>Fog, haze, mist or smoke.</summary>
     Fog,
+    /// <summary>Cloudy or overcast by day.</summary>
     Cloud,
+    /// <summary>Cloudy at night.</summary>
     CloudMoon,
+    /// <summary>Partly cloudy by day.</summary>
     CloudSun,
+    /// <summary>Clear by day.</summary>
     Sun,
+    /// <summary>Clear by night.</summary>
     Moon,
 }
 
@@ -26,6 +44,9 @@ public enum WeatherIconKey
 public static partial class WeatherIconKeyExtensions
 {
     /// <summary>Emoji glyph rendered for this icon key.</summary>
+    /// <param name="key">The icon key.</param>
+    /// <returns>The emoji.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="key"/> is not a defined <see cref="WeatherIconKey"/> value.</exception>
     public static string Icon(this WeatherIconKey key) => key switch
     {
         WeatherIconKey.Storm => "⛈️",
@@ -134,9 +155,13 @@ public static partial class ForecastUnitConversion
     }
 
     [GeneratedRegex(@"\d+(?:\.\d+)?")]
+    /// <summary>Matches each whole or decimal number in a wind text.</summary>
+    /// <returns>The compiled regex.</returns>
     private static partial Regex NumberPattern();
 
     [GeneratedRegex("mph", RegexOptions.IgnoreCase)]
+    /// <summary>Matches the unit "mph", ignoring case.</summary>
+    /// <returns>The compiled regex.</returns>
     private static partial Regex MphPattern();
 
     /// <summary>

@@ -1,12 +1,21 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/ChartViewport.kt
+//
+// Purpose:
+//   The history chart's visible time window and its zoom and scroll maths.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The history chart's visible window, in Unix seconds — the zoom/scroll maths of
- * HistoryChartView.swift (setZoom, clampedStart, resetZoom), kept pure so it's unit-tested.
- * @property fullStart/fullEnd the data's own span (fullEnd ≥ fullStart + 60).
+ * The history chart's visible window, in Unix seconds — the zoom/scroll maths of HistoryChartView.swift (setZoom,
+ * clampedStart, resetZoom), kept pure so it's unit-tested.
+ * @property fullStart start of the data's own span.
+ * @property fullEnd end of that span (≥ fullStart + 60).
  * @property zoomSpan the visible span when zoomed in, or null for the whole range.
  * @property start the visible window's start when zoomed.
  */
@@ -27,10 +36,17 @@ data class ChartViewport(val fullStart: Double, val fullEnd: Double, val zoomSpa
     /** Whether zooming in further is possible. */
     val canZoomIn: Boolean get() = visibleSpan > min(MINIMUM_ZOOM_SPAN, fullSpan)
 
+    /**
+     * Keeps a window of [span] inside the data.
+     * @param start the wanted window start.
+     * @param span the window length, seconds.
+     * @return the clamped start.
+     */
     /** Keeps a window of [span] inside the data. */
     private fun clamp(start: Double, span: Double) = min(max(start, fullStart), max(fullEnd - span, fullStart))
 
     /**
+     * Zooms to a span.
      * @param requested the wanted span, seconds; clamped to 30 minutes … the full span.
      * @return the viewport zoomed around the current centre; reaching the full span un-zooms.
      */
@@ -42,10 +58,19 @@ data class ChartViewport(val fullStart: Double, val fullEnd: Double, val zoomSpa
         return copy(zoomSpan = span, start = clamp(centre - span / 2, span))
     }
 
+    /**
+     * Scrolls a zoomed viewport.
+     * @param seconds distance, positive = later.
+     * @return the viewport scrolled, clamped to the data; unchanged when not zoomed.
+     */
     /** @return the viewport scrolled by [seconds] (positive = later), clamped to the data. */
     fun scrolledBy(seconds: Double): ChartViewport =
         zoomSpan?.let { copy(start = clamp(visible.first + seconds, it)) } ?: this
 
+    /**
+     * Un-zooms.
+     * @return the viewport showing the whole range.
+     */
     /** @return the un-zoomed viewport. */
     fun reset(): ChartViewport = copy(zoomSpan = null, start = fullStart)
 

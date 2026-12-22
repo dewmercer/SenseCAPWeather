@@ -1,3 +1,12 @@
+# apache/tests/test__weather_icons.py
+#
+# Purpose:
+#   Unit tests for _weather_icons.render_icon.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_weather_icons.py.
 
 Covers render_icon(): known vs. unknown icon keys, the default/custom size

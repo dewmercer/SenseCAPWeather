@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/ui/DashboardStateTest.kt
+//
+// Purpose:
+//   Tests for DashboardState.withoutPosition().
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import org.davemercer.sensecapweather.models.AirQualityReading
@@ -23,6 +31,7 @@ class DashboardStateTest {
         alertsError = "x",
     )
 
+    /** Position-dependent values are cleared. */
     @Test
     fun withoutPositionClearsEveryPositionDependentValue() {
         val s = previousStation.withoutPosition()
@@ -34,6 +43,7 @@ class DashboardStateTest {
         assertNull(s.alertsError)
     }
 
+    /** The readings error is kept. */
     @Test
     fun withoutPositionKeepsTheReadings() {
         val withError = previousStation.copy(error = "readings failed")

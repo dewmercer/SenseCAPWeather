@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Views/DerivedRowView.swift
+//
+// Purpose:
+//   DerivedRowView, the dashboard row for heat index, wind chill, degree days and
+//   ET0.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The watch's compact Derived row: heat index, wind chill, today's degree
@@ -11,14 +20,19 @@ struct DerivedRowView: View {
     /// Station latitude (for ET₀), or nil.
     let latitude: Double?
 
+    /// The user's chosen temperature unit.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
 
     /// A °C value in the chosen unit.
+    ///
+    /// - Parameter c: Temperature in °C, or nil.
+    /// - Returns: e.g. "71.6 °F" to one decimal, or a dash for nil.
     private func temperature(_ c: Double?) -> String {
         guard let c else { return "\u{2014}" }
         return String(format: "%.1f %@", temperatureUnit.convert(celsius: c), temperatureUnit.symbol)
     }
 
+    /// The row's layout.
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "function")

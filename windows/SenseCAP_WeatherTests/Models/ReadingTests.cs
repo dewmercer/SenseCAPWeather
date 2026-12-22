@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/ReadingTests.cs
+//
+// Purpose:
+//   Tests for history range values and Reading equality.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

@@ -1,3 +1,8 @@
+// indicator/main/format/station_health.h
+// Purpose:
+//   Interface for the dashboard's station warning banner text.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Decides the dashboard's station warnings — "no new readings since …",

@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/openweathermap/scripts/owm-publisher-start.sh
+#
+# Purpose:
+#   Starts the OpenWeatherMap publisher's systemd service.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 # owm-publisher-start.sh — start the sensecap-owm-publisher systemd service.
 #
 # Thin wrapper around systemctl (this daemon runs under systemd once

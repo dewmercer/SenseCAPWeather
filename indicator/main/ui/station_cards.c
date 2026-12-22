@@ -1,3 +1,10 @@
+// indicator/main/ui/station_cards.c
+// Purpose:
+//   Implementation of ui/station_cards.h: card layout, value formatting and the moon and wind
+//   rose drawings.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "station_cards.h"
 
 #include <math.h>
@@ -29,7 +36,8 @@
 static const uint32_t BAND_COLORS[WIND_ROSE_BANDS] = {0x9ECAE1, 0x4292C6, 0x2171B5, 0x6A51A3, 0x3F007D};
 
 // A card: a bordered flex column with a title. parent: the page.
-// title: static or copied text. Returns: the card's content object.
+// title: English title, translated here; must not be NULL.
+// Returns: the card's content object.
 static lv_obj_t *create_card(lv_obj_t *parent, const char *title)
 {
     lv_obj_t *card = lv_obj_create(parent);
@@ -44,7 +52,8 @@ static lv_obj_t *create_card(lv_obj_t *parent, const char *title)
     return card;
 }
 
-// One "label ... value" row. card: from create_card(); label/value: text.
+// One "label ... value" row. card: from create_card(); label: translated
+// here; value: shown as given; neither may be NULL. Returns: nothing (void).
 static void add_row(lv_obj_t *card, const char *label, const char *value)
 {
     lv_obj_t *row = lv_obj_create(card);
@@ -59,7 +68,8 @@ static void add_row(lv_obj_t *card, const char *label, const char *value)
     lv_label_set_text(v, value);
 }
 
-// A small dimmed note. card: from create_card(); text: the note.
+// A small dimmed note. card: from create_card(); text: the note, translated
+// here if it is in the table. Returns: nothing (void).
 static void add_note(lv_obj_t *card, const char *text)
 {
     lv_obj_t *l = lv_label_create(card);
@@ -70,6 +80,8 @@ static void add_note(lv_obj_t *card, const char *text)
 }
 
 // A page in the tileview, laid out as a row of cards.
+// tileview: the dashboard's lv_tileview; column: the new page's column, >= 0.
+// Returns: the page.
 static lv_obj_t *create_page(lv_obj_t *tileview, int column)
 {
     lv_obj_t *page = lv_tileview_add_tile(tileview, column, 0, LV_DIR_HOR);
@@ -81,6 +93,8 @@ static lv_obj_t *create_page(lv_obj_t *tileview, int column)
 }
 
 // "HH:MM" local time of a real timestamp into `out` (≥ 6 bytes).
+// t: Unix seconds; offset: seconds east of UTC; size: capacity of out.
+// Returns: nothing (void).
 static void format_time(time_t t, long offset, char *out, size_t size)
 {
     time_t local = t + offset;
@@ -90,6 +104,7 @@ static void format_time(time_t t, long offset, char *out, size_t size)
 }
 
 // A temperature (°C) in the user's unit, e.g. "64.2 °F".
+// c: °C; out/size: destination buffer. Returns: nothing (void).
 static void format_temp(double c, char *out, size_t size)
 {
     double v;
@@ -99,6 +114,7 @@ static void format_temp(double c, char *out, size_t size)
 }
 
 // A speed (m/s) in the user's unit, e.g. "12.3 kn".
+// mps: m/s; out/size: destination buffer. Returns: nothing (void).
 static void format_speed(double mps, char *out, size_t size)
 {
     double v;
@@ -108,6 +124,7 @@ static void format_speed(double mps, char *out, size_t size)
 }
 
 // Whether temperatures are shown in °F (degree days follow it).
+// Takes no arguments. Returns: true for Fahrenheit.
 static bool fahrenheit(void)
 {
     double v;
@@ -117,6 +134,8 @@ static bool fahrenheit(void)
 }
 
 // "heating / cooling" degree days in the display unit (°C·d ×9/5 for °F).
+// heating/cooling: °C·days, >= 0; out/size: destination buffer.
+// Returns: nothing (void).
 static void format_degree_days(double heating, double cooling, char *out, size_t size)
 {
     double k = fahrenheit() ? 9.0 / 5.0 : 1.0;
@@ -124,12 +143,14 @@ static void format_degree_days(double heating, double cooling, char *out, size_t
 }
 
 // Frees a canvas's pixel buffer when the canvas is deleted.
+// e: the delete event; its user data is the buffer. Returns: nothing (void).
 static void free_canvas_buffer(lv_event_t *e)
 {
     heap_caps_free(lv_event_get_user_data(e));
 }
 
 // A transparent ARGB canvas whose buffer lives in PSRAM.
+// parent: its parent; size: width and height in pixels, > 0.
 // Returns: the canvas, or NULL if the buffer couldn't be allocated.
 static lv_obj_t *create_canvas(lv_obj_t *parent, int size)
 {
@@ -144,6 +165,8 @@ static lv_obj_t *create_canvas(lv_obj_t *parent, int size)
 
 // Draws the moon's lit part: a pixel is lit when its signed distance
 // toward the lit side passes the terminator, cos(elongation) × half-chord.
+// parent: where the disc goes; phase: must not be NULL.
+// Returns: nothing (void); draws nothing if the canvas can't be allocated.
 static void draw_moon(lv_obj_t *parent, const astronomy_moon_phase_t *phase)
 {
     lv_obj_t *canvas = create_canvas(parent, MOON_SIZE);
@@ -161,6 +184,8 @@ static void draw_moon(lv_obj_t *parent, const astronomy_moon_phase_t *phase)
 }
 
 // The Sun & Moon card. Needs a position.
+// page: from create_page(); d: card data, not NULL, with has_position true.
+// Returns: nothing (void).
 static void add_sun_moon(lv_obj_t *page, const station_cards_data_t *d)
 {
     astronomy_day_summary_t s;
@@ -215,7 +240,8 @@ static void add_sun_moon(lv_obj_t *page, const station_cards_data_t *d)
     add_row(card, "New moon", b);
 }
 
-// The Derived card. Returns: false (nothing added) when nothing applies.
+// The Derived card. page: from create_page(); d: card data, not NULL.
+// Returns: false (nothing added) when nothing applies.
 static bool add_derived(lv_obj_t *page, const station_cards_data_t *d)
 {
     double hi = 0, wc = 0;
@@ -249,7 +275,8 @@ static bool add_derived(lv_obj_t *page, const station_cards_data_t *d)
     return true;
 }
 
-// The Records card. Returns: false when no day has data yet.
+// The Records card. page: from create_page(); d: card data, not NULL.
+// Returns: false when no day has data yet.
 static bool add_records(lv_obj_t *page, const station_cards_data_t *d)
 {
     const station_records_t *r = &d->records;
@@ -290,7 +317,8 @@ static bool add_records(lv_obj_t *page, const station_cards_data_t *d)
     return true;
 }
 
-// The Wind Rose card. Returns: false without any non-calm readings.
+// The Wind Rose card. page: from create_page(); d: card data, not NULL.
+// Returns: false without any non-calm readings.
 static bool add_wind_rose(lv_obj_t *page, const station_cards_data_t *d)
 {
     const wind_rose_t *rose = &d->rose;

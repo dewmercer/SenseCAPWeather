@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/models/RecordsStoreTest.kt
+//
+// Purpose:
+//   Tests for day summaries, records and the records store's backfill and persistence.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import kotlinx.coroutines.test.runTest
@@ -13,10 +21,19 @@ import java.time.ZoneOffset
 
 /** Port of ios/SenseCAP_WeatherTests/Models/RecordsStoreTests.swift, plus backfill/persistence. */
 class RecordsStoreTest {
+    /** A temporary directory per test. */
     @get:Rule val folder = TemporaryFolder()
+    /** Midnight UTC on the test day. */
     private val day: Instant = Instant.ofEpochSecond(1704067200) // 2024-01-01T00:00Z
+    /**
+     * A point after [day].
+     * @param seconds offset.
+     * @param value the reading.
+     * @return the point.
+     */
     private fun at(seconds: Long, value: Double) = HistoryPoint(day.plusSeconds(seconds), value)
 
+    /** A day summary uses only that day's readings. */
     @Test fun daySummary() {
         val series = mapOf(
             "4097" to listOf(at(1, 3.0), at(2, -1.5), at(-1, -20.0)),
@@ -26,6 +43,7 @@ class RecordsStoreTest {
         assertEquals(DayRecord(tmax = 3.0, tmin = -1.5, gust = 12.5, rain = 1.5), DayRecord.from(series, day, day.plusSeconds(86400)))
     }
 
+    /** Records pick the extremes and skip empty days. */
     @Test fun records() {
         val records = StationRecords.from(
             mapOf(
@@ -43,6 +61,7 @@ class RecordsStoreTest {
         assertEquals(18.333 - 2.5, records.monthHeating, 0.01)
     }
 
+    /** Missing days span the history window and today joins the records. */
     @Test fun storeMissingDaysAndToday() = runTest {
         val store = RecordsStore("A1", folder.root, ZoneOffset.UTC)
         val now = day.plusSeconds(12 * 3600)
@@ -53,6 +72,7 @@ class RecordsStoreTest {
         assertEquals(RecordEntry(41.0, "2024-01-01"), records.high)
     }
 
+    /** A refresh backfills three days and saves them. */
     @Test fun refreshBackfillsThreeDaysNewestFirstAndPersists() = runTest {
         val asked = mutableListOf<Instant>()
         val source = SeriesSource { start, _ ->
@@ -67,6 +87,7 @@ class RecordsStoreTest {
         assertTrue(folder.root.resolve("records-A1.json").exists())
     }
 
+    /** A failed fetch stops the backfill. */
     @Test fun refreshStopsAtTheFirstFailedDay() = runTest {
         var calls = 0
         val source = SeriesSource { _, _ ->

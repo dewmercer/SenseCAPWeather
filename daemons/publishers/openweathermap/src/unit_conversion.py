@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/openweathermap/src/unit_conversion.py
+#
+# Purpose:
+#   Converts SenseCAP measurements to OpenWeatherMap measurement fields,
+#   including the computed dew point and heat index.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP-to-OpenWeatherMap field mapping for the OpenWeatherMap Publisher.
 
 OpenWeatherMap's Weather Stations API 3.0 (https://openweathermap.org/stations)
@@ -56,6 +64,14 @@ def rounded(digits, scale=1.0, minimum=None):
         callable: ``f(value) -> float | None``.
     """
     def convert(value):
+        """Converts one raw value as configured by :func:`rounded`.
+
+        Args:
+            value: Any value :func:`as_float` can parse.
+
+        Returns:
+            float | None: The converted value, or ``None`` if it can't be parsed.
+        """
         number = as_float(value)
         if number is None:
             return None

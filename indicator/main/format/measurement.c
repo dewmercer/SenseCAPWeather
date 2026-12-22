@@ -1,3 +1,10 @@
+// indicator/main/format/measurement.c
+// Purpose:
+//   Implementation of format/measurement.h: the known-measurement table, priority order and
+//   icon mapping.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "measurement.h"
 
 #include <limits.h>
@@ -59,6 +66,7 @@ static const char *kPriorityOrder[] = {
 // the smallest rank value INT_MAX exceeds (any real index is < this).
 #define PRIORITY_COUNT (sizeof(kPriorityOrder) / sizeof(kPriorityOrder[0]))
 
+// See measurement.h for this function's full contract.
 const measurement_info_t *measurement_info_for(const char *measurement_id)
 {
     for (size_t i = 0; i < KNOWN_MEASUREMENT_COUNT; i++) {
@@ -83,6 +91,7 @@ const measurement_info_t *measurement_info_for(const char *measurement_id)
     return &fallback;
 }
 
+// See measurement.h for this function's full contract.
 int measurement_priority_rank(const char *measurement_id)
 {
     for (size_t i = 0; i < PRIORITY_COUNT; i++) {
@@ -93,6 +102,7 @@ int measurement_priority_rank(const char *measurement_id)
     return INT_MAX;
 }
 
+// See measurement.h for this function's full contract.
 const char *measurement_lv_symbol(const char *measurement_id)
 {
     // Best-effort mapping onto LVGL's built-in symbol set (much smaller

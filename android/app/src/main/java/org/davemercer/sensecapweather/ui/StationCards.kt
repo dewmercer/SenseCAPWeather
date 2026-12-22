@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/StationCards.kt
+//
+// Purpose:
+//   The Sun & Moon, Derived, Records and Wind Rose station cards, with their shared row and formatting
+//   helpers.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.Canvas
@@ -80,6 +89,12 @@ import kotlin.math.sin
 /** The em dash shown for a missing value. */
 private const val DASH = "—"
 
+/**
+ * One label/value row of a station card (CardRow).
+ * @param label left text.
+ * @param value right text.
+ * @param detail small text after the value, or null.
+ */
 /** One label/value row of a station card (CardRow). */
 @Composable
 fun CardRow(label: String, value: String, detail: String? = null) {
@@ -93,10 +108,23 @@ fun CardRow(label: String, value: String, detail: String? = null) {
 
 /** Station-card value formatting (CardFormat). */
 object CardFormat {
+    /**
+     * °C → "71.2 °F" in [unit], to 0.1.
+     * @param celsius temperature, °C.
+     * @param unit display unit.
+     * @return the text.
+     */
     /** °C → "71.2 °F" in [unit], to 0.1. */
     fun temperature(celsius: Double, unit: TemperatureUnit): String =
         "${ReadingFormatter.formatValue(roundHalfAwayFromZero(unit.convert(celsius) * 10) / 10)} ${unit.symbol}"
 
+    /**
+     * "heating / cooling °F·d" (°C-days scaled by 1.8 for Fahrenheit).
+     * @param heating heating degree days, °C-days.
+     * @param cooling cooling degree days, °C-days.
+     * @param unit picks °F·d or °C·d.
+     * @return the text.
+     */
     /** "heating / cooling °F·d" (°C-days scaled by 1.8 for Fahrenheit). */
     fun degreeDays(heating: Double, cooling: Double, unit: TemperatureUnit): String {
         val fahrenheit = unit == TemperatureUnit.FAHRENHEIT
@@ -104,11 +132,23 @@ object CardFormat {
         return String.format(Locale.ROOT, "%.1f / %.1f %s", heating * scale, cooling * scale, if (fahrenheit) "°F·d" else "°C·d")
     }
 
+    /**
+     * m/s → "25.3 kn" in [unit], to 0.1.
+     * @param mps speed, m/s.
+     * @param unit display unit.
+     * @return the text.
+     */
     /** m/s → "25.3 kn" in [unit], to 0.1. */
     fun speed(mps: Double, unit: SpeedUnit): String =
         "${ReadingFormatter.formatValue(roundHalfAwayFromZero(unit.convert(mps) * 10) / 10)} ${unit.symbol}"
 }
 
+/**
+ * The moon's lit part for a given elongation (MoonShape.swift), in a square of side [size].
+ * @param elongation degrees, 0…360.
+ * @param size square side, px.
+ * @return the path.
+ */
 /** The moon's lit part for a given elongation (MoonShape.swift), in a square of side [size]. */
 private fun moonPath(elongation: Double, size: Float): Path {
     val r = size / 2
@@ -128,6 +168,10 @@ private fun moonPath(elongation: Double, size: Float): Path {
     }
 }
 
+/**
+ * The Sun & Moon card: rise/set, day length, phase — recomputed every minute.
+ * @param position the station's position, or null when unavailable.
+ */
 /** The Sun & Moon card: rise/set, day length, phase — recomputed every minute. */
 @Composable
 fun SunMoonCard(position: DevicePosition?) {
@@ -139,6 +183,12 @@ fun SunMoonCard(position: DevicePosition?) {
         }
         val now by produceState(Instant.now()) { while (true) { delay(60_000); value = Instant.now() } }
         val s = remember(position, now.epochSecond / 60) { Astronomy.summary(position.latitude, position.longitude, now) }
+        /**
+         * The text for a rise or set.
+         * @param body the body's rise/set data.
+         * @param time the event time, or null.
+         * @return the time, or why there is none.
+         */
         fun event(body: Astronomy.RiseSet, time: Instant?) = when {
             time != null -> Format.time(time)
             body.upAllDay -> context.getString(R.string.up_all_day)
@@ -167,6 +217,13 @@ fun SunMoonCard(position: DevicePosition?) {
     }
 }
 
+/**
+ * The Derived card: heat index, wind chill, degree days, ET₀.
+ * @param values latest raw readings by measurement_id.
+ * @param temperatureRange 24h temperature low/high, or null.
+ * @param latitude station latitude, or null.
+ * @param records station records, or null.
+ */
 /** The Derived card: heat index, wind chill, degree days, ET₀. */
 @Composable
 fun DerivedCard(values: Map<String, Double>, temperatureRange: ValueRange?, latitude: Double?, records: StationRecords?) {
@@ -192,6 +249,10 @@ fun DerivedCard(values: Map<String, Double>, temperatureRange: ValueRange?, lati
     }
 }
 
+/**
+ * The Records card: highest, lowest, top gust and wettest day on file.
+ * @param records the records, or null while loading.
+ */
 /** The Records card: highest, lowest, top gust and wettest day on file. */
 @Composable
 fun RecordsCard(records: StationRecords?) {
@@ -202,6 +263,12 @@ fun RecordsCard(records: StationRecords?) {
             Caption(stringResource(R.string.records_building))
             return@StationCard
         }
+        /**
+         * One record row.
+         * @param label row label.
+         * @param entry the record, or null for a dash.
+         * @param format formats its raw value.
+         */
         @Composable
         fun row(label: String, entry: RecordEntry?, format: (Double) -> String) =
             if (entry == null) CardRow(label, DASH) else CardRow(label, format(entry.value), Format.recordDay(entry.day))
@@ -214,13 +281,19 @@ fun RecordsCard(records: StationRecords?) {
 }
 
 /** What the Wind Rose card shows (WindRoseCard.Display). */
+/** What the Wind Rose card shows (WindRoseCard.Display). */
 enum class WindRoseDisplay {
     CHART, LOADING, FAILED, EMPTY;
 
     companion object {
         /**
+         * Decides what the card shows.
          * @param shown the rose for the chosen range, or null until loaded.
-         * @param failed the longer range's fetch failed; [dayFailed] the dashboard's daily summary did.
+         * @param range the chosen range.
+         * @param loading a longer range is being fetched.
+         * @param failed the longer range's fetch failed.
+         * @param dayFailed the dashboard's daily summary failed.
+         * @return the display state.
          */
         fun of(shown: WindRose?, range: HistoryRange, loading: Boolean, failed: Boolean, dayFailed: Boolean): WindRoseDisplay = when {
             shown != null && shown.total > 0 -> CHART
@@ -239,8 +312,11 @@ private val BAND_COLORS = listOf(Color(0xFFBAD4F5), Color(0xFF87B5ED), Color(0xF
 private const val WIND_ROSE_REFETCH_MS = 10 * 60 * 1000L
 
 /**
- * The Wind Rose card: 16 sectors × 5 speed bands. The 24-hour rose comes from the dashboard's
- * daily summary; 7 and 30 days are fetched on demand and cached for 10 minutes.
+ * The Wind Rose card: 16 sectors × 5 speed bands. The 24-hour rose comes from the dashboard's daily summary; 7 and 30
+ * days are fetched on demand and cached for 10 minutes.
+ * @param dayRose the 24-hour rose, or null until loaded.
+ * @param dayFailed the daily summary fetch failed.
+ * @param client fetches longer ranges, or null.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -292,6 +368,11 @@ fun WindRoseCard(dayRose: WindRose?, dayFailed: Boolean, client: SenseCAPClient?
                         .semantics { contentDescription = description })
                 }
                 val edges = WindRose.SPEED_BANDS_MPS.map { units.speed.convert(it) }
+                /**
+                 * Formats a speed band edge.
+                 * @param v speed in the display unit.
+                 * @return no decimals when ≥ 10 or whole, else one.
+                 */
                 fun fmt(v: Double) = if (v >= 10 || v == roundHalfAwayFromZero(v)) String.format(Locale.getDefault(), "%.0f", v) else String.format(Locale.getDefault(), "%.1f", v)
                 val labels = edges.zipWithNext { a, b -> "${fmt(a)}–${fmt(b)} ${units.speed.symbol}" } + "≥ ${fmt(edges.last())} ${units.speed.symbol}"
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -315,6 +396,11 @@ fun WindRoseCard(dayRose: WindRose?, dayFailed: Boolean, client: SenseCAPClient?
     }
 }
 
+/**
+ * The rose itself: rings, N/E/S/W, and stacked band wedges scaled to the busiest sector.
+ * @param rose the counts.
+ * @param modifier layout modifier.
+ */
 /** The rose itself: rings, N/E/S/W, and stacked band wedges scaled to the busiest sector. */
 @Composable
 private fun WindRoseChart(rose: WindRose, modifier: Modifier) {

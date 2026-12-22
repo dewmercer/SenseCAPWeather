@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Networking/NWSClientTests.swift
+//
+// Purpose:
+//   Unit tests for NWSClient's forecast requests and parsing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -29,6 +37,8 @@ final class NWSClientTests: XCTestCase {
     """.data(using: .utf8)!
 
     /// A 30-period hourly response must truncate to the requested 24 hours, and the fetch must take exactly 2 requests (/points, then the hourly grid).
+    ///
+    /// - Throws: If the client call fails.
     func testFetchHourlyParsesPeriodsAndTruncates() async throws {
         var periodsJSON = "["
         for hour in 0..<30 {
@@ -64,6 +74,8 @@ final class NWSClientTests: XCTestCase {
     }
 
     /// A day period and its matching night period must merge into one daily entry with both high and low set, wind sourced from the day period.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchDailyPairsDayAndNightPeriods() async throws {
         let periodsJSON = """
         [
@@ -94,6 +106,8 @@ final class NWSClientTests: XCTestCase {
     }
 
     /// A /points response with no forecast URLs (out-of-coverage coordinate) must throw NWSError.noForecastForLocation.
+    ///
+    /// - Throws: Any error other than `NWSError`, which fails the test.
     func testMissingGridURLsThrowsNoForecastForLocation() async throws {
         MockURLProtocol.requestHandler = { _ in (200, #"{"properties": {}}"#.data(using: .utf8)!, [:]) }
 
@@ -110,6 +124,8 @@ final class NWSClientTests: XCTestCase {
     }
 
     /// A non-200 HTTP response must throw NWSError.http carrying that status code.
+    ///
+    /// - Throws: Any error other than `NWSError`, which fails the test.
     func testHTTPErrorStatusThrows() async throws {
         MockURLProtocol.requestHandler = { _ in (503, Data(), [:]) }
 
@@ -126,6 +142,8 @@ final class NWSClientTests: XCTestCase {
     }
 
     /// Every outgoing request must include a User-Agent header identifying this app, as NWS requires.
+    ///
+    /// - Throws: If no request with a User-Agent header was captured.
     func testRequestIncludesUserAgentHeader() async throws {
         let captured = Box<URLRequest>()
         MockURLProtocol.requestHandler = { request in

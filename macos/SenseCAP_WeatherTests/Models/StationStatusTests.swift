@@ -1,9 +1,19 @@
+// macos/SenseCAP_WeatherTests/Models/StationStatusTests.swift
+//
+// Purpose:
+//   Unit tests for station health warnings and station status parsing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
 /// Tests for `StationHealth` and `SenseCAPClient.parseStationStatus(from:)`.
 final class StationStatusTests: XCTestCase {
+    /// Fixed "now" for the health checks.
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    /// An online station with a full battery, reporting every 5 minutes.
     private let healthy = StationStatus(isOnline: true, isBatteryLow: false, batteryPercent: 100, reportIntervalMinutes: 5)
 
     /// Fresh readings from a healthy station: no warnings.
@@ -35,6 +45,8 @@ final class StationStatusTests: XCTestCase {
     }
 
     /// The real response shape (captured from SenseCAP) parses; -1 frequency means unknown.
+    ///
+    /// - Throws: Nothing expected; parse errors are reported by the assertions.
     func testParseStationStatus() throws {
         let json = #"{"code":"0","data":[{"device_eui":"X","latest_message_time":"2026-11-28T17:20:35.046Z","online_status":1,"battery_status":1,"battery_digit":100,"report_frequency":5}]}"#
         XCTAssertEqual(try SenseCAPClient.parseStationStatus(from: Data(json.utf8)), healthy)

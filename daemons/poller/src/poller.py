@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/poller/src/poller.py
+#
+# Purpose:
+#   The poller daemon: polls SenseCAP on a schedule and writes the latest
+#   reading to /var/tmp/SenseCAP.data.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP Poller daemon — see daemons/poller/README.md and REQUIREMENTS.md.
 
 Periodically polls the SenseCAP portal's ``view_latest_telemetry_data``
@@ -41,7 +49,9 @@ from datetime import datetime, timezone
 # relative to this file (not the cwd) so it works whether launched by
 # systemd (WorkingDirectory=this dir), by an operator from an arbitrary
 # shell location, or in-place from a repo checkout without installing.
+#: This daemon's own source directory.
 _SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+#: The shared daemons/include/src directory.
 _INCLUDE_SRC_DIR = os.path.normpath(os.path.join(_SRC_DIR, "..", "..", "include", "src"))
 sys.path.insert(0, _SRC_DIR)
 sys.path.insert(0, _INCLUDE_SRC_DIR)
@@ -132,6 +142,15 @@ def _install_signal_handlers():
     """
 
     def _handler(signum, _frame):
+        """Signal handler that unwinds the poll loop.
+
+        Args:
+            signum (int): The signal received (SIGTERM or SIGINT).
+            _frame (frame | None): Interrupted stack frame; unused.
+
+        Raises:
+            _ShutdownRequested: Always, carrying the signal's name.
+        """
         raise _ShutdownRequested(signal.Signals(signum).name)
 
     signal.signal(signal.SIGTERM, _handler)
@@ -191,6 +210,11 @@ def _write_data_file(payload, device_eui, timestamp_ms, station_status=None):
             ``sensecap_client.fetch_station_status`` (online, battery), as
             of this poll, written as the envelope's ``station_status``
             field; ``None`` (the status fetch failed) writes no such field.
+
+    Raises:
+        OSError: If the file cannot be written or moved into place.
+        ValueError, OverflowError: If ``timestamp_ms`` is outside the range
+            ``datetime`` supports.
     """
     timestamp_iso = (
         datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc)
@@ -250,6 +274,9 @@ def _run_one_poll(cfg, logger, status_tracker, last_timestamp_ms):
         — the timestamp to remember for the next call (unchanged from the
         input unless a new reading was written), and the epoch-seconds
         time the next poll should run at.
+
+    Raises:
+        OSError: If the data, status or log file cannot be written.
     """
     now = time.time()
     try:
@@ -314,6 +341,9 @@ def _sleep_until(target_epoch_seconds):
     Args:
         target_epoch_seconds (float): Epoch-seconds time to sleep until.
             If already in the past, returns immediately.
+
+    Raises:
+        _ShutdownRequested: If SIGTERM or SIGINT arrives while sleeping.
     """
     while True:
         remaining = target_epoch_seconds - time.time()
@@ -334,6 +364,10 @@ def main(argv=None):
         int: Process exit code (0 on a clean shutdown or completed
         ``--once`` run; 1 if the daemon could not even start, e.g. due to
         a config error).
+
+    Raises:
+        SystemExit: From argparse, on ``--help`` or bad arguments.
+        OSError: If the log, status or data files cannot be written.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(

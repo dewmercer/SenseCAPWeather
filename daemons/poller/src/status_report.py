@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# daemons/poller/src/status_report.py
+#
+# Purpose:
+#   Prints the poller daemon's status report from its persisted status file.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Prints a human-readable status report for the SenseCAP Poller daemon.
 
 Deliberately reads the persisted status file directly (via
@@ -13,7 +20,9 @@ Usage:
 import os
 import sys
 
+#: This daemon's own source directory.
 _SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+#: The shared daemons/include/src directory.
 _INCLUDE_SRC_DIR = os.path.normpath(os.path.join(_SRC_DIR, "..", "..", "include", "src"))
 sys.path.insert(0, _SRC_DIR)
 sys.path.insert(0, _INCLUDE_SRC_DIR)

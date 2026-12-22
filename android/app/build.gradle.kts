@@ -1,10 +1,16 @@
-// Build file for the SenseCAP Weather Android app. The build output is an
-// APK: `./gradlew assembleDebug` or `./gradlew assembleRelease`
-// (app/build/outputs/apk/<type>/). A release build is signed with the key
-// described in `android/keystore.properties` (gitignored; keys storeFile —
-// relative to android/ — storePassword, keyAlias, keyPassword). Without that
-// file a release build falls back to the local debug key, with a warning, so
-// a fresh clone still builds; scripts/release/build_release.sh refuses to.
+// android/app/build.gradle.kts
+//
+// Purpose:
+//   Gradle build file of the :app module (SDK levels, version, signing, R8, dependencies) for the
+//   SenseCAP Weather Android app. The build output is an APK: `./gradlew assembleDebug` or `./gradlew
+//   assembleRelease` (app/build/outputs/apk/<type>/). A release build is signed with the key described
+//   in `android/keystore.properties` (gitignored; keys storeFile (relative to android/), storePassword,
+//   keyAlias, keyPassword). Without that file a release build falls back to the local debug key, with a
+//   warning, so a fresh clone still builds; scripts/release/build_release.sh refuses to.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import java.util.Properties
 
 plugins {

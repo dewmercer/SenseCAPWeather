@@ -32,16 +32,33 @@
 #   -h, --help                         Show this help
 set -euo pipefail
 
+# apache/scripts/uninstall_pi.sh
+#
+# Purpose:
+#   Removes an install made by install_pi.sh, optionally keeping config.ini
+#   and removing Apache pieces. Exits 0 on success or when aborted, non-zero
+#   on failure.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
 # ---------------------------------------------------------------------------
 # Defaults / argument parsing
 # ---------------------------------------------------------------------------
+# Where the app was deployed.
 INSTALL_DIR="/opt/weatherstation"
+# Where to copy config.ini before deleting; empty means don't.
 KEEP_CONFIG_PATH=""
+# 1 to purge the apache2 package, else 0.
 PURGE_APACHE2=0
+# 1 to disable mod_cgi/mod_cgid, else 0.
 DISABLE_CGI=0
+# 1 to remove the ufw rule, else 0.
 REMOVE_FIREWALL_RULE=0
+# 1 to skip the confirmation prompt, else 0.
 ASSUME_YES=0
 
+# Prints the header help. Takes no arguments; returns awk's status.
 usage() { awk '/^#!/{next} /^set -euo pipefail/{exit} {sub(/^# ?/,""); print}' "$0"; }
 
 while [[ $# -gt 0 ]]; do
@@ -57,8 +74,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# Prints a progress message. Arguments: $* = the message. Returns 0.
 log()  { echo -e "\033[1;32m==>\033[0m $*"; }
+# Prints a warning to stderr. Arguments: $* = the message. Returns 0.
 warn() { echo -e "\033[1;33m==> WARNING:\033[0m $*" >&2; }
+# Prints an error to stderr and exits with status 1. Arguments: $* = the message.
 die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -72,12 +92,17 @@ if ! command -v apt-get >/dev/null 2>&1; then
     die "This script targets Debian/Ubuntu (needs apt-get, a2disconf, a2dismod)."
 fi
 
+# Deployed CGI script directory.
 CGI_DIR="$INSTALL_DIR/apache/cgi-bin"
+# Deployed config.ini.
 CONFIG_FILE="$INSTALL_DIR/apache/config/config.ini"
+# Installed Apache site config.
 APACHE_CONF="/etc/apache2/conf-available/weatherstation.conf"
 
+# 1 if the install directory exists, else 0.
 INSTALL_DIR_EXISTS=0
 [[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_EXISTS=1
+# 1 if the site config exists, else 0.
 APACHE_CONF_EXISTS=0
 [[ -e "$APACHE_CONF" ]] && APACHE_CONF_EXISTS=1
 

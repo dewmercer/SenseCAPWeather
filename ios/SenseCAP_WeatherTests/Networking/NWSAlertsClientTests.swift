@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Networking/NWSAlertsClientTests.swift
+//
+// Purpose:
+//   Unit tests for NWSAlertsClient against a mocked URLSession.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -33,6 +41,8 @@ final class NWSAlertsClientTests: XCTestCase {
     }
 
     /// A 200 response is normalized, and the request carries NWS's required User-Agent and the GeoJSON Accept header.
+    ///
+    /// - Throws: If the client call fails.
     func testFetchActiveParsesAlertsAndSendsHeaders() async throws {
         let seen = Box<URLRequest>()
         MockURLProtocol.requestHandler = { request in
@@ -47,6 +57,8 @@ final class NWSAlertsClientTests: XCTestCase {
     }
 
     /// NWS's 400 for a point outside its coverage means no alerts, not an error.
+    ///
+    /// - Throws: If the client call fails.
     func testOutOfCoverageReturnsNoAlerts() async throws {
         MockURLProtocol.requestHandler = { _ in (400, Data("{\"detail\": \"out of bounds\"}".utf8), [:]) }
         let alerts = try await client.fetchActive(latitude: 51.5, longitude: -0.1)

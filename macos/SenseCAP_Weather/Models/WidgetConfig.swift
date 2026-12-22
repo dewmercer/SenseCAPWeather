@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Models/WidgetConfig.swift
+//
+// Purpose:
+//   WidgetConfig, the credentials, units and position shared with the widgets, and
+//   the store that keeps it in a file in the App Group container.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Everything the Home Screen / Lock Screen widgets (and the watch's
@@ -76,6 +85,7 @@ enum WidgetConfigStore {
 
     /// Writes the JSON atomically, then restricts it to the owner.
     ///
+    /// - Parameter json: The JSON to store.
     /// - Returns: True on success.
     @discardableResult
     static func write(_ json: String) -> Bool {
@@ -92,6 +102,8 @@ enum WidgetConfigStore {
 
     /// The config the app last saved, or nil if there's none (not onboarded,
     /// or reset).
+    ///
+    /// - Returns: The decoded config, or nil if it's missing or unreadable.
     static func load() -> WidgetConfig? {
         guard let json = read() else { return nil }
         return try? JSONDecoder().decode(WidgetConfig.self, from: Data(json.utf8))

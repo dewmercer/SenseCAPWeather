@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/mqtt/src/publisher.py
+#
+# Purpose:
+#   The MQTT publisher daemon: watches the poller's data file and publishes each
+#   new reading to the MQTT broker for Home Assistant.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP MQTT Publisher daemon — see daemons/publishers/mqtt/README.md
 and REQUIREMENTS.md.
 
@@ -94,9 +102,21 @@ def _install_signal_handlers():
 
     So ``systemctl stop`` (SIGTERM) or Ctrl-C ends the daemon promptly,
     from inside its sleep, with the log closed cleanly.
+
+    Raises:
+        ValueError: If called from a thread other than the main thread.
     """
 
     def _handler(signum, _frame):
+        """Turns a received signal into an exception that unwinds the loop.
+
+        Args:
+            signum (int): The signal number (SIGTERM or SIGINT).
+            _frame (types.FrameType | None): Interrupted stack frame; unused.
+
+        Raises:
+            _ShutdownRequested: Always, carrying the signal's name.
+        """
         raise _ShutdownRequested(signal.Signals(signum).name)
 
     signal.signal(signal.SIGTERM, _handler)
@@ -184,6 +204,9 @@ def _write_last_published_timestamp_ms(timestamp_ms):
 
     Args:
         timestamp_ms (int): The reading timestamp just published.
+
+    Raises:
+        OSError: If the temporary file can't be created, written or renamed.
     """
     path = _state_path()
     fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".mqtt-publisher-state-",
@@ -219,6 +242,9 @@ def _run_one_check(cfg, logger, status_tracker, last_published_timestamp_ms):
     Returns:
         int | None: The timestamp to remember for the next check —
         unchanged unless this check published a new reading.
+
+    Raises:
+        OSError: If the last-published marker can't be written.
     """
     try:
         reading = _read_data_file()
@@ -272,6 +298,11 @@ def main(argv=None):
     Returns:
         int: 0 after a clean shutdown or a completed ``--once`` run; 1 if
         the daemon couldn't start (a config error).
+
+    Raises:
+        SystemExit: On ``--help`` or unrecognised arguments (from argparse).
+        configparser.Error: If the config file is not valid INI syntax.
+        OSError: If a log, status or state file can't be written.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(

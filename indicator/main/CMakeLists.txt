@@ -1,3 +1,10 @@
+# indicator/main/CMakeLists.txt
+# Purpose:
+#   Registers the firmware's main component: its source files, include directory and the ESP-
+#   IDF components it requires.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
 idf_component_register(
     SRCS
         "app_main.c"

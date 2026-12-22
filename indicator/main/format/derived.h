@@ -1,3 +1,9 @@
+// indicator/main/format/derived.h
+// Purpose:
+//   Interface for derived weather values: heat index, wind chill, degree days and reference
+//   evapotranspiration.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>
@@ -27,6 +33,7 @@ bool derived_wind_chill_c(double air_c, double wind_mps, double *out_c);
 // Heating and cooling degree days for one day by the mean-temperature
 // method, °C·days, each ≥ 0.
 // min_c/max_c: the day's range; heating/cooling: outputs, must not be NULL.
+// Returns: nothing (void).
 void derived_degree_days(double min_c, double max_c, double *heating, double *cooling);
 
 // Daily extraterrestrial radiation Ra (FAO-56 eqs. 21–25), MJ m⁻² day⁻¹.

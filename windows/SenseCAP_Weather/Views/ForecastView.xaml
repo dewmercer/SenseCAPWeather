@@ -1,3 +1,12 @@
+<!--
+  windows/SenseCAP_Weather/Views/ForecastView.xaml
+
+  Purpose:
+    Layout of the station Forecast tab.
+
+  Copyright (c) 2026 David Mercer
+  SPDX-License-Identifier: MIT
+-->
 <UserControl x:Class="SenseCAP_Weather.Views.ForecastView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

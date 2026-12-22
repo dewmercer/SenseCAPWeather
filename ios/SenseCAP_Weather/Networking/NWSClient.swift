@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Networking/NWSClient.swift
+//
+// Purpose:
+//   NWSClient and NWSError: hourly and daily forecasts from the National Weather
+//   Service API.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Failure modes `NWSClient`'s methods can throw.
@@ -12,6 +21,7 @@ enum NWSError: LocalizedError {
     /// coordinate (typically: the location is outside NWS's US-only coverage).
     case noForecastForLocation
 
+    /// The user-facing message for this error, in the user's language.
     var errorDescription: String? {
         switch self {
         case .http(let code):

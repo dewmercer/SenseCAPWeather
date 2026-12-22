@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
-# poller-start.sh — start the sensecap-poller systemd service.
+# daemons/poller/scripts/poller-start.sh
+#
+# Purpose:
+#   Start the sensecap-poller systemd service. Takes no arguments; the exit
+#   status is systemctl's.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # Thin wrapper around systemctl (this daemon runs under systemd once
 # installed — see daemons/poller/installer/sensecap-poller.service — so

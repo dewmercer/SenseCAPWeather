@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/Credentials.kt
+//
+// Purpose:
+//   The data class holding the station's Device EUI and SenseCAP API credentials.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 /**

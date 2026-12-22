@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/view_latest_telemetry_data.py
+#
+# Purpose:
+#   CGI endpoint proxying SenseCAP's view_latest_telemetry_data API, cached.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """CGI endpoint: GET /view_latest_telemetry_data
 
 Proxies SenseCAP's "latest telemetry data" API. Returns the most recent
@@ -34,6 +41,9 @@ def build_request(params, config):
         SenseCAP Device Data API path segment to call and `query` is the
         dict of query parameters to send it, as expected by
         `common.run()`/`common.fetch_sensecap_cached()`.
+
+    Raises:
+        ApiError: status 400 if no device_eui is supplied or configured.
     """
     query = {
         # Required by the SenseCAP API; falls back to config.ini's

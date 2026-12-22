@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Views/OnboardingView.xaml.cs
+//
+// Purpose:
+//   Code-behind for the first-run credentials form.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Windows;
 using System.Windows.Controls;
 using SenseCAP_Weather.Models;
@@ -14,12 +22,16 @@ namespace SenseCAP_Weather.Views;
 /// </summary>
 public partial class OnboardingView : UserControl
 {
+    /// <summary>Builds the form and translates its text.</summary>
     public OnboardingView()
     {
         InitializeComponent();
         Loc.TranslateTree(this);
     }
 
+    /// <summary>Checks the three fields, verifies them by fetching the latest readings, and saves them on success.</summary>
+    /// <param name="sender">The Get Started button.</param>
+    /// <param name="e">Event data.</param>
     private async void SubmitButton_Click(object sender, RoutedEventArgs e)
     {
         var deviceEUI = DeviceEuiBox.Text.Trim();
@@ -53,6 +65,8 @@ public partial class OnboardingView : UserControl
         }
     }
 
+    /// <summary>Shows an error under the form.</summary>
+    /// <param name="message">The message.</param>
     private void ShowError(string message)
     {
         ErrorText.Text = message;

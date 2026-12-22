@@ -1,3 +1,8 @@
+// indicator/main/ui/night_dim.h
+// Purpose:
+//   Interface for applying backlight brightness and night dimming.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Applies the Settings screen's Brightness and Night Dimming choices to

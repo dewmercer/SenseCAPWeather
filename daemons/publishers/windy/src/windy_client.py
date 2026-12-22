@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/windy/src/windy_client.py
+#
+# Purpose:
+#   Builds and sends Windy Stations API v2 observation uploads and
+#   interprets the responses, including rate limiting.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Windy Stations API v2 observation-upload client.
 
 Builds and sends ``GET /api/v2/observation/update``
@@ -52,6 +60,12 @@ class WindyRateLimited(WindyPublishError):
     """
 
     def __init__(self, message, retry_after):
+        """Records the failure message and when uploads may resume.
+
+        Args:
+            message (str): Description of the failure.
+            retry_after (float | None): Epoch seconds, or ``None`` if unknown.
+        """
         super().__init__(message)
         self.retry_after = retry_after
 

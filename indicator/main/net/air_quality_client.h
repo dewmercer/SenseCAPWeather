@@ -1,3 +1,8 @@
+// indicator/main/net/air_quality_client.h
+// Purpose:
+//   Interface to the Open-Meteo Air Quality API: current AQI, UTC offset and 24-hour history.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stddef.h>

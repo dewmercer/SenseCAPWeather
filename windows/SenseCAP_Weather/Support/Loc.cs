@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Support/Loc.cs
+//
+// Purpose:
+//   Looks up the app's translated strings and applies them to XAML trees.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Resources;
 using System.Windows;

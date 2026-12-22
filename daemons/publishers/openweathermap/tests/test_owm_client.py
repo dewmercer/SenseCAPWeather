@@ -1,3 +1,10 @@
+# daemons/publishers/openweathermap/tests/test_owm_client.py
+#
+# Purpose:
+#   Unit tests for OpenWeatherMap station registration and measurement upload.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/openweathermap/src/owm_client.py.
 
 Covers the registration and measurement requests' URLs and JSON bodies,
@@ -45,7 +52,17 @@ class RegisterStationTests(unittest.TestCase):
     """Unit tests for owm_client.register_station()."""
 
     def _register(self, **kwargs):
-        """Run register_station() with logged_request mocked by `kwargs`."""
+        """Run register_station() with logged_request mocked by `kwargs`.
+
+        Args:
+            **kwargs: Passed to ``mock.patch.object`` for ``logged_request``.
+
+        Returns:
+            str: The station ID.
+
+        Raises:
+            owm_client.OwmPublishError: If registration fails.
+        """
         with mock.patch.object(http_client, "logged_request", **kwargs):
             return owm_client.register_station(CONFIG, mock.MagicMock(), mock.MagicMock())
 
@@ -67,7 +84,18 @@ class PublishTests(unittest.TestCase):
     """Unit tests for owm_client.publish()."""
 
     def _publish(self, fields=None, **kwargs):
-        """Run publish() with logged_request mocked by `kwargs`."""
+        """Run publish() with logged_request mocked by `kwargs`.
+
+        Args:
+            fields (dict | None): Fields to send; None for one temperature.
+            **kwargs: Passed to ``mock.patch.object`` for ``logged_request``.
+
+        Returns:
+            str: publish()'s result.
+
+        Raises:
+            owm_client.OwmPublishError: If publish() fails.
+        """
         with mock.patch.object(http_client, "logged_request", **kwargs):
             return owm_client.publish(CONFIG, mock.MagicMock(), mock.MagicMock(), "st1", 1704067200000,
                                       {"temperature": 20.0} if fields is None else fields)

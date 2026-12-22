@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Models/KeychainStore.swift
+//
+// Purpose:
+//   KeychainStore, a small wrapper over the Keychain Services API for local and
+//   iCloud-synced string and data secrets.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import OSLog
 import Security

@@ -1,3 +1,9 @@
+// indicator/main/format/i18n.h
+// Purpose:
+//   Interface for the on-screen text translations: language selection, string lookup and
+//   localized dates.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Translations for the Indicator's on-screen text: French, German,
@@ -54,6 +60,7 @@ extern const size_t I18N_STRING_COUNT;
 // Sets the language every later tr()/date call uses. Called once at boot
 // from the stored setting, and again when pairing delivers a new one.
 // lang: any i18n_lang_t below I18N_LANG_COUNT; anything else selects English.
+// Returns: nothing (void).
 void i18n_set_language(i18n_lang_t lang);
 
 // Returns: the current language (I18N_EN until i18n_set_language() is called).
@@ -83,10 +90,11 @@ const char *tr(const char *english);
 // Portuguese.
 // month0: 0 (January) .. 11. day: 1..31. year: e.g. 2024, or -1 to omit it.
 // out/out_size: destination buffer; always NUL-terminated when out_size > 0.
+// Returns: nothing (void).
 void i18n_format_month_day(int month0, int day, int year, char *out, size_t out_size);
 
 // Returns: the strftime() pattern for a short numeric date in the current
 // language — month first in English ("%m/%d/%y"), day first elsewhere
 // ("%d/%m/%y", German "%d.%m.%y", Dutch "%d-%m-%y"); with_year false drops
-// the year ("%m/%d", "%d/%m", "%d.%m.", "%d-%m").
+// the year ("%m/%d", "%d/%m", "%d.%m.", "%d-%m"). Returns: a string literal.
 const char *i18n_numeric_date_format(bool with_year);

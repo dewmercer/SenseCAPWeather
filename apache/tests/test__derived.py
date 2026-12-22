@@ -1,3 +1,12 @@
+# apache/tests/test__derived.py
+#
+# Purpose:
+#   Unit tests for _derived against NWS tables and FAO-56 worked examples.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_derived.py, against NWS tables and FAO-56 worked examples."""
 import unittest
 

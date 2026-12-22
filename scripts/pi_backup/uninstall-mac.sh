@@ -1,4 +1,13 @@
 #!/bin/bash
+# scripts/pi_backup/uninstall-mac.sh
+#
+# Purpose:
+#   Removes the Pi backup's launchd job and installed scripts, keeping the
+#   backups. Exits 0 on success, even if the Pi is unreachable.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 #
 # uninstall-mac.sh — stop the nightly Pi backups set up by install-mac.sh.
 #

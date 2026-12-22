@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Views/OnboardingView.swift
+//
+// Purpose:
+//   The first-run sign-in screen: setup guide, shared-credentials offer and the
+//   credentials form, verified against SenseCAP before saving.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// First-run credential prompt. Runs exactly once — CredentialsStore.save()
@@ -41,6 +50,7 @@ struct OnboardingView: View {
             && !apiKey.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    /// The offer, the guide or the form, according to the current state.
     var body: some View {
         if !hasLoadedState {
             // Read once before showing anything, so the guide doesn't flash

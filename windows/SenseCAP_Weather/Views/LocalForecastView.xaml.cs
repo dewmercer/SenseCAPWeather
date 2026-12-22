@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Views/LocalForecastView.xaml.cs
+//
+// Purpose:
+//   Code-behind for the Local Forecast tab: the 7-day forecast for this PC's own
+//   location.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,13 +19,20 @@ namespace SenseCAP_Weather.Views;
 /// <summary>7-day PC-location forecast tab — see LocalForecastView.xaml's doc comment.</summary>
 public partial class LocalForecastView : UserControl
 {
+    /// <summary>Gets this PC's current position.</summary>
     private readonly LocationProvider _locationProvider = new();
+    /// <summary>Fetches the NWS or Open-Meteo forecast.</summary>
     private readonly ForecastService _forecastService = new();
+    /// <summary>Fetches Open-Meteo air-quality data.</summary>
     private readonly AirQualityClient _airQualityClient = new();
+    /// <summary>A week of hourly periods, for each day's breakdown.</summary>
     private IReadOnlyList<HourlyForecastPeriod> _hourly = [];
+    /// <summary>AQI figures from the last load; empty if that fetch failed.</summary>
     private AQIForecast _aqiForecast = AQIForecast.Empty;
+    /// <summary>Cancels the in-flight load when a newer one starts.</summary>
     private CancellationTokenSource? _loadCts;
 
+    /// <summary>Builds the view; loads on Loaded and cancels on Unloaded.</summary>
     public LocalForecastView()
     {
         InitializeComponent();
@@ -57,6 +73,8 @@ public partial class LocalForecastView : UserControl
         ModelCaptionText.Visibility = model == ForecastModel.Automatic ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    /// <summary>Locates this PC, loads the forecast and AQI and renders the days; failures are shown in the error text.</summary>
+    /// <returns>A task that completes when this load ends.</returns>
     private async Task LoadAsync()
     {
         _loadCts?.Cancel();
@@ -119,6 +137,8 @@ public partial class LocalForecastView : UserControl
         }
     }
 
+    /// <summary>Replaces the day cards.</summary>
+    /// <param name="daily">The days to show, in order.</param>
     private void RenderDays(IReadOnlyList<DailyForecastPeriod> daily)
     {
         DaysPanel.Children.Clear();
@@ -131,6 +151,8 @@ public partial class LocalForecastView : UserControl
         }
     }
 
+    /// <summary>Opens the hourly sheet for a day, or says there is none.</summary>
+    /// <param name="day">The clicked day.</param>
     private void OpenDay(DailyForecastPeriod day)
     {
         var hours = _hourly.Where(h => h.Time.ToLocalTime().Date == day.Date.ToLocalTime().Date).ToList();

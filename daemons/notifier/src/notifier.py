@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/notifier/src/notifier.py
+#
+# Purpose:
+#   The ntfy notifier daemon: the check loop that watches the poller's data
+#   file and NWS alerts and sends ntfy notifications.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP ntfy Notifier daemon — see daemons/notifier/README.md and
 REQUIREMENTS.md.
 
@@ -38,7 +46,9 @@ import time
 # Make both this daemon's own modules and the shared daemons/include/src
 # modules importable regardless of the current working directory —
 # daemons/notifier/src sits two levels below daemons/, like the poller's src.
+#: This daemon's own source directory.
 _SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+#: The shared daemons/include/src directory.
 _INCLUDE_SRC_DIR = os.path.normpath(os.path.join(_SRC_DIR, "..", "..", "include", "src"))
 sys.path.insert(0, _SRC_DIR)
 sys.path.insert(0, _INCLUDE_SRC_DIR)
@@ -98,6 +108,15 @@ def _install_signal_handlers():
     """
 
     def _handler(signum, _frame):
+        """Signal handler that unwinds the check loop.
+
+        Args:
+            signum (int): The signal received (SIGTERM or SIGINT).
+            _frame (frame | None): Interrupted stack frame; unused.
+
+        Raises:
+            _ShutdownRequested: Always, carrying the signal's name.
+        """
         raise _ShutdownRequested(signal.Signals(signum).name)
 
     signal.signal(signal.SIGTERM, _handler)
@@ -166,6 +185,10 @@ def _write_state(state, path=None):
     Args:
         state (dict): The state to save.
         path (str | None): The file; None = :func:`_state_path`.
+
+    Raises:
+        OSError: If the file cannot be written or replaced.
+        TypeError: If ``state`` holds a value JSON cannot encode.
     """
     path = path or _state_path()
     fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".notifier-state-", suffix=".tmp")
@@ -195,6 +218,9 @@ def _run_one_check(cfg, logger, status_tracker, state, started_at, now=None):
 
     Returns:
         dict: The new alert state (also written to disk when it changed).
+
+    Raises:
+        OSError: If the state, status or log file cannot be written.
     """
     now = time.time() if now is None else now
     envelope = _read_data_file()
@@ -235,6 +261,9 @@ def _run_nws_check(cfg, logger, status_tracker, state, now=None):
 
     Returns:
         dict: The new NWS state (also written to disk when it changed).
+
+    Raises:
+        OSError: If the state, status or log file cannot be written.
     """
     now = time.time() if now is None else now
     try:
@@ -264,6 +293,9 @@ def _sleep_for(seconds):
 
     Args:
         seconds (int | float): How long to sleep, at most.
+
+    Raises:
+        _ShutdownRequested: If SIGTERM or SIGINT arrives while sleeping.
     """
     target = time.time() + seconds
     while True:
@@ -306,6 +338,12 @@ def main(argv=None):
     Returns:
         int: 0 on a clean shutdown, a completed ``--once`` run, or a
         delivered ``--test``; 1 on a config error or failed ``--test``.
+
+    Raises:
+        SystemExit: From argparse, on ``--help`` or bad arguments.
+        OSError: If the log, status or state files cannot be written.
+        configparser.Error: If notifier.ini is syntactically invalid.
+        ValueError: If the configured ``server`` is not a URL with a scheme.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--once", action="store_true",

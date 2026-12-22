@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Networking/NWSAlertsClient.swift
+//
+// Purpose:
+//   NWSAlertsClient, which fetches the National Weather Service's active alerts
+//   for a coordinate.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// National Weather Service active alerts for a coordinate — mirrors

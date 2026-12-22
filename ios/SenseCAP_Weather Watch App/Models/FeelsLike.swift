@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/FeelsLike.swift
+//
+// Purpose:
+//   FeelsLike: the feels-like temperature from the NWS wind chill and heat index
+//   formulas.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// "Feels like" temperature for the Temperature tile — the US National

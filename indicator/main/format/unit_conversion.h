@@ -1,3 +1,8 @@
+// indicator/main/format/unit_conversion.h
+// Purpose:
+//   Pure unit conversions for temperature, pressure and speed.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Mirrors ios/SenseCAP_Weather/Formatting/UnitConversion.swift's constants

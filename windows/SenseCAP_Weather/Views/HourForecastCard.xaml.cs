@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Views/HourForecastCard.xaml.cs
+//
+// Purpose:
+//   Code-behind for one hour's card in the hourly forecast sheet.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,9 +19,12 @@ namespace SenseCAP_Weather.Views;
 /// <summary>One card in a day's 24-Hour Forecast sheet — see HourForecastCard.xaml's doc comment.</summary>
 public partial class HourForecastCard : UserControl
 {
+    /// <summary>The hour shown, or null before <see cref="Set"/>.</summary>
     private HourlyForecastPeriod? _period;
+    /// <summary>The nearest AQI, or null if unknown.</summary>
     private int? _aqi;
 
+    /// <summary>Builds the card and subscribes to settings changes until unloaded.</summary>
     public HourForecastCard()
     {
         InitializeComponent();
@@ -22,9 +33,14 @@ public partial class HourForecastCard : UserControl
         Unloaded += (_, _) => AppSettings.Instance.PropertyChanged -= OnSettingsChanged;
     }
 
+    /// <summary>Re-renders after any setting changes.</summary>
+    /// <param name="sender">The settings singleton.</param>
+    /// <param name="e">The changed property.</param>
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Render();
 
     /// <summary>Sets the period (and, when available, the nearest AQI figure) this card displays.</summary>
+    /// <param name="period">The hour's forecast.</param>
+    /// <param name="aqi">The nearest AQI, or null.</param>
     public void Set(HourlyForecastPeriod period, int? aqi)
     {
         _period = period;
@@ -32,6 +48,7 @@ public partial class HourForecastCard : UserControl
         Render();
     }
 
+    /// <summary>Fills the card from the stored period and AQI in the current units; does nothing before <see cref="Set"/>.</summary>
     private void Render()
     {
         if (_period is not { } period)
@@ -89,6 +106,10 @@ public partial class HourForecastCard : UserControl
         }
     }
 
+    /// <summary>The theme's colour for a severity.</summary>
+    /// <param name="severity">The severity; undefined values use Critical.</param>
+    /// <returns>The colour.</returns>
+    /// <exception cref="ResourceReferenceKeyNotFoundException">If the theme brush is missing.</exception>
     private Color SeverityColor(Severity severity) => severity switch
     {
         Severity.Good => ((SolidColorBrush)FindResource("Brush.Severity.Good")).Color,

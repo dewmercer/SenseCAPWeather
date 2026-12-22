@@ -1,3 +1,9 @@
+// indicator/main/storage/language_store.c
+// Purpose:
+//   NVS persistence of the UI language; see storage/language_store.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "language_store.h"
 
 #include "nvs.h"

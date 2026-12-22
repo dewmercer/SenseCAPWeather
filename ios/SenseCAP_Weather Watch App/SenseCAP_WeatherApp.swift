@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/SenseCAP_WeatherApp.swift
+//
+// Purpose:
+//   The watch app's entry point: creates the credential store and
+//   WatchConnectivity receiver and shows the pairing screen or the dashboard.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// App entry point: owns the top-level `@State` (credentials, WatchConnectivity
@@ -23,6 +32,7 @@ struct SenseCAP_WeatherApp: App {
         _connectivity = State(initialValue: WatchConnectivityManager(credentialsStore: store))
     }
 
+    /// The app's single window.
     var body: some Scene {
         WindowGroup {
             Group {

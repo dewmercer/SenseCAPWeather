@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/windy/src/config.py
+#
+# Purpose:
+#   Loads and validates the Windy publisher's .ini file: defaults, limits,
+#   ConfigError and load_config().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Configuration loading for the SenseCAP Windy Publisher.
 
 Mirrors ``daemons/publishers/weather_underground/src/config.py`` (same
@@ -77,6 +85,8 @@ def load_config(path=None):
     Raises:
         ConfigError: If the file is missing, missing a required section/
             key, or specifies a check interval below the allowed minimum.
+        configparser.Error: If the file is not valid INI syntax or a value has a
+            bad ``%`` interpolation (not wrapped in ConfigError).
     """
     resolved_path = path or config_path()
 

@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Models/Measurement.swift
+//
+// Purpose:
+//   MeasurementInfo: labels, units, icons and tile order for SenseCAP measurement
+//   IDs, compass-point labels and the UV Index risk scale.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Label/unit/icon metadata for SenseCAP measurement IDs — mirrors
@@ -122,6 +131,7 @@ enum MeasurementInfo {
 
     /// Severity + label per the standard UV Index risk scale.
     enum UVRisk: String {
+        /// The five UV risk categories, lowest first.
         case low = "Low", moderate = "Moderate", high = "High", veryHigh = "Very High", extreme = "Extreme"
 
         /// The badge color tier this UV Index category renders in.

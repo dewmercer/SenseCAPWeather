@@ -1,3 +1,11 @@
+# scripts/app_store_screenshots/mac_canvas.py
+#
+# Purpose:
+#   Centres a Mac window capture on a 2880x1800 gradient background for the
+#   Mac App Store.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Centres a Mac window capture on a 2880x1800 background (a Mac App Store
 screenshot size), scaling it down to fit if needed.
 
@@ -16,7 +24,18 @@ TOP, BOTTOM = (214, 230, 248), (160, 192, 228)
 
 
 def main(source, destination):
-    """Writes `source` centred on the gradient canvas to `destination`."""
+    """Writes `source` centred on the gradient canvas to `destination`.
+
+    Args:
+        source: path of the window PNG.
+        destination: path of the PNG to write.
+
+    Returns:
+        None.
+
+    Raises:
+        OSError: if the source can't be read or the destination can't be written.
+    """
     window = Image.open(source).convert("RGBA")
     canvas = Image.new("RGBA", (WIDTH, HEIGHT))
     for y in range(HEIGHT):

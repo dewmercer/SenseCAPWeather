@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Formatting/UnitConversion.cs
+//
+// Purpose:
+//   Unit conversion and rounding maths for temperature, pressure and speed.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 namespace SenseCAP_Weather.Formatting;
 
 /// <summary>
@@ -88,8 +96,12 @@ public static class UnitConversion
     public static double MphToMps(double milesPerHour) => milesPerHour / 2.236936;
 
     /// <summary>Rounds <paramref name="value"/> to 1 decimal place.</summary>
+    /// <param name="value">Any finite number.</param>
+    /// <returns>The rounded value.</returns>
     private static double Round10(double value) => Math.Round(value * 10, MidpointRounding.AwayFromZero) / 10;
 
     /// <summary>Rounds <paramref name="value"/> to 2 decimal places — used for inHg, where 1 decimal (as <see cref="Round10"/> gives every other conversion here) is too coarse to show meaningful pressure movement.</summary>
+    /// <param name="value">Any finite number.</param>
+    /// <returns>The rounded value.</returns>
     private static double Round100(double value) => Math.Round(value * 100, MidpointRounding.AwayFromZero) / 100;
 }

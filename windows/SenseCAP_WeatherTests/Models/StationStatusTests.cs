@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/StationStatusTests.cs
+//
+// Purpose:
+//   Tests for station warnings and station status parsing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
@@ -9,7 +17,9 @@ namespace SenseCAP_WeatherTests.Models;
 [TestClass]
 public class StationStatusTests
 {
+    /// <summary>Fixed "now" for the tests, Unix 1,800,000,000.</summary>
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+    /// <summary>An online station with a full, healthy battery reporting every 5 minutes.</summary>
     private static readonly StationStatus Healthy = new(true, false, 100, 5);
 
     /// <summary>Fresh readings from a healthy station: no warnings.</summary>

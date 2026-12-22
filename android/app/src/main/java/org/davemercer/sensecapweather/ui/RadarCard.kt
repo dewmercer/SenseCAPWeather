@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/RadarCard.kt
+//
+// Purpose:
+//   The Radar card: an osmdroid map with RainViewer's past radar frames animating over it.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import android.annotation.SuppressLint
@@ -69,6 +77,7 @@ import kotlin.math.cos
 /** Frame list reload interval, ms (10 minutes; RainViewer adds a frame every 10). */
 private const val RELOAD_MS = 600_000L
 
+/** Milliseconds between animation frames (0.7 s, as on iOS). */
 /** Seconds between animation frames (0.7 s, as on iOS). */
 private const val FRAME_INTERVAL_MS = 700L
 
@@ -78,6 +87,7 @@ private const val BANNER_DELAY_MS = 1_000L
 /** Map zoom level on open (~1,500 km across). */
 private const val INITIAL_ZOOM = 6.0
 
+/** Closest allowed zoom level (~50 km across); past RainViewer's maximum tile zoom the radar tiles are upscaled. */
 /** Closest allowed zoom level (~50 km across); RainViewer's free tiles stop at 10. */
 private const val MAX_ZOOM = 10.0
 
@@ -94,22 +104,38 @@ private const val RADAR_ALPHA = 179
  */
 private val sharedTileStore by lazy { RadarTileStore(Http.client, decode = { BitmapFactory.decodeByteArray(it, 0, it.size) }) }
 
+/**
+ * Web Mercator x for a longitude.
+ * @param lon degrees, −180…180.
+ * @return 0…1 from the left.
+ */
 /** Web Mercator: longitude → 0…1. */
 private fun mercX(lon: Double) = (lon + 180) / 360
 
+/**
+ * Web Mercator y for a latitude.
+ * @param lat degrees; clamped to ±85.05112878.
+ * @return 0…1 from the top.
+ */
 /** Web Mercator: latitude → 0…1 from the top. */
 private fun mercY(lat: Double): Double {
     val r = lat.coerceIn(-85.05112878, 85.05112878) * PI / 180
     return (1 - ln(tan(r) + 1 / cos(r)) / PI) / 2
 }
 
+/**
+ * The inverse of [mercY].
+ * @param y 0…1 from the top.
+ * @return latitude, degrees.
+ */
 /** 0…1 from the top → latitude. */
 private fun latOf(y: Double) = atan(sinh(PI * (1 - 2 * y))) * 180 / PI
 
 /**
- * Animates RainViewer's past frames over an osmdroid map — the Android counterpart of
- * RadarMapView.Coordinator: frames are shown only once their visible tiles are in (or have failed),
- * playback skips frames that aren't ready, and a banner appears if nothing is ready after a second.
+ * Animates RainViewer's past frames over an osmdroid map — the Android counterpart of RadarMapView.Coordinator: frames
+ * are shown only once their visible tiles are in (or have failed), playback skips frames that aren't ready, and a
+ * banner appears if nothing is ready after a second.
+ * @property map the map this overlay draws on.
  */
 private class RadarController(val map: MapView) : Overlay() {
     /** Downloaded radar tiles, shared by every frame; handles RainViewer's 429 pauses. */
@@ -139,18 +165,38 @@ private class RadarController(val map: MapView) : Overlay() {
     /** Draws radar tiles at [RADAR_ALPHA] opacity, smoothed when scaled. */
     private val paint = Paint().apply { alpha = RADAR_ALPHA; isFilterBitmap = true }
 
+    /**
+     * The map's current radar zoom.
+     * @return the zoom level rounded, 0…20.
+     */
     /** The map's current radar zoom. */
     private fun zoom() = map.zoomLevelDouble.roundToInt().coerceIn(0, 20)
 
+    /**
+     * The visible area's tiles.
+     * @param z zoom level.
+     * @return (x, y) pairs.
+     */
     /** The visible area's tiles at [z], as (x, y). */
     private fun visibleTiles(z: Int): List<Pair<Int, Int>> {
         val box = map.boundingBox
         return RadarTiles.tiles(mercX(box.lonWest), mercY(box.latNorth), mercX(box.lonEast), mercY(box.latSouth), z)
     }
 
+    /**
+     * Frame [index]'s tile URL template.
+     * @param index 0 until frames.size.
+     * @return the template.
+     * @throws IndexOutOfBoundsException if [index] is out of range.
+     */
     /** @return frame [index]'s tile URL template. @param index 0 until frames.size. */
     private fun template(index: Int) = RainViewerClient.tileTemplate(host, frames[index])
 
+    /**
+     * The source tiles a frame needs for the current view.
+     * @param index 0 until frames.size.
+     * @return the distinct tile keys.
+     */
     /** The source tiles frame [index] needs for the current view. */
     private fun needed(index: Int): List<RadarTileKey> {
         val z = zoom()
@@ -158,9 +204,18 @@ private class RadarController(val map: MapView) : Overlay() {
         return visibleTiles(z).map { (x, y) -> RadarTiles.source(t, z, x, y).key }.distinct()
     }
 
+    /**
+     * Whether a frame can be shown.
+     * @param index 0 until frames.size.
+     * @return true when at least one tile for the current view is loaded and every other has failed.
+     */
     /** @return true when frame [index] has every tile for the current view loaded or failed. */
     private fun ready(index: Int) = store.isComplete(needed(index))
 
+    /**
+     * Takes a new frame list (keeping the shown frame if it's still in it).
+     * @param maps the newest frame list.
+     */
     /** Takes a new frame list (keeping the shown frame if it's still in it). */
     fun update(maps: RainViewerClient.Maps) {
         if (maps.host == host && maps.past.map { it.path } == frames.map { it.path }) return
@@ -199,6 +254,10 @@ private class RadarController(val map: MapView) : Overlay() {
         }
     }
 
+    /**
+     * Draws frame [index] and re-times the waiting banner.
+     * @param index 0 until frames.size.
+     */
     /** Draws frame [index] (0 until frames.size) and re-times the waiting banner. */
     private fun show(index: Int) {
         current = index
@@ -229,6 +288,12 @@ private class RadarController(val map: MapView) : Overlay() {
         if (System.currentTimeMillis() - since >= BANNER_DELAY_MS) waiting = true
     }
 
+    /**
+     * Draws the current frame's tiles, fetching any that are missing.
+     * @param canvas the map canvas.
+     * @param mapView the map, for its projection.
+     * @param shadow true on the shadow pass, which draws nothing.
+     */
     override fun draw(canvas: Canvas, mapView: MapView, shadow: Boolean) {
         if (shadow) return
         val index = current ?: return
@@ -261,8 +326,9 @@ private class RadarController(val map: MapView) : Overlay() {
 }
 
 /**
- * The Radar card: an OpenStreetMap map centred on the station with RainViewer's last ~2 hours of
- * radar animating over it, a Play/Pause button, the shown frame's time, and both attributions.
+ * The Radar card: an OpenStreetMap map centred on the station with RainViewer's last ~2 hours of radar animating over
+ * it, a Play/Pause button, the shown frame's time, and both attributions.
+ * @param position the station's position.
  */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
@@ -304,7 +370,17 @@ fun RadarCard(position: DevicePosition) {
             })
             map.overlays.add(CopyrightOverlay(context))
             map.addMapListener(object : org.osmdroid.events.MapListener {
+                /**
+                 * The map scrolled: fetch the newly visible tiles.
+                 * @param event the scroll event.
+                 * @return false, leaving the event unconsumed.
+                 */
                 override fun onScroll(event: org.osmdroid.events.ScrollEvent?): Boolean { c.prefetch(); return false }
+                /**
+                 * The map zoomed: fetch the tiles for the new zoom.
+                 * @param event the zoom event.
+                 * @return false, leaving the event unconsumed.
+                 */
                 override fun onZoom(event: org.osmdroid.events.ZoomEvent?): Boolean { c.prefetch(); return false }
             })
         }

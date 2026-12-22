@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/DevicePosition.swift
+//
+// Purpose:
+//   DevicePosition and DeviceInfo, the station's registered latitude/longitude and
+//   display name as SenseCAP reports them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The weather station's own registered position on SenseCAP (Device

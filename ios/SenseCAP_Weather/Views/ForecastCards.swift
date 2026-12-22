@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Views/ForecastCards.swift
+//
+// Purpose:
+//   The card views shared by the two forecast screens: day cards, hour cards and the
+//   one-day hourly sheet.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// Card views shared by ForecastView (station-position forecast) and
@@ -31,6 +40,7 @@ struct DayHourlyForecastView: View {
         return day.date.formatted(.dateTime.weekday(.wide).month().day())
     }
 
+    /// The sheet: a grid of the day's hour cards with a Done button.
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -66,8 +76,10 @@ struct HourForecastCard: View {
     /// HistoryChartView, so this card updates immediately if a preference
     /// changes while the forecast screen is already open.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The chosen wind-speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
 
+    /// The card: time, icon, temperature, rain chance, wind, gust and AQI.
     var body: some View {
         VStack(spacing: 5) {
             Text(period.time, format: .dateTime.hour().minute())
@@ -124,6 +136,7 @@ struct DayForecastCard: View {
     /// The user's currently-selected display units (Settings menu on
     /// DashboardView) — same `@AppStorage`-same-key pattern as HourForecastCard.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The chosen wind-speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
 
     /// The card's day label: "Today"/"Tomorrow" or an abbreviated weekday.
@@ -134,6 +147,7 @@ struct DayForecastCard: View {
         return period.date.formatted(.dateTime.weekday(.abbreviated))
     }
 
+    /// The card: day, icon, high/low, wind, gusts, AQI and summary.
     var body: some View {
         VStack(spacing: 6) {
             Text(dayLabel)

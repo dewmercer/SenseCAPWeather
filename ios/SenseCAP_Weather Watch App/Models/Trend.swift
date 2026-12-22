@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/Trend.swift
+//
+// Purpose:
+//   ValueTrend, Trend (the 3-hour change, its direction and display text) and
+//   DailySummary, the 24-hour ranges and trends behind the dashboard rows.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// How a measurement has changed over the last `Trend.windowSeconds`, in

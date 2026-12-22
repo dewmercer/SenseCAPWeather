@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/AstronomyTests.cs
+//
+// Purpose:
+//   Tests for sunrise/sunset and moon phase calculations.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 
@@ -11,6 +19,11 @@ public class AstronomyTests
     private static readonly TimeZoneInfo Seattle = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles");
 
     /// <summary>Local noon on a date in a zone.</summary>
+    /// <param name="y">Year.</param>
+    /// <param name="m">Month, 1-12.</param>
+    /// <param name="d">Day of month.</param>
+    /// <param name="zone">Time zone.</param>
+    /// <returns>Noon with the zone's offset.</returns>
     private static DateTimeOffset Noon(int y, int m, int d, TimeZoneInfo zone)
     {
         var local = new DateTime(y, m, d, 12, 0, 0);
@@ -18,6 +31,10 @@ public class AstronomyTests
     }
 
     /// <summary>Minutes after local midnight.</summary>
+    /// <param name="moment">The time; must not be null.</param>
+    /// <param name="zone">Time zone.</param>
+    /// <returns>Minutes, 0 up to 1440.</returns>
+    /// <exception cref="InvalidOperationException">When <paramref name="moment"/> is null.</exception>
     private static double Minutes(DateTimeOffset? moment, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(moment!.Value, zone).TimeOfDay.TotalMinutes;
 
     /// <summary>Seattle on the 2026 June solstice: sunrise 5:11, sunset 21:11 PDT (±3 min).</summary>

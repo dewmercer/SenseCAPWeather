@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Networking/NWSClientTests.cs
+//
+// Purpose:
+//   Tests for the NWS forecast client with a mocked HttpClient.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using System.Net;
 using System.Text;
@@ -16,9 +24,12 @@ namespace SenseCAP_WeatherTests.Networking;
 [TestClass]
 public sealed class NWSClientTests
 {
+    /// <summary>Stub handler behind the client under test.</summary>
     private MockHttpMessageHandler _handler = null!;
+    /// <summary>The client under test.</summary>
     private NWSClient _client = null!;
 
+    /// <summary>Creates a client on a mocked HttpClient for each test.</summary>
     [TestInitialize]
     public void Setup()
     {
@@ -27,19 +38,26 @@ public sealed class NWSClientTests
         _client = new NWSClient(httpClient);
     }
 
+    /// <summary>Builds a JSON response.</summary>
+    /// <param name="status">HTTP status code.</param>
+    /// <param name="body">Response body.</param>
+    /// <returns>The response.</returns>
     private static HttpResponseMessage JsonResponse(int status, string body) => new((HttpStatusCode)status)
     {
         Content = new StringContent(body, Encoding.UTF8, "application/json"),
     };
 
+    /// <summary>A /points response naming the forecast and hourly URLs.</summary>
     private const string PointsBody = """
     {"properties": {"forecast": "https://api.weather.gov/gridpoints/X/1,1/forecast", "forecastHourly": "https://api.weather.gov/gridpoints/X/1,1/forecast/hourly"}}
     """;
 
     /// <summary>FetchHourlyAsync must resolve the coordinate via /points, then parse the hourly grid's periods.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchHourlyResolvesGridThenParsesPeriods()
     {
+        // Canned hourly forecast with one period.
         const string hourlyBody = """
         {"properties": {"periods": [
             {"startTime": "2024-01-01T00:00:00-05:00", "isDaytime": true, "shortForecast": "Sunny",
@@ -56,9 +74,11 @@ public sealed class NWSClientTests
     }
 
     /// <summary>FetchDailyAsync must pair a day period and its following night period into one DailyForecastPeriod (high from day, low from night).</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchDailyPairsDayAndNightPeriods()
     {
+        // Canned daily forecast: one day period and one night period.
         const string dailyBody = """
         {"properties": {"periods": [
             {"startTime": "2024-01-01T06:00:00-05:00", "isDaytime": true, "shortForecast": "Sunny", "temperature": 70, "temperatureUnit": "F"},
@@ -74,6 +94,7 @@ public sealed class NWSClientTests
     }
 
     /// <summary>A /points response with no forecast URLs must throw NWSException(NoForecastForLocation).</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task NoForecastUrlsThrowsNoForecastForLocation()
     {
@@ -84,6 +105,7 @@ public sealed class NWSClientTests
     }
 
     /// <summary>A non-200 status from any NWS request must throw NWSException(Http) with that status code.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task HttpErrorStatusThrows()
     {
