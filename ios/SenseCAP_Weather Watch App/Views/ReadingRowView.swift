@@ -14,8 +14,8 @@ struct ReadingRowView: View {
     /// failed, or a measurement that never gets one, like Wind Direction:
     /// see `SenseCAPClient.extremesExcludedMeasurementIDs`).
     var extremes: ValueRange? = nil
-    /// This measurement's 3-hour trend (raw unit) — only Temperature and
-    /// Barometric Pressure get one (see `Trend`); nil for no line.
+    /// This measurement's 3-hour trend (raw unit) — only Temperature, Humidity
+    /// and Barometric Pressure get one (see `Trend`); nil for no line.
     var trend: ValueTrend? = nil
     /// The feels-like temperature in °C (see `FeelsLike`) — only for the Air
     /// Temperature row, and only when wind chill or heat index applies.

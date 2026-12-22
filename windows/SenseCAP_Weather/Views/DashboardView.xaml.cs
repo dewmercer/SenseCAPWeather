@@ -28,7 +28,7 @@ public partial class DashboardView : UserControl
     private DateTimeOffset? _latestReadingTime;
     /// <summary>The station's SenseCAP health, or null until that fetch first succeeds; kept on a failed refresh.</summary>
     private StationStatus? _stationStatus;
-    /// <summary>Temperature's and Barometric Pressure's 3-hour trends (raw units), from the same fetch as <see cref="_dailyExtremes"/> and kept the same way.</summary>
+    /// <summary>Temperature's, Humidity's and Barometric Pressure's 3-hour trends (raw units), from the same fetch as <see cref="_dailyExtremes"/> and kept the same way.</summary>
     private IReadOnlyDictionary<string, ValueTrend> _dailyTrends = new Dictionary<string, ValueTrend>();
     /// <summary>The latest readings, for the feels-like calculation (it needs temperature, humidity, and wind together).</summary>
     private IReadOnlyList<Reading> _readings = [];

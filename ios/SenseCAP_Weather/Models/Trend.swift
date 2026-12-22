@@ -11,8 +11,8 @@ struct ValueTrend: Equatable {
     let to: Double
 }
 
-/// The 3-hour trend shown on the Temperature and Barometric Pressure
-/// tiles (e.g. "+1.2 hPa in 3h", with a rising/falling/steady arrow). A
+/// The 3-hour trend shown on the Temperature, Humidity and Barometric
+/// Pressure tiles (e.g. "+1.2 hPa in 3h", with a rising/falling/steady arrow). A
 /// falling barometer is the classic home-station forecasting signal, and
 /// three hours is the standard window for it (the WMO's "pressure
 /// tendency"). Computed from the same all-measurements 24-hour history the
@@ -30,9 +30,9 @@ enum Trend {
 
     /// The measurements that get a trend line, and the change (in their raw
     /// unit) below which they count as "steady": Temperature 0.5 °C
-    /// (about 1 °F), Barometric Pressure 70 Pa (0.7 hPa, about 0.02 inHg —
+    /// (about 1 °F), Humidity 3 %RH, Barometric Pressure 70 Pa (0.7 hPa, about 0.02 inHg —
     /// the usual barometer "steady" band).
-    static let steadyThresholds: [String: Double] = ["4097": 0.5, "4101": 70]
+    static let steadyThresholds: [String: Double] = ["4097": 0.5, "4098": 3, "4101": 70]
 
     /// Which way a trend points, for its arrow.
     enum Direction: Equatable {
@@ -96,7 +96,7 @@ enum Trend {
     ///
     /// - Parameters:
     ///   - trend: The trend, in raw units.
-    ///   - measurementID: Its measurement ("4097" or "4101").
+    ///   - measurementID: Its measurement ("4097", "4098" or "4101").
     ///   - unit: SenseCAP's raw unit for it, used if it has no conversion.
     ///   - preferences: The user's display units.
     /// - Returns: The signed change, unit, and window.

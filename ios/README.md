@@ -587,7 +587,7 @@ Indicator, or the web page, which keep the default order.
 
 ## Trends and feels-like
 
-The Temperature and Barometric Pressure tiles carry a third line under
+The Temperature, Humidity and Barometric Pressure tiles carry a third line under
 their 24-hour low/high: the change over the last 3 hours, with an arrow
 (`arrow.up.right` / `arrow.down.right` / `arrow.right`), e.g. "↗ +1.2 hPa in
 3h". Three hours is the WMO's standard "pressure tendency" window, and a
@@ -595,7 +595,7 @@ falling barometer is the classic home-station forecasting signal.
 `Models/Trend.swift` compares the newest reading with the one closest to 3
 hours before it. That reading must be within 45 minutes of the 3-hour mark,
 or no line is shown, so a gap in the history can't pass a 6-hour change off
-as a 3-hour one. A change under 0.5 °C or 70 Pa (0.7 hPa) counts as steady.
+as a 3-hour one. A change under 0.5 °C, 3 %RH or 70 Pa (0.7 hPa) counts as steady.
 Both ends are converted to the user's units before subtracting, so a
 temperature change has no +32 offset. inHg gets two decimals, everything
 else one, and a change that rounds to zero shows no sign. The trend comes

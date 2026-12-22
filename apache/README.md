@@ -335,11 +335,11 @@ is the baseline.
 
 ## Trends, feels-like, and station warnings (current_weather.py / current_weather_txt.py)
 
-The Temperature and Barometric Pressure tiles show the change over the
+The Temperature, Humidity and Barometric Pressure tiles show the change over the
 last 3 hours under their low/high line, e.g. "↗ +1.2 hPa in 3h".
 `_weather_readings.py`'s `trend_from_points()` compares the newest reading
 with the one closest to 3 hours earlier, which must be within 45 minutes of
-that mark. A change under 0.5 °C or 70 Pa counts as steady (→), and
+that mark. A change under 0.5 °C, 3 %RH or 70 Pa counts as steady (→), and
 `format_trend()` converts both ends to the display units before
 subtracting. The trend comes out of the same all-measurements 24-hour
 `list_telemetry_data` request as the low/high line: `fetch_daily_summary()`

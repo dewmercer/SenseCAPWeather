@@ -120,7 +120,7 @@ reading.
   line to read exact values. The chart shows the lowest and highest values
   in view.
 - **Highs and lows.** Each tile shows the last 24 hours' low and high.
-- **Trends.** Temperature and pressure show how much they've changed over
+- **Trends.** Temperature, humidity and pressure show how much they've changed over
   the last 3 hours, with an arrow. A falling barometer is the classic sign
   of worsening weather.
 - **Feels like.** When it's cold and windy, or hot and humid, the

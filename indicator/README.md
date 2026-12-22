@@ -1141,7 +1141,7 @@ The same extra tile lines as the iOS app (see
 extra lines of each tile's existing low/high label, so they add no layout
 gap:
 
-- **3-hour trend** on Temperature and Barometric Pressure, e.g.
+- **3-hour trend** on Temperature, Humidity and Barometric Pressure, e.g.
   "+1.2 hPa in 3h" (`format/trend.c`). It's computed from the 24-hour
   history `net/history_cache.h` already holds, so it needs no extra
   request, and uses the same 3-hour window, 45-minute tolerance and

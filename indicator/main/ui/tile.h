@@ -203,7 +203,7 @@ void tile_set_feels_like(lv_obj_t *tile, bool has_feels_like, double feels_like_
 // secondary lines under its value: the low/high line (left off when
 // there's no cached history yet, and always for Wind Direction ("4104"),
 // whose numeric min/max is meaningless), the 3-hour trend for Air
-// Temperature/Barometric Pressure (format/trend.h, from the same cached
+// Temperature/Humidity/Barometric Pressure (format/trend.h, from the same cached
 // history), and the feels-like line set by tile_set_feels_like(). Called by every tile_update*() function, and by
 // dashboard_tileview_refresh_extremes() right after each history refresh.
 // tile: a card returned by one of the tile_create*() functions; must not

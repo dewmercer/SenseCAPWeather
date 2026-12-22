@@ -1,7 +1,7 @@
 #pragma once
 
-// The 3-hour trend shown on the Temperature and Barometric Pressure
-// tiles (e.g. "+1.2 hPa in 3h") — the Indicator's port of
+// The 3-hour trend shown on the Temperature, Humidity and Barometric
+// Pressure tiles (e.g. "+1.2 hPa in 3h") — the Indicator's port of
 // ios/SenseCAP_Weather/Models/Trend.swift. Three hours is the standard
 // barometric "pressure tendency" window. Computed from the same cached
 // 24-hour history the tiles' low/high line and charts already use
@@ -22,10 +22,10 @@
 // doesn't pass a 6-hour change off as a 3-hour one.
 #define TREND_TOLERANCE_SECONDS (45 * 60)
 
-// Whether a measurement gets a trend line — Temperature ("4097") and
-// Barometric Pressure ("4101") only.
+// Whether a measurement gets a trend line — Temperature ("4097"),
+// Humidity ("4098") and Barometric Pressure ("4101") only.
 // measurement_id: NUL-terminated measurement_id; must not be NULL.
-// Returns: true for "4097"/"4101", false otherwise.
+// Returns: true for "4097"/"4098"/"4101", false otherwise.
 bool trend_applies(const char *measurement_id);
 
 // Works out the change over the last TREND_WINDOW_SECONDS from one
@@ -48,7 +48,7 @@ bool trend_compute(const sensecap_history_point_t *points, size_t count, double 
 // than a typographic minus: LVGL's built-in fonts have no U+2212 glyph.
 // out: caller-owned buffer for the NUL-terminated text; must not be NULL.
 // out_size: capacity of `out` in bytes; 32 is plenty.
-// measurement_id: the trend's measurement ("4097"/"4101"); must not be NULL.
+// measurement_id: the trend's measurement ("4097"/"4098"/"4101"); must not be NULL.
 // from, to: the trend's two values, raw unit.
 // fallback_unit: the raw unit, used when no conversion applies; must not
 // be NULL.

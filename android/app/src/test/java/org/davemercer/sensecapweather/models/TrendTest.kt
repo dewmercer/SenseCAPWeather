@@ -36,6 +36,8 @@ class TrendTest {
         assertEquals(TrendDirection.RISING, Trend.direction(ValueTrend(101_000.0, 101_200.0), "4101"))
         assertEquals(TrendDirection.FALLING, Trend.direction(ValueTrend(20.0, 19.2), "4097"))
         assertEquals(TrendDirection.STEADY, Trend.direction(ValueTrend(20.0, 20.3), "4097"))
+        assertEquals(TrendDirection.STEADY, Trend.direction(ValueTrend(50.0, 52.0), "4098"))
+        assertEquals(TrendDirection.RISING, Trend.direction(ValueTrend(50.0, 53.0), "4098"))
     }
 
     /** The UI wraps this in the translated "%1$s in 3h". */

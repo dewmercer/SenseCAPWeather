@@ -45,6 +45,8 @@ public class TrendTests
         Assert.AreEqual(TrendDirection.Rising, Trend.Direction(new ValueTrend(101_000, 101_200), "4101"));
         Assert.AreEqual(TrendDirection.Falling, Trend.Direction(new ValueTrend(20, 19.2), "4097"));
         Assert.AreEqual(TrendDirection.Steady, Trend.Direction(new ValueTrend(20, 20.3), "4097"));
+        Assert.AreEqual(TrendDirection.Steady, Trend.Direction(new ValueTrend(50, 52), "4098"));
+        Assert.AreEqual(TrendDirection.Rising, Trend.Direction(new ValueTrend(50, 53), "4098"));
     }
 
     /// <summary>Both ends convert before subtracting (no +32 offset), with 2 decimals for inHg.</summary>
