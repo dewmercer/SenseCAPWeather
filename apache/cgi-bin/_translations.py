@@ -180,6 +180,15 @@ TRANSLATIONS = {
         'pt-BR': 'Celsius (°C)',
         'pt-PT': 'Celsius (°C)',
     },
+    'Skip to readings': {
+        'fr': 'Aller aux mesures',
+        'de': 'Zu den Messwerten springen',
+        'es': 'Saltar a las lecturas',
+        'it': 'Vai alle misure',
+        'nl': 'Ga naar de metingen',
+        'pt-BR': 'Ir para as leituras',
+        'pt-PT': 'Ir para as leituras',
+    },
     'Close': {
         'fr': 'Fermer',
         'de': 'Schließen',

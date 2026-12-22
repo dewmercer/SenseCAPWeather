@@ -126,7 +126,9 @@ static void strip_draw_cb(lv_event_t *e)
             lv_area_t box = {(lv_coord_t)(x - 12), area.y1 + 2, (lv_coord_t)(x + 12), area.y2 - 2};
             lv_draw_rect(ctx, &hi, &box);
         }
-        draw_arrow(ctx, x, cy, wind_arrows_rotation(s_convention, s_arrows[i].degrees), STRIP_ARROW_LENGTH, 3,
+        // Longer arrows mean stronger wind, so speed doesn't rely on colour alone.
+        draw_arrow(ctx, x, cy, wind_arrows_rotation(s_convention, s_arrows[i].degrees),
+                   STRIP_ARROW_LENGTH * wind_arrows_needle_scale(s_arrows[i].has_speed, s_arrows[i].speed_mps), 3,
                    speed_color(s_arrows[i].has_speed, s_arrows[i].speed_mps), LV_OPA_COVER);
     }
 }

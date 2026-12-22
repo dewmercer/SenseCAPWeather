@@ -605,7 +605,8 @@ struct HistoryChartView: View {
                 .symbol {
                     WindArrowShape()
                         .fill(WindSpeedPalette.color(forMPS: arrow.speedMPS))
-                        .frame(width: 11, height: 20)
+                        // Longer arrows mean stronger wind, so speed doesn't rely on colour alone.
+                        .frame(width: 11 * WindArrows.needleScale(forMPS: arrow.speedMPS), height: 20 * WindArrows.needleScale(forMPS: arrow.speedMPS))
                         .rotationEffect(.degrees(windArrowConvention.rotation(forWindDirection: arrow.degrees)))
                 }
         }

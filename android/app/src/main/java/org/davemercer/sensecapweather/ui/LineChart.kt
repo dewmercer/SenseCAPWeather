@@ -29,6 +29,7 @@ import org.davemercer.sensecapweather.formatting.ReadingFormatter
 import org.davemercer.sensecapweather.models.HistoryPoint
 import org.davemercer.sensecapweather.models.WindArrow
 import org.davemercer.sensecapweather.models.WindArrowConvention
+import org.davemercer.sensecapweather.models.WindArrows
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -183,7 +184,8 @@ fun LineChart(
                 windStrip.arrows.filter { it.date.epochSecond in x0.toLong()..x1.toLong() }.forEach { arrow ->
                     val x = (plot.left + (arrow.date.epochSecond - x0) / (x1 - x0) * plot.width).toFloat()
                     drawWindArrow(
-                        Offset(x, rowY), 11.dp.toPx(), 20.dp.toPx(),
+                        // Longer arrows mean stronger wind, so speed doesn't rely on colour alone.
+                        Offset(x, rowY), 11.dp.toPx() * WindArrows.needleScale(arrow.speedMPS).toFloat(), 20.dp.toPx() * WindArrows.needleScale(arrow.speedMPS).toFloat(),
                         windStrip.convention.rotation(arrow.degrees).toFloat(), windSpeedColor(arrow.speedMPS),
                     )
                 }

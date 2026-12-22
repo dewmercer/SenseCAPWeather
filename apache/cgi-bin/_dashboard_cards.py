@@ -522,8 +522,10 @@ def render_radar_section(lat, lon):
     if (!on) {{ showNewestReady(); }}
   }}
   playBtn.addEventListener('click', function () {{ setPlaying(!playing); }});
+  // Start paused when the visitor's system asks for reduced motion.
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   load().then(function () {{
-    setPlaying(true);
+    setPlaying(!reduceMotion);
     // A failed reload keeps the frames already on screen.
     setInterval(function () {{ load().catch(function () {{}}); }}, RELOAD_MS);
   }}).catch(function () {{

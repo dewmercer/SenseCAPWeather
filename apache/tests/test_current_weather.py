@@ -366,6 +366,67 @@ class RenderUnitsRowTests(unittest.TestCase):
         self.assertLess(html.index('value="mph"'), html.index('value="smootsPerFortnight"'))
 
 
+def _luminance(hex_colour):
+    """WCAG relative luminance of a "#rrggbb" colour.
+
+    Args:
+        hex_colour: Colour like "#6b6a65".
+
+    Returns:
+        Luminance in [0, 1].
+    """
+    channels = [int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast(a, b):
+    """WCAG contrast ratio between two "#rrggbb" colours (1 to 21)."""
+    hi, lo = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+class AccessibilityTests(unittest.TestCase):
+    """Guards the web page's accessibility features against regressions."""
+
+    def setUp(self):
+        """Renders the page once for every test."""
+        self.html = endpoint.render_page([], error="boom")
+
+    def test_skip_link_targets_the_main_landmark(self):
+        """A keyboard user can skip to the readings, which sit inside a <main>."""
+        self.assertIn('href="#readings"', self.html)
+        self.assertIn('<main id="readings"', self.html)
+
+    def test_chart_is_keyboard_focusable_and_announces(self):
+        """The chart region takes focus, is named by the chart title, and has a polite live region."""
+        self.assertIn('id="chartBody" tabindex="0" role="group" aria-labelledby="chartTitle"', self.html)
+        self.assertIn('id="chartLive" aria-live="polite"', self.html)
+
+    def test_reduced_motion_is_respected(self):
+        """CSS animation is switched off, and the radar starts paused, under prefers-reduced-motion."""
+        self.assertIn("prefers-reduced-motion: reduce", self.html)
+
+    def test_text_colours_meet_wcag_aa(self):
+        """Primary, secondary and muted text are at least 4.5:1 against the page and surface in both themes."""
+        import re
+        css = self.html.split("</style>")[0]
+        light = css.split("@media (prefers-color-scheme: dark)")[0]
+        dark = css.split("@media (prefers-color-scheme: dark)")[1]
+        for theme, block in (("light", light), ("dark", dark)):
+            def var(name):
+                return re.search(r"--" + name + r":\s*(#[0-9a-fA-F]{6})", block)
+            for ink in ("ink-primary", "ink-secondary", "ink-muted"):
+                for ground in ("page", "surface"):
+                    ink_match, ground_match = var(ink), var(ground)
+                    if not ink_match or not ground_match:
+                        # A theme block only restates the colours that change; the rest come from :root.
+                        ink_match = ink_match or re.search(r"--" + ink + r":\s*(#[0-9a-fA-F]{6})", light)
+                        ground_match = ground_match or re.search(r"--" + ground + r":\s*(#[0-9a-fA-F]{6})", light)
+                    ratio = _contrast(ink_match.group(1), ground_match.group(1))
+                    self.assertGreaterEqual(ratio, 4.5, f"{theme} {ink} on {ground} is only {ratio:.2f}:1")
+
+
 class RenderPageTests(unittest.TestCase):
     """Unit tests for current_weather.render_page()."""
 

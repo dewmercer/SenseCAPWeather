@@ -69,6 +69,7 @@ struct ReadingRowView: View {
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 20)
                 .rotationEffect(rotationForCompass)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.label)
@@ -77,8 +78,7 @@ struct ReadingRowView: View {
 
                 Text(display)
                     .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .fitOrWrap()
 
                 if let extremes {
                     ExtremesLine(low: numberOnly(extremes.min), high: numberOnly(extremes.max))
@@ -92,16 +92,14 @@ struct ReadingRowView: View {
                         .labelStyle(CompactLabelStyle())
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .fitOrWrap()
                 }
 
                 if let feelsLikeC {
                     Text("Feels like \(format(feelsLikeC))")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .fitOrWrap()
                 }
 
                 if reading.measurementID == "4104" {
@@ -114,6 +112,8 @@ struct ReadingRowView: View {
                 }
             }
         }
+        // One VoiceOver element per reading ("Temperature, 14.2 °C, ..."), not one per line.
+        .accessibilityElement(children: .combine)
     }
 
     /// Rotation applied to the row's icon — only Wind Direction (4104)
@@ -142,8 +142,7 @@ struct ExtremesLine: View {
         .labelStyle(CompactLabelStyle())
         .font(.caption2)
         .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .fitOrWrap()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("24-hour low \(low), high \(high)")
     }
@@ -168,4 +167,29 @@ private struct CompactLabelStyle: LabelStyle {
                        extremes: ValueRange(min: 18.2, max: 27.9))
         ReadingRowView(reading: Reading(measurementID: "4190", label: "UV Index", unit: "", value: 7.2, time: .now))
     }
+}
+
+/// Keeps single-line text on one line (shrinking it a little if needed) at normal text sizes, but lets it
+/// wrap at full size once the user has chosen one of the accessibility text sizes, so large text is never
+/// shrunk back down or cut off.
+struct FitOrWrap: ViewModifier {
+    /// The user's Dynamic Type size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Applies the one-line-and-shrink behaviour, or none at accessibility sizes.
+    ///
+    /// - Parameter content: The text view to modify.
+    /// - Returns: The modified view.
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            content.fixedSize(horizontal: false, vertical: true)
+        } else {
+            content.lineLimit(1).minimumScaleFactor(0.7)
+        }
+    }
+}
+
+extension View {
+    /// One line that shrinks to fit at normal sizes; wraps at accessibility text sizes. See `FitOrWrap`.
+    func fitOrWrap() -> some View { modifier(FitOrWrap()) }
 }
