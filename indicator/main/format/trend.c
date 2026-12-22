@@ -10,7 +10,8 @@
 // See trend.h for this function's full contract.
 bool trend_applies(const char *measurement_id)
 {
-    return strcmp(measurement_id, "4097") == 0 || strcmp(measurement_id, "4101") == 0;
+    return strcmp(measurement_id, "4097") == 0 || strcmp(measurement_id, "4098") == 0 ||
+           strcmp(measurement_id, "4101") == 0;
 }
 
 // See trend.h for this function's full contract.

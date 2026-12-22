@@ -599,14 +599,14 @@ class TrendTests(unittest.TestCase):
         self.assertIsNone(wr.trend_from_points([(self.HOUR - 50 * 60000, 7.0), newest]))
 
     def test_trends_from_list_payload(self):
-        """Only Temperature/Pressure get trends, from parsed ISO times."""
+        """Temperature and Humidity get trends from parsed ISO times; Pressure's single point gives none."""
         payload = {"code": "0", "data": {"list": [
             [[1, "4097"], [1, "4101"], [1, "4098"]],
             [[[18.0, "2026-01-01T09:00:00.000Z"], [19.0, "2026-01-01T10:30:00.000Z"], [21.5, "2026-01-01T12:00:00.000Z"]],
              [[101500, "2026-01-01T12:00:00.000Z"]],
              [[50, "2026-01-01T09:00:00.000Z"], [60, "2026-01-01T12:00:00.000Z"]]],
         ]}}
-        self.assertEqual(wr.trends_from_list_payload(payload), {"4097": [18.0, 21.5]})
+        self.assertEqual(wr.trends_from_list_payload(payload), {"4097": [18.0, 21.5], "4098": [50.0, 60.0]})
         self.assertEqual(wr.trends_from_list_payload(None), {})
 
     def test_direction_and_format(self):
@@ -614,6 +614,8 @@ class TrendTests(unittest.TestCase):
         self.assertEqual(wr.trend_direction("4101", [101000, 101050]), "steady")
         self.assertEqual(wr.trend_direction("4101", [101000, 101200]), "rising")
         self.assertEqual(wr.trend_direction("4097", [20, 19.2]), "falling")
+        self.assertEqual(wr.trend_direction("4098", [50, 52]), "steady")
+        self.assertEqual(wr.trend_direction("4098", [50, 53]), "rising")
         units = {"temperature": "fahrenheit", "pressure": "hPa", "speed": "knots"}
         self.assertEqual(wr.format_trend("4101", [101000, 101120], "Pa", units), "+1.2 hPa in 3h")
         self.assertEqual(wr.format_trend("4097", [20, 18], "°C", units), "\u22123.6 °F in 3h")

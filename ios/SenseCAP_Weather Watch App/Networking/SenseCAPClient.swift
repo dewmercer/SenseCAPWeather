@@ -277,8 +277,8 @@ actor SenseCAPClient {
     private static let rainTrailingTotalsLimit = 1200
 
     /// Each measurement's lowest and highest value over the last 24 hours
-    /// (the rows' low/high line), plus Temperature's and Barometric
-    /// Pressure's 3-hour trends — in SenseCAP's raw units. Mirrors ios/'s
+    /// (the rows' low/high line), plus Temperature's, Humidity's and
+    /// Barometric Pressure's 3-hour trends — in SenseCAP's raw units. Mirrors ios/'s
     /// `fetchDailySummary()`.
     ///
     /// One `list_telemetry_data` request with no `measurement_id` returns

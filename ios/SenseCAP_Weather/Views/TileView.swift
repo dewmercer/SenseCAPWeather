@@ -13,8 +13,8 @@ struct TileView: View {
     /// `SenseCAPClient.extremesExcludedMeasurementIDs`).
     var extremes: ValueRange? = nil
     /// This measurement's 3-hour trend (raw unit), shown as an arrow plus
-    /// "+1.2 hPa in 3h" — nil for no trend line (only Temperature and
-    /// Barometric Pressure get one; see `Trend`).
+    /// "+1.2 hPa in 3h" — nil for no trend line (only Temperature, Humidity
+    /// and Barometric Pressure get one; see `Trend`).
     var trend: ValueTrend? = nil
     /// The feels-like temperature in °C (see `FeelsLike`) — only ever set
     /// for the Temperature tile, and only when wind chill or heat index

@@ -35,7 +35,7 @@ typedef struct {
     // three lines: the 24-hour low/high ("v36 ^50" with LVGL's down/up
     // glyphs, no unit — the value above already shows it, and a ~150px
     // grid cell has no room to repeat it twice more); for Temperature
-    // and Barometric Pressure the 3-hour trend ("+1.2 hPa in 3h", see
+    // Humidity and Barometric Pressure the 3-hour trend ("+1.2 hPa in 3h", see
     // format/trend.h); and for Temperature the feels-like temperature
     // (see has_feels_like). One label rather than three so the extra lines
     // add only their text height, not the card's flex row gap, and still
@@ -263,7 +263,7 @@ void tile_refresh_extremes(lv_obj_t *tile)
         append_detail_line(text, sizeof(text), line);
     }
 
-    // 3-hour trend (Temperature / Barometric Pressure only).
+    // 3-hour trend (Temperature / Humidity / Barometric Pressure only).
     size_t point_count = 0;
     double from = 0;
     double to = 0;

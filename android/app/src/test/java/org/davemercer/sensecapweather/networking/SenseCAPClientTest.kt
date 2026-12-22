@@ -229,7 +229,7 @@ class SenseCAPClientTest {
            [[50,"2026-01-01T09:00:00.000Z"],[60,"2026-01-01T12:00:00.000Z"]]]
         ]}}"""
         val summary = SenseCAPClient.parseDailySummary(json)
-        assertEquals(mapOf("4097" to ValueTrend(18.0, 21.5)), summary.trends)
+        assertEquals(mapOf("4097" to ValueTrend(18.0, 21.5), "4098" to ValueTrend(50.0, 60.0)), summary.trends)
         assertEquals(ValueRange(50.0, 60.0), summary.extremes["4098"])
     }
 

@@ -16,7 +16,7 @@ data class ValueTrend(val from: Double, val to: Double)
 enum class TrendDirection { RISING, FALLING, STEADY }
 
 /**
- * 3-hour trends for the Temperature and Pressure tiles — a port of
+ * 3-hour trends for the Temperature, Humidity and Pressure tiles — a port of
  * ios/SenseCAP_Weather/Models/Trend.swift.
  */
 object Trend {
@@ -26,8 +26,8 @@ object Trend {
     /** How far from the 3-hour mark the older reading may be: 45 minutes, in seconds. */
     const val TOLERANCE_SECONDS: Long = 45 * 60
 
-    /** Changes smaller than these (raw units: 0.5 °C, 70 Pa) count as steady; only these IDs get trends. */
-    val steadyThresholds: Map<String, Double> = mapOf("4097" to 0.5, "4101" to 70.0)
+    /** Changes smaller than these (raw units: 0.5 °C, 3 %RH, 70 Pa) count as steady; only these IDs get trends. */
+    val steadyThresholds: Map<String, Double> = mapOf("4097" to 0.5, "4098" to 3.0, "4101" to 70.0)
 
     /**
      * Compares the newest reading with the one closest to 3 hours before it.
@@ -82,7 +82,7 @@ object Trend {
 /**
  * The all-measurements 24-hour history behind the tiles' low/high and trend lines.
  * @property extremes each measurement's 24h low/high (Wind Direction excluded; rain as trailing-24h totals).
- * @property trends 3-hour trends for Temperature and Pressure.
+ * @property trends 3-hour trends for Temperature, Humidity and Pressure.
  * @property series every measurement's raw 24h readings, oldest first (feeds Records and the wind rose).
  */
 data class DailySummary(

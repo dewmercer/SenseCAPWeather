@@ -39,7 +39,7 @@ struct DashboardView: View {
     /// fetch succeeds; a failed refresh keeps the previous values rather
     /// than blanking them.
     @State private var dailyExtremes: [String: ValueRange] = [:]
-    /// Temperature's and Barometric Pressure's 3-hour trends (raw
+    /// Temperature's, Humidity's and Barometric Pressure's 3-hour trends (raw
     /// units), keyed by measurement_id — from the same fetch as
     /// `dailyExtremes`, and kept on failure the same way.
     @State private var dailyTrends: [String: ValueTrend] = [:]

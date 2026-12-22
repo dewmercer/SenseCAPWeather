@@ -818,7 +818,7 @@ DAILY_EXTREMES_SPAN_MS = 24 * 3600 * 1000
 _DAILY_SUMMARY_CACHE_ENDPOINT = "daily_summary"
 _DAILY_SUMMARY_CACHE_MS = common.LATEST_TELEMETRY_CACHE_MS
 
-# The 3-hour trend shown on the Temperature and Barometric Pressure tiles
+# The 3-hour trend shown on the Temperature, Humidity and Barometric Pressure tiles
 # (e.g. "↗ +1.2 hPa in 3h"). Three hours is the standard barometric
 # "pressure tendency" window. Window length, in milliseconds.
 TREND_WINDOW_MS = 3 * 3600 * 1000
@@ -831,8 +831,8 @@ TREND_TOLERANCE_MS = 45 * 60 * 1000
 
 # The measurements that get a trend line, mapped to the change (raw unit)
 # below which they read as steady: Temperature 0.5 °C (about 1 °F),
-# Barometric Pressure 70 Pa (0.7 hPa, about 0.02 inHg).
-TREND_STEADY_THRESHOLDS = {"4097": 0.5, "4101": 70.0}
+# Humidity 3 %RH, Barometric Pressure 70 Pa (0.7 hPa, about 0.02 inHg).
+TREND_STEADY_THRESHOLDS = {"4097": 0.5, "4098": 3.0, "4101": 70.0}
 
 # Smallest gap between the feels-like and actual temperature worth showing,
 # in °F — below it the line would just repeat the tile's own value.

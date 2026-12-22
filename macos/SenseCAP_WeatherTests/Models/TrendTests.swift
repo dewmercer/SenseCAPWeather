@@ -40,6 +40,8 @@ final class TrendTests: XCTestCase {
         XCTAssertEqual(Trend.direction(of: ValueTrend(from: 101_000, to: 101_200), measurementID: "4101"), .rising)
         XCTAssertEqual(Trend.direction(of: ValueTrend(from: 20, to: 19.2), measurementID: "4097"), .falling)
         XCTAssertEqual(Trend.direction(of: ValueTrend(from: 20, to: 20.3), measurementID: "4097"), .steady)
+        XCTAssertEqual(Trend.direction(of: ValueTrend(from: 50, to: 52), measurementID: "4098"), .steady)
+        XCTAssertEqual(Trend.direction(of: ValueTrend(from: 50, to: 53), measurementID: "4098"), .rising)
     }
 
     /// The text converts both ends into the user's units before subtracting
