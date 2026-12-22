@@ -149,11 +149,11 @@ die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 # ---------------------------------------------------------------------------
 # 1 once this run has created the service account, else 0.
 CREATED_SERVICE_USER=0
-# 1 if the install directory already existed; 0 until that step checks.
+# 1 if the install directory existed before this run, else 0.
 INSTALL_DIR_PREEXISTED=0
-# 1 if the config directory already existed; 0 until that step checks.
+# 1 if the config directory existed before this run, else 0.
 CONFIG_DIR_PREEXISTED=0
-# 1 if the log directory already existed; 0 until that step checks.
+# 1 if the log directory existed before this run, else 0.
 LOG_DIR_PREEXISTED=0
 # 1 once this run has written the unit file, else 0.
 INSTALLED_SERVICE_UNIT=0
@@ -198,6 +198,12 @@ rollback() {
     fi
     warn "Rollback complete — the host should be back to its pre-install state."
 }
+# Note which shared folders are already there before the trap can fire:
+# rollback() removes any folder not marked here, and an early failure must
+# not take other daemons' files with it.
+[[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
+[[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
+[[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
 trap rollback EXIT
 
 # ---------------------------------------------------------------------------
@@ -286,7 +292,6 @@ fi
 # installed here, brings them up to date too) since it's always the same
 # source tree any of these installers would sync.
 # ---------------------------------------------------------------------------
-[[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
 mkdir -p "$INSTALL_DIR"
 log "Syncing daemons/ tree ..."
 rsync -a --delete "$SOURCE_DIR/daemons/" "$INSTALL_DIR/daemons/"
@@ -302,7 +307,6 @@ chmod 755 \
 # Config file — create from template, then prompt for (or take from flags)
 # the CWOP station details and check interval, and write them in.
 # ---------------------------------------------------------------------------
-[[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
     log "Creating $CONFIG_FILE from template ..."
@@ -402,7 +406,6 @@ chmod 640 "$CONFIG_FILE"
 # ---------------------------------------------------------------------------
 # Log directory
 # ---------------------------------------------------------------------------
-[[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
 log "Creating $LOG_DIR_PATH ..."
 mkdir -p "$LOG_DIR_PATH"
 chown "$SERVICE_USER:$SERVICE_USER" "$LOG_DIR_PATH"

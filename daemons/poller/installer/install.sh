@@ -168,6 +168,12 @@ rollback() {
     fi
     warn "Rollback complete — the host should be back to its pre-install state."
 }
+# Note which shared folders are already there before the trap can fire:
+# rollback() removes any folder not marked here, and an early failure must
+# not take other daemons' files with it.
+[[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
+[[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
+[[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
 trap rollback EXIT
 
 # ---------------------------------------------------------------------------
@@ -252,7 +258,6 @@ fi
 # only works if that relative layout is preserved — see the rest of this
 # repo, e.g. daemons/ is deployed as a whole rather than flattened).
 # ---------------------------------------------------------------------------
-[[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
 mkdir -p "$INSTALL_DIR"
 log "Syncing daemons/ tree ..."
 rsync -a --delete "$SOURCE_DIR/daemons/" "$INSTALL_DIR/daemons/"
@@ -266,7 +271,6 @@ chmod 755 "$INSTALL_DIR"/daemons/poller/src/*.py "$INSTALL_DIR"/daemons/poller/s
 # Config file — create from template, then prompt for (or take from flags)
 # the SenseCAP credentials and polling interval, and write them in.
 # ---------------------------------------------------------------------------
-[[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
     log "Creating $CONFIG_FILE from template ..."
@@ -341,7 +345,6 @@ chmod 640 "$CONFIG_FILE"
 # ---------------------------------------------------------------------------
 # Log directory
 # ---------------------------------------------------------------------------
-[[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
 log "Creating $LOG_DIR_PATH ..."
 mkdir -p "$LOG_DIR_PATH"
 chown "$SERVICE_USER:$SERVICE_USER" "$LOG_DIR_PATH"
