@@ -812,7 +812,9 @@ public partial class HistoryChartWindow : Window
         foreach (var arrow in WindArrows.Arrows(_rawPoints, _windSpeedPoints, dataStart, dataEnd, count)
                      .Where(a => a.Date >= _drawnDomain.Start && a.Date <= _drawnDomain.End))
         {
-            var shape = ArrowShape(11, 20, 0, SpeedBrush(arrow.SpeedMPS));
+            // Longer arrows mean stronger wind, so speed doesn't rely on colour alone.
+            var stripScale = WindArrows.NeedleScale(arrow.SpeedMPS);
+            var shape = ArrowShape(11 * stripScale, 20 * stripScale, 0, SpeedBrush(arrow.SpeedMPS));
             shape.RenderTransform = new RotateTransform(AppSettings.Instance.WindArrowConvention.Rotation(arrow.Degrees));
             Canvas.SetLeft(shape, ScreenX(arrow.Date));
             Canvas.SetTop(shape, rowY);

@@ -502,8 +502,8 @@ public sealed class RadarCard : Border
     private FrameLayer? _current;
     /// <summary>Whether the base map and pin have been added.</summary>
     private bool _built;
-    /// <summary>Whether the frames are cycling (the Play/Pause state).</summary>
-    private bool _playing = true;
+    /// <summary>Whether the frames are cycling (the Play/Pause state). Starts paused when Windows' "Show animations" setting is off.</summary>
+    private bool _playing = System.Windows.SystemParameters.ClientAreaAnimation;
 
     /// <param name="latitude">Station latitude.</param>
     /// <param name="longitude">Station longitude.</param>
@@ -526,6 +526,7 @@ public sealed class RadarCard : Border
         credit.SetResourceReference(TextBlock.ForegroundProperty, "Brush.TextTertiary");
         panel.Children.Add(credit);
         Child = panel;
+        _play.Content = _playing ? Loc.T("Pause") : Loc.T("Play");
         _play.Click += (_, _) => SetPlaying(!_playing);
         _timer.Tick += (_, _) => Step();
         _reloadTimer.Tick += async (_, _) => await ReloadAsync();
