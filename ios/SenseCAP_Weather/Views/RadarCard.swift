@@ -19,8 +19,8 @@ struct RadarCard: View {
 
     /// The tile host and frames, once loaded.
     @State private var maps: RainViewerClient.Maps?
-    /// Whether the frames are cycling.
-    @State private var playing = true
+    /// Whether the frames are cycling. Starts paused when the system's Reduce Motion setting is on.
+    @State private var playing = !UIAccessibility.isReduceMotionEnabled
     /// The frame on screen, reported by the map for the time label.
     @State private var shownFrame: RainViewerClient.Frame?
     /// Set when the frame list couldn't be loaded and there's nothing to show.

@@ -552,8 +552,7 @@ struct HistoryChartView: View {
             Text(value.map(formatExtreme) ?? "—")
                 .font(.headline)
                 .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .fitOrWrap()
         }
     }
 
@@ -600,7 +599,8 @@ struct HistoryChartView: View {
                 .symbol {
                     WindArrowShape()
                         .fill(WindSpeedPalette.color(forMPS: arrow.speedMPS))
-                        .frame(width: 11, height: 20)
+                        // Longer arrows mean stronger wind, so speed doesn't rely on colour alone.
+                        .frame(width: 11 * WindArrows.needleScale(forMPS: arrow.speedMPS), height: 20 * WindArrows.needleScale(forMPS: arrow.speedMPS))
                         .rotationEffect(.degrees(windArrowConvention.rotation(forWindDirection: arrow.degrees)))
                 }
         }
@@ -650,6 +650,9 @@ struct HistoryChartView: View {
         return text
     }
 
+    /// The compass dial's side in points; grows with the user's Dynamic Type size.
+    @ScaledMetric(relativeTo: .body) private var compassSize: CGFloat = 92
+
     /// The compass dial beside a readout (bearing, speed, time) and the zoom controls, replacing Min/Max.
     private var windHeader: some View {
         let point = compassPoint
@@ -661,14 +664,13 @@ struct HistoryChartView: View {
                 needleScale: WindArrows.needleScale(forMPS: point.flatMap { windSpeedMPS(near: $0.date) }),
                 convention: windArrowConvention
             )
-            .frame(width: 92, height: 92)
+            .frame(width: compassSize, height: compassSize)
             VStack(alignment: .leading, spacing: 8) {
                 if let point {
                     Text(windDescription(for: point))
                         .font(.headline)
                         .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .fitOrWrap()
                     Text(point.date.formatted(date: .abbreviated, time: .shortened))
                         .font(.caption)
                         .foregroundStyle(.secondary)

@@ -270,7 +270,12 @@ fun RadarCard(position: DevicePosition) {
     val context = LocalContext.current
     var maps by remember { mutableStateOf<RainViewerClient.Maps?>(null) }
     var failed by remember { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(true) }
+    // Starts paused when the user has turned system animations off (Remove animations / animator scale 0).
+    var playing by remember {
+        mutableStateOf(
+            android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f,
+        )
+    }
     // Keyed on the position: a different station (after Change Device) gets a map centred on it.
     val controller = remember(position) {
         Configuration.getInstance().apply {

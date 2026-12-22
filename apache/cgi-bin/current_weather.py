@@ -85,7 +85,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     --surface: #fcfcfb;
     --ink-primary: #0b0b0b;
     --ink-secondary: #52514e;
-    --ink-muted: #898781;
+    --ink-muted: #6b6a65;
     --border: rgba(11,11,11,0.10);
     --grid: #e1e0d9;
     --axis: #c3c2b7;
@@ -116,6 +116,16 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     }}
   }}
   * {{ box-sizing: border-box; }}
+  /* Visible only to screen readers. */
+  .sr-only {{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }}
+  /* "Skip to readings": hidden until a keyboard user tabs to it. */
+  .skip-link {{ position: absolute; left: 0.5em; top: -4em; background: var(--accent); color: #fff; padding: 0.5em 1em; border-radius: 6px; z-index: 100; }}
+  .skip-link:focus {{ top: 0.5em; }}
+  #chartBody:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
+  /* Respect the visitor's reduced-motion preference. */
+  @media (prefers-reduced-motion: reduce) {{
+    *, *::before, *::after {{ transition: none !important; animation: none !important; scroll-behavior: auto !important; }}
+  }}
   body {{
     background: var(--page); color: var(--ink-primary); margin: 0; padding: 2em 1em;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -332,10 +342,13 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 </style>
 </head>
 <body>
+<a class="skip-link" href="#readings">{t[skip]}</a>
 <div class="wrap">
 <h1>{page_title}</h1>
 {units_row}
+<main id="readings" tabindex="-1">
 {body}
+</main>
 </div>
 
 <div class="overlay" id="chartOverlay" hidden>
@@ -367,7 +380,8 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     <div class="chart-rain-total" id="chartRainTotal" hidden>
       <span class="ext-title">&#128167; {t[total]}</span><span class="ext-value" id="chartRainTotalValue"></span>
     </div>
-    <div class="chart-body" id="chartBody">
+    <div class="chart-body" id="chartBody" tabindex="0" role="group" aria-labelledby="chartTitle">
+      <div class="sr-only" id="chartLive" aria-live="polite"></div>
       <div class="chart-status" id="chartStatus">{t[loading]}</div>
       <svg id="chartSvg" viewBox="0 0 640 280" aria-hidden="true"></svg>
       <div class="wind-legend" id="windLegend" hidden></div>
@@ -644,7 +658,9 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     var parts = ['<line class="grid-line" x1="' + MARGIN.left + '" y1="' + rowY + '" x2="' + (CHART_W - MARGIN.right) + '" y2="' + rowY + '"/>'];
     buildWindArrows(d[0], d[1], count).forEach(function (a) {{
       if (a.t < xMin || a.t > xMax) return;
-      parts.push('<path d="' + arrowPathD(11, 20, 0) + '" fill="' + windColor(a.speed) + '" transform="translate(' +
+      // Longer arrows mean stronger wind, so speed doesn't rely on colour alone.
+      var stripScale = windNeedleScale(a.speed);
+      parts.push('<path d="' + arrowPathD(11 * stripScale, 20 * stripScale, 0) + '" fill="' + windColor(a.speed) + '" transform="translate(' +
         xScale(a.t) + ',' + rowY + ') rotate(' + windRotation(a.deg) + ')"/>');
     }});
     return parts.join('');
@@ -841,8 +857,12 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
         return;
       }}
       if (px.length === 0) return;
+      showIndex(nearestIndex(px, x));
+    }}
+    // Moves the crosshair, dot, tooltip and (for wind) compass to the idx-th plotted point, and
+    // announces it to screen readers. Used by both the pointer and the keyboard.
+    function showIndex(idx) {{
       var rect = svg.getBoundingClientRect();
-      var idx = nearestIndex(px, x);
       var pt = px[idx];
       crosshair.setAttribute('x1', pt.x); crosshair.setAttribute('x2', pt.x);
       crosshair.style.opacity = 1;
@@ -855,6 +875,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       tooltip.querySelector('.tt-value').textContent = wind ? windDescription(pt.t, pt.v) : fmtNum(pt.v) + (unit ? ' ' + unit : '');
       if (wind) updateCompass(pt);
       tooltip.style.display = 'block';
+      document.getElementById('chartLive').textContent = tooltip.querySelector('.tt-time').textContent + ', ' + tooltip.querySelector('.tt-value').textContent;
     }}
     // Pointer-leave handler: hides the crosshair, dot, and tooltip.
     function onLeave() {{
@@ -864,6 +885,23 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       tooltip.style.display = 'none';
     }}
     hitArea.addEventListener('pointermove', onMove);
+    // Keyboard: with the chart focused, Left/Right step through the readings, Home/End jump to the
+    // first/last one. (Assigned, not added, so re-rendering never stacks handlers.)
+    var kbIdx = null;
+    var chartBodyEl = document.getElementById('chartBody');
+    chartBodyEl.onkeydown = function (evt) {{
+      if (px.length === 0) return;
+      var next = null;
+      if (evt.key === 'ArrowLeft') next = kbIdx === null ? px.length - 1 : Math.max(0, kbIdx - 1);
+      else if (evt.key === 'ArrowRight') next = kbIdx === null ? px.length - 1 : Math.min(px.length - 1, kbIdx + 1);
+      else if (evt.key === 'Home') next = 0;
+      else if (evt.key === 'End') next = px.length - 1;
+      if (next === null) return;
+      evt.preventDefault();
+      kbIdx = next;
+      showIndex(next);
+    }};
+    chartBodyEl.onblur = function () {{ kbIdx = null; onLeave(); }};
     hitArea.addEventListener('pointerleave', function () {{ if (dragStartX === null) onLeave(); }});
 
     // Mouse drag-to-zoom (touch keeps drag-to-inspect; touch users zoom
@@ -1636,7 +1674,7 @@ def _template_text():
         "min": "Min", "max": "Max", "zoom": "Zoom", "earlier": "Scroll earlier", "later": "Scroll later",
         "zoom_out": "Zoom out", "zoom_in": "Zoom in", "zoom_in_drag": "Zoom in (or drag across the chart)",
         "whole_range": "Show the whole range", "reset": "Reset", "total": "Total for period shown",
-        "loading": "Loading…",
+        "loading": "Loading…", "skip": "Skip to readings",
     }
     return {key: html.escape(i18n.t(text)) for key, text in english.items()}
 

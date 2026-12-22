@@ -61,8 +61,7 @@ struct TileView: View {
             Text(display)
                 .font(.title3)
                 .fontWeight(.semibold)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .fitOrWrap()
 
             // The secondary lines sit closer together than the tile's main
             // 10pt rhythm, so the Temperature tile (which can have all
@@ -82,8 +81,7 @@ struct TileView: View {
                     Text("Feels like \(format(feelsLikeC))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .fitOrWrap()
                 }
             }
 
@@ -151,8 +149,7 @@ struct ExtremesLine: View {
         .labelStyle(CompactLabelStyle())
         .font(.caption)
         .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .fitOrWrap()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("24-hour low \(low), high \(high)")
     }
@@ -171,8 +168,7 @@ struct TrendLine: View {
             .labelStyle(CompactLabelStyle())
             .font(.caption)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .fitOrWrap()
             .accessibilityLabel("\(accessibilityDirection), \(text)")
     }
 
@@ -207,4 +203,29 @@ private struct CompactLabelStyle: LabelStyle {
         TileView(reading: Reading(measurementID: "4190", label: "UV Index", unit: "", value: 7.2, time: .now))
     }
     .padding()
+}
+
+/// Keeps single-line text on one line (shrinking it a little if needed) at normal text sizes, but lets it
+/// wrap at full size once the user has chosen one of the accessibility text sizes, so large text is never
+/// shrunk back down or cut off.
+struct FitOrWrap: ViewModifier {
+    /// The user's Dynamic Type size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Applies the one-line-and-shrink behaviour, or none at accessibility sizes.
+    ///
+    /// - Parameter content: The text view to modify.
+    /// - Returns: The modified view.
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            content.fixedSize(horizontal: false, vertical: true)
+        } else {
+            content.lineLimit(1).minimumScaleFactor(0.7)
+        }
+    }
+}
+
+extension View {
+    /// One line that shrinks to fit at normal sizes; wraps at accessibility text sizes. See `FitOrWrap`.
+    func fitOrWrap() -> some View { modifier(FitOrWrap()) }
 }

@@ -176,6 +176,8 @@ struct WeatherWidgetView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // One VoiceOver element reading the whole widget, not each line separately.
+        .accessibilityElement(children: .combine)
     }
 
     /// Medium: temperature beside a grid of the other headline values and the sun times.
@@ -191,13 +193,14 @@ struct WeatherWidgetView: View {
                 }
             }
             .font(.caption)
+            .accessibilityElement(children: .combine)
         }
     }
 
     /// One labelled line of the medium widget.
     private func row(_ icon: String, _ label: LocalizedStringKey, _ value: String) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: icon).foregroundStyle(.tint).frame(width: 14)
+            Image(systemName: icon).foregroundStyle(.tint).frame(width: 14).accessibilityHidden(true)
             Text(label).foregroundStyle(.secondary)
             Spacer(minLength: 4)
             Text(value).fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.7)
@@ -213,6 +216,10 @@ struct WeatherWidgetView: View {
                 Text(entry.shortTemperature).font(.title3.weight(.semibold)).minimumScaleFactor(0.6)
             }
         }
+        // Spoken as "Station, 18°" instead of the icon's name and a bare number.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Station"))
+        .accessibilityValue(entry.shortTemperature)
     }
 
     /// Lock Screen / complication rectangle: temperature, wind, rain.
@@ -223,6 +230,7 @@ struct WeatherWidgetView: View {
             Text("Rain \(entry.display("4213"))").font(.caption)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     #if os(watchOS)
@@ -231,6 +239,8 @@ struct WeatherWidgetView: View {
         Text(entry.shortTemperature)
             .font(.title3.weight(.semibold))
             .widgetLabel { Text(entry.wind) }
+            .accessibilityLabel(Text("Station"))
+            .accessibilityValue(entry.shortTemperature)
     }
     #endif
 }

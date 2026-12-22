@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -91,7 +92,9 @@ fun WindCompass(degrees: Double?, trail: List<Double>, color: Color, convention:
     val rim = MaterialTheme.colorScheme.outline
     val north = MaterialTheme.colorScheme.onSurface
     val letters = listOf("N", "E", "S", "W").map { Format.compassPoint(context, it) }
-    Canvas(modifier.size(92.dp)) {
+    // The dial grows with the user's font size (up to 1.6x), like the text beside it.
+    val dialSize = 92.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+    Canvas(modifier.size(dialSize)) {
         val radius = size.minDimension / 2 - 1.dp.toPx()
         val c = Offset(size.width / 2, size.height / 2)
         drawCircle(rim, radius, c, style = Stroke(1.dp.toPx()))

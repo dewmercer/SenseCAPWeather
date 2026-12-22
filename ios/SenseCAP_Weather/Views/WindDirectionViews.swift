@@ -59,6 +59,8 @@ struct WindCompassView: View {
     var needleScale: Double = 1
     /// Which way the needle points relative to `degrees`.
     let convention: WindArrowConvention
+    /// True when the system's Reduce Motion setting is on; the needle then jumps instead of swinging.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The 16-point label ("N" ... "NNW") for a bearing, translated.
     ///
@@ -104,8 +106,8 @@ struct WindCompassView: View {
                         .frame(width: radius * 0.22 * needleScale, height: radius * 0.8 * needleScale)
                         .offset(y: -radius * 0.2 * needleScale)
                         .rotationEffect(.degrees(convention.rotation(forWindDirection: degrees)))
-                        .animation(.easeOut(duration: 0.15), value: degrees)
-                        .animation(.easeOut(duration: 0.15), value: needleScale)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: degrees)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: needleScale)
                 }
             }
             .frame(width: size, height: size)
