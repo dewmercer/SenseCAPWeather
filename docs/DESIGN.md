@@ -200,8 +200,8 @@ ID.
 
 ### Unit preferences
 
-Clients with a dashboard let the user pick display units in three categories,
-defaulting to **Fahrenheit / inHg / knots** on a fresh install (the Apache page's
+Clients with a dashboard let the user pick display units in four categories,
+defaulting to **Fahrenheit / inHg / knots / mm** on a fresh install (the Apache page's
 fallback matches). SenseCAP's raw value is stored; conversion happens *at render
 time*, so changing a unit updates every tile and chart axis instantly with no
 re-fetch.
@@ -211,6 +211,7 @@ re-fetch.
 | Temperature | Celsius, Fahrenheit |
 | Pressure | inHg, mmHg, hPa |
 | Wind Speed | m/s, knots, mph, km/h, `smoots-per-fortnight` |
+| Rainfall | mm (1 decimal), in (2), smoots of 1.7018 m (5); rates keep `/hour` |
 
 Storage: Apache — browser cookies (`unit_temperature` etc., 1-year). Apple —
 `@AppStorage` (UserDefaults). Windows — `settings.json`. Indicator — NVS. watchOS —

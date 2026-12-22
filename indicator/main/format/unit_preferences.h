@@ -54,6 +54,12 @@ unit_preferences_t unit_preferences_get(void);
 // user's choice for the rest of this boot even if the NVS write failed.
 void unit_preferences_set(const unit_preferences_t *prefs);
 
+// Decimal places for a rain figure in the currently-selected rain unit:
+// enough that one 0.254 mm bucket tip is visible (mm 1, in 2, smoots 5).
+// Takes no arguments.
+// Returns: 1, 2 or 5.
+int unit_preferences_rain_decimals(void);
+
 // Converts one reading's raw value into its currently-preferred display
 // unit — mirrors
 // ReadingFormatter.chartValue(measurementID:rawValue:fallbackUnit:preferences:)

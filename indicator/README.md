@@ -848,8 +848,8 @@ platform target that did; it now matches the others:
   figure (the same degrade-by-omission choice the other platforms make).
   The label is "Rain (Last 24h)", not "Rain Accumulation", so it reads
   correctly on its own (`format/measurement.c`). Both rain tiles — this one
-  and Rainfall (hourly) — always show exactly one decimal place
-  (`ui/tile.c`'s `RAIN_DECIMAL_PLACES`, passed to `format_value_into()`'s
+  and Rainfall (hourly) — show the chosen rain unit's fixed decimals
+  (`unit_preferences_rain_decimals()`, passed to `format_value_into()`'s
   `decimals` argument) rather than that function's usual trailing-zero
   trimming, matching every other platform's tile formatter.
 - **The chart** plots, for each point, the rain that fell in the **24
@@ -931,7 +931,8 @@ On-device counterpart to iOS's Units settings page
 user's chosen unit per category (Celsius/Fahrenheit;
 inHg/mmHg/hPa; m/s/knots/mph/km-h/Smoots-per-Fortnight), defaulting to
 Fahrenheit/inHg/knots to match this app's original single-unit behavior
-exactly. Both `ui/tile.c` (dashboard tiles) and `ui/history_chart.c`
+exactly. Rainfall adds mm (default), in and smoots; with no web browser on
+the device, its Settings page explains the smoot in plain text. Both `ui/tile.c` (dashboard tiles) and `ui/history_chart.c`
 (Y-axis labels) convert through the same `unit_preferences_apply()` call
 before formatting a value — since every conversion here is a linear
 scale and/or offset, the history chart's internal 0-1000 normalization

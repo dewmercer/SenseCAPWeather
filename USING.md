@@ -201,6 +201,8 @@ the gear button.
   speed can also be shown in smoots per fortnight, the smoot being the
   height of an MIT student whose classmates used him to measure a bridge
   in 1958. The watch and widgets follow the iPhone's choices.
+- **Rainfall:** millimeters (the default), inches or
+  [smoots](https://en.wiktionary.org/wiki/smoot) (1 smoot = 1.7018 m).
 - **Forecast Source** (iPhone, iPad, Mac, Windows and Android): where the
   forecasts come from. *Automatic* uses the US National Weather Service, and
   Open-Meteo outside the US. Or pick one weather model (ECMWF IFS, NOAA GFS,

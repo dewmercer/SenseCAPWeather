@@ -19,11 +19,12 @@ struct SenseCAP_WeatherApp: App {
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
     /// The three `@AppStorage` unit values above, bundled for
     /// `WatchConnectivityManager.sync(units:)`.
     private var unitPreferences: UnitPreferences {
-        UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit)
+        UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit, rain: rainUnit)
     }
 
     var body: some Scene {

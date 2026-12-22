@@ -151,7 +151,63 @@ enum SpeedUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
     }
 }
 
-/// The `@AppStorage` keys the three unit pickers (DashboardView's overflow
+/// User-selectable display unit for rain (measurement_ids "4113"/"4213").
+/// SenseCAP's own raw unit is millimeters, so `.mm` is a pass-through.
+enum RainUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
+    case mm, inches = "in", smoots
+
+    var id: String { rawValue }
+
+    /// Label shown in the unit picker: the symbols, the same in every language.
+    var label: String { symbol }
+
+    /// Short unit suffix shown alongside a formatted value.
+    var symbol: String { rawValue }
+
+    /// Millimeters in one of this unit. A smoot is 1.7018 m.
+    private var millimetersPerUnit: Double {
+        switch self {
+        case .mm: return 1
+        case .inches: return 25.4
+        case .smoots: return 1701.8
+        }
+    }
+
+    /// Decimal places shown — enough that one 0.254 mm bucket tip is visible.
+    var decimals: Int {
+        switch self {
+        case .mm: return 1
+        case .inches: return 2
+        case .smoots: return 5
+        }
+    }
+
+    /// Converts a raw millimeter value (SenseCAP's own unit) to this unit.
+    ///
+    /// - Parameter millimeters: Rain in mm (or mm per hour).
+    /// - Returns: The unrounded value in this unit.
+    func convert(millimeters: Double) -> Double {
+        millimeters / millimetersPerUnit
+    }
+
+    /// Formats a value already in this unit, without the suffix.
+    ///
+    /// - Parameter value: The converted value.
+    /// - Returns: `value` with `decimals` decimal places.
+    func number(_ value: Double) -> String {
+        String(format: "%.\(decimals)f", value)
+    }
+
+    /// Converts and formats a raw millimeter value with its suffix.
+    ///
+    /// - Parameter millimeters: Rain in mm.
+    /// - Returns: e.g. "3.0 mm", "0.12 in" or "0.00179 smoots".
+    func text(millimeters: Double) -> String {
+        "\(number(convert(millimeters: millimeters))) \(symbol)"
+    }
+}
+
+/// The `@AppStorage` keys the unit pickers (DashboardView's overflow
 /// menu) are persisted under, plus the defaults every `@AppStorage`
 /// declaration below uses — chosen to match this app's single-unit
 /// conversions from before per-user unit selection existed (Fahrenheit,
@@ -165,10 +221,12 @@ enum UnitPreferenceKeys {
     static let temperature = "unitTemperature"
     static let pressure = "unitPressure"
     static let speed = "unitSpeed"
+    static let rain = "unitRain"
 
     static let defaultTemperature = TemperatureUnit.fahrenheit
     static let defaultPressure = PressureUnit.inHg
     static let defaultSpeed = SpeedUnit.knots
+    static let defaultRain = RainUnit.mm
 }
 
 /// The three unit choices bundled together — a convenience for call sites
@@ -178,6 +236,7 @@ struct UnitPreferences: Equatable {
     var temperature: TemperatureUnit
     var pressure: PressureUnit
     var speed: SpeedUnit
+    var rain: RainUnit = UnitPreferenceKeys.defaultRain
 
     /// The same defaults `UnitPreferenceKeys` documents — used by previews
     /// and tests that don't need a live `@AppStorage`-backed value.

@@ -164,6 +164,16 @@ final class ReadingFormatterTests: XCTestCase {
     }
 
     /// Peak Wind Gust must render converted the same way as Wind Speed.
+    func testRainRendersSelectedUnit() {
+        var prefs = UnitPreferences.default
+        prefs.rain = .inches
+        XCTAssertEqual(ReadingFormatter.displayString(measurementID: "4213", value: 25.4, unit: "mm", preferences: prefs), "1.00 in")
+        XCTAssertEqual(ReadingFormatter.displayString(measurementID: "4113", value: 25.4, unit: "mm/hour", preferences: prefs), "1.00 in/hour")
+        prefs.rain = .smoots
+        XCTAssertEqual(ReadingFormatter.displayString(measurementID: "4213", value: 0.254, unit: "mm", preferences: prefs), "0.00015 smoots")
+        XCTAssertEqual(ReadingFormatter.chartValue(measurementID: "4213", rawValue: 1701.8, fallbackUnit: "mm", preferences: prefs).value, 1)
+    }
+
     func testPeakWindGustRendersSelectedUnit() {
         let display = ReadingFormatter.displayString(measurementID: "4191", value: 1, unit: "m/s", preferences: .default)
         XCTAssertEqual(display, "1.9 kn")

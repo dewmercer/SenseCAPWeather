@@ -276,7 +276,10 @@ static bool add_records(lv_obj_t *page, const station_cards_data_t *d)
         add_row(card, label, value);
     }
     if (r->wettest.valid) {
-        snprintf(value, sizeof(value), "%.1f mm", r->wettest.value);
+        double rain;
+        const char *unit;
+        unit_preferences_apply("4213", r->wettest.value, "mm", &rain, &unit);
+        snprintf(value, sizeof(value), "%.*f %s", unit_preferences_rain_decimals(), rain, unit);
         day_records_format_day(r->wettest.day, today, day, sizeof(day));
         snprintf(label, sizeof(label), tr("Wettest (%s)"), day);
         add_row(card, label, value);

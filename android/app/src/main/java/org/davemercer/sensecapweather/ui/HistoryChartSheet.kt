@@ -148,10 +148,10 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
     /**
      * The chart's one value format, used for Min/Max, the rain total and the selected point.
      * @param value a value already in the display unit.
-     * @return it with one decimal for UV and rain (else ReadingFormatter.formatValue) and the unit.
+     * @return it with the rain unit's decimals for rain (else ReadingFormatter.formatValue) and the unit.
      */
     fun format(value: Double): String {
-        val number = if (measurementID == "4113" || isRain) String.format(Locale.ROOT, "%.1f", value) else ReadingFormatter.formatValue(value)
+        val number = if (measurementID == "4113" || isRain) units.rain.number(value) else ReadingFormatter.formatValue(value)
         return if (unit.isEmpty()) number else "$number $unit"
     }
     val vp = viewport

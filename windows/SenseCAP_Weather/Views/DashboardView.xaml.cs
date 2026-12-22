@@ -69,7 +69,7 @@ public partial class DashboardView : UserControl
         // The cards format in the user's units, so rebuild them when those change.
         PropertyChangedEventHandler onSettingsChanged = (_, e) =>
         {
-            if (e.PropertyName is nameof(AppSettings.TemperatureUnit) or nameof(AppSettings.PressureUnit) or nameof(AppSettings.SpeedUnit))
+            if (e.PropertyName is nameof(AppSettings.TemperatureUnit) or nameof(AppSettings.PressureUnit) or nameof(AppSettings.SpeedUnit) or nameof(AppSettings.RainUnit))
             {
                 RebuildCards();
             }

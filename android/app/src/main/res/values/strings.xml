@@ -262,6 +262,7 @@
     <string name="wind_rose_failed">Couldn\'t load the last %1$s right now.</string>
     <string name="wind_rose_footer">%1$s · calm %2$d%%</string>
     <string name="wind_speed_section">Wind Speed</string>
+    <string name="rainfall_section">Rainfall</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
     <string name="widget_name">Weather Station</string>

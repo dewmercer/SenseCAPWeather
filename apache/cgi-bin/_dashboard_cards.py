@@ -18,7 +18,7 @@ import _astronomy as astronomy
 import _i18n as i18n
 import _derived as derived
 import _wind_rose as wind_rose
-from _weather_readings import SPEED_CONVERTERS, format_reading
+from _weather_readings import SPEED_CONVERTERS, format_rain, format_reading
 
 # RainViewer's public radar API (https://www.rainviewer.com/api.html): the
 # frame index the page's script fetches, and the deepest zoom its free
@@ -300,7 +300,7 @@ def render_records_card(records, units):
         _row("Highest", line("high", lambda v: _temperature(v, units))),
         _row("Lowest", line("low", lambda v: _temperature(v, units))),
         _row("Top gust", line("gust", lambda v: html.escape(format_reading("4191", v, "m/s", units)))),
-        _row("Wettest day", line("wettest", lambda v: f"{v:.1f} mm")),
+        _row("Wettest day", line("wettest", lambda v: html.escape(format_rain(v, units)))),
     ]
     over = "Over {0} day since {1}." if records["day_count"] == 1 else "Over {0} days since {1}."
     note = f'<p class="card-note">{html.escape(i18n.tf(over, records["day_count"], format_day(records["since"])))}</p>'

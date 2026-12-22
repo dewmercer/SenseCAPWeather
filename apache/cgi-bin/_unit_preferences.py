@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Reads the visitor's chosen display units (Temperature/Pressure/Wind
-Speed) from browser cookies set by current_weather.py's client-side unit
+Speed/Rainfall) from browser cookies set by current_weather.py's client-side unit
 picker (see its "Unit picker" section) — a per-browser preference, since
 this CGI app has no accounts/sessions of its own to store a per-user
 setting server-side. Mirrors ios/macos/the watch app's UnitPreferences.swift:
-same three categories, same option sets, same defaults (Fahrenheit/inHg/
-knots), so a fresh visitor sees the same units a fresh app install would.
+same categories, same option sets, same defaults (Fahrenheit/inHg/
+knots/mm), so a fresh visitor sees the same units a fresh app install would.
 """
 import os
 from http.cookies import SimpleCookie
@@ -17,6 +17,8 @@ from http.cookies import SimpleCookie
 TEMPERATURE_UNITS = ("celsius", "fahrenheit")
 PRESSURE_UNITS = ("inHg", "mmHg", "hPa")
 SPEED_UNITS = ("metersPerSecond", "knots", "mph", "kph", "smootsPerFortnight")
+# Rainfall units; a smoot is 1.7018 m.
+RAIN_UNITS = ("mm", "in", "smoots")
 
 # Which way the Wind Direction chart's arrows and compass needle point: toward where the wind
 # is coming "from" (the meteorological convention, and the default) or "to" where it is going.
@@ -30,6 +32,8 @@ WIND_ARROWS_COOKIE = "wind_arrows"
 DEFAULT_TEMPERATURE_UNIT = "fahrenheit"
 DEFAULT_PRESSURE_UNIT = "inHg"
 DEFAULT_SPEED_UNIT = "knots"
+# SenseCAP's own rain unit, so the default changes nothing on screen.
+DEFAULT_RAIN_UNIT = "mm"
 
 # category -> cookie name, shared with current_weather.py's unit-picker JS
 # (which sets these same names) so the two sides never drift apart.
@@ -37,6 +41,7 @@ COOKIE_NAMES = {
     "temperature": "unit_temperature",
     "pressure": "unit_pressure",
     "speed": "unit_speed",
+    "rain": "unit_rain",
 }
 
 
@@ -66,18 +71,20 @@ def current_units():
     """Reads the visitor's currently-selected display units from cookies.
 
     Returns:
-        A dict {"temperature", "pressure", "speed"} of validated unit
-        choice strings (see TEMPERATURE_UNITS/PRESSURE_UNITS/SPEED_UNITS) —
+        A dict {"temperature", "pressure", "speed", "rain"} of validated unit
+        choice strings (see TEMPERATURE_UNITS/PRESSURE_UNITS/SPEED_UNITS/RAIN_UNITS) —
         a missing or unrecognized cookie for a category falls back to that
         category's default rather than propagating an invalid value.
     """
     temperature = _cookie_value(COOKIE_NAMES["temperature"])
     pressure = _cookie_value(COOKIE_NAMES["pressure"])
     speed = _cookie_value(COOKIE_NAMES["speed"])
+    rain = _cookie_value(COOKIE_NAMES["rain"])
     return {
         "temperature": temperature if temperature in TEMPERATURE_UNITS else DEFAULT_TEMPERATURE_UNIT,
         "pressure": pressure if pressure in PRESSURE_UNITS else DEFAULT_PRESSURE_UNIT,
         "speed": speed if speed in SPEED_UNITS else DEFAULT_SPEED_UNIT,
+        "rain": rain if rain in RAIN_UNITS else DEFAULT_RAIN_UNIT,
     }
 
 

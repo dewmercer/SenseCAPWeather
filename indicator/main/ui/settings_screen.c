@@ -63,6 +63,14 @@ static const char *kSpeedLabels[] = {"m/s", "kn", "mph", "km/h", "s/f"};
 // s_speed_buttons's capacity.
 #define SPEED_OPTION_COUNT (sizeof(kSpeedValues) / sizeof(kSpeedValues[0]))
 
+// The three Rainfall options — see kTemperatureValues's doc comment for
+// the ordering rationale (mm first as SenseCAP's own raw unit).
+static const unit_rain_t kRainValues[] = {UNIT_RAIN_MM, UNIT_RAIN_INCHES, UNIT_RAIN_SMOOTS};
+static const char *kRainLabels[] = {"mm", "in", "smoots"};
+// Number of Rainfall options — always 3. Must match the arrays above and
+// s_rain_buttons's capacity.
+#define RAIN_OPTION_COUNT (sizeof(kRainValues) / sizeof(kRainValues[0]))
+
 // The five Screen Timeout options, in the fixed order requested (short
 // durations first, Off last) — see kTemperatureValues's doc comment for
 // why declaration order rather than alphabetical; here it's also simply
@@ -119,6 +127,7 @@ static lv_obj_t *s_appearance_buttons[APPEARANCE_OPTION_COUNT];
 static lv_obj_t *s_temperature_buttons[TEMPERATURE_OPTION_COUNT];
 static lv_obj_t *s_pressure_buttons[PRESSURE_OPTION_COUNT];
 static lv_obj_t *s_speed_buttons[SPEED_OPTION_COUNT];
+static lv_obj_t *s_rain_buttons[RAIN_OPTION_COUNT];
 static lv_obj_t *s_screen_timeout_buttons[SCREEN_TIMEOUT_OPTION_COUNT];
 static lv_obj_t *s_brightness_buttons[BRIGHTNESS_OPTION_COUNT];
 static lv_obj_t *s_night_dim_buttons[NIGHT_DIM_OPTION_COUNT];
@@ -249,6 +258,23 @@ static void speed_btn_cb(lv_event_t *e)
 
     unit_preferences_t prefs = unit_preferences_get();
     prefs.speed = kSpeedValues[index];
+    unit_preferences_set(&prefs);
+    dashboard_tileview_refresh_display();
+}
+
+// LV_EVENT_CLICKED handler for one Rainfall option button — see
+// temperature_btn_cb()'s doc comment for the full behavior; identical
+// except for which category/array it acts on.
+static void rain_btn_cb(lv_event_t *e)
+{
+    int index = find_button_index(s_rain_buttons, RAIN_OPTION_COUNT, lv_event_get_target(e));
+    if (index < 0) {
+        return;
+    }
+    select_button(s_rain_buttons, RAIN_OPTION_COUNT, (size_t)index);
+
+    unit_preferences_t prefs = unit_preferences_get();
+    prefs.rain = kRainValues[index];
     unit_preferences_set(&prefs);
     dashboard_tileview_refresh_display();
 }
@@ -457,6 +483,11 @@ void settings_screen_show(void)
                  temperature_btn_cb);
     add_category(s_screen, "Pressure", kPressureLabels, PRESSURE_OPTION_COUNT, s_pressure_buttons, pressure_btn_cb);
     add_category(s_screen, "Wind Speed", kSpeedLabels, SPEED_OPTION_COUNT, s_speed_buttons, speed_btn_cb);
+    add_category(s_screen, "Rainfall", kRainLabels, RAIN_OPTION_COUNT, s_rain_buttons, rain_btn_cb);
+    // This device has no web browser, so "smoot" is explained, not linked.
+    lv_obj_t *smoot_note = lv_label_create(s_screen);
+    lv_label_set_text(smoot_note, "1 smoot = 1.7018 m");
+    lv_obj_set_style_text_font(smoot_note, &sensecap_latin_14, 0);
     add_category(s_screen, "Screen Timeout", kScreenTimeoutLabels, SCREEN_TIMEOUT_OPTION_COUNT,
                  s_screen_timeout_buttons, screen_timeout_btn_cb);
     add_category(s_screen, "Brightness", kBrightnessLabels, BRIGHTNESS_OPTION_COUNT, s_brightness_buttons,
@@ -515,6 +546,15 @@ void settings_screen_show(void)
         }
     }
     select_button(s_speed_buttons, SPEED_OPTION_COUNT, speed_index);
+
+    size_t rain_index = 0;
+    for (size_t i = 0; i < RAIN_OPTION_COUNT; i++) {
+        if (kRainValues[i] == prefs.rain) {
+            rain_index = i;
+            break;
+        }
+    }
+    select_button(s_rain_buttons, RAIN_OPTION_COUNT, rain_index);
 
     screen_timeout_t current_timeout = idle_screen_get_timeout();
     size_t screen_timeout_index = 0;

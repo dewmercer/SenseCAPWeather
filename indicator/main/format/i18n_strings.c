@@ -156,6 +156,8 @@ const i18n_entry_t I18N_STRINGS[] = {
      {"Dominant", "Vorherrschend", "Predominante", "Prevalente", "Overheersend", "Predominante", "Predominante"}},
     {"Rain (Last 24h)",
      {"Pluie (24 derni\303\250res h)", "Regen (letzte 24 Std.)", "Lluvia (\303\272ltimas 24 h)", "Pioggia (ultime 24 h)", "Regen (afgelopen 24 u)", "Chuva (\303\272ltimas 24 h)", "Chuva (\303\272ltimas 24 h)"}},
+    {"Rainfall",
+     {"Pr\303\251cipitations", "Niederschlag", "Lluvia", "Pioggia", "Neerslag", "Chuva", "Chuva"}},
     {"Rainfall (hourly)",
      {"Pluie (horaire)", "Niederschlag (st\303\274ndlich)", "Lluvia (por hora)", "Pioggia (oraria)", "Neerslag (per uur)", "Chuva (por hora)", "Chuva (por hora)"}},
     {"Records",

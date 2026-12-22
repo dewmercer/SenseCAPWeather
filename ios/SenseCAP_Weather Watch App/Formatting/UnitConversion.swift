@@ -164,16 +164,12 @@ enum ReadingFormatter {
             let converted = preferences.speed.convert(metersPerSecond: value)
             return "\(formatValue(converted)) \(preferences.speed.symbol)"
         case "4113", "4213": // Rainfall (hourly) / Rain (Last 24h)
-            // Always exactly one decimal place, rather than
-            // `formatValue`'s significant-digits behavior: a rain figure
-            // is a sum of tipping-bucket increments (0.254 mm apiece), so
-            // %g renders it as a long tail of digits ("3.048", "0.762")
-            // that reads as precision the measurement doesn't have. One
-            // decimal also keeps the two rain tiles reading consistently
-            // as the figure grows through the day, instead of shedding
-            // decimals as it crosses each order of magnitude.
-            let suffix = unit.isEmpty ? "" : " \(unit)"
-            return "\(String(format: "%.1f", value))\(suffix)"
+            // Fixed decimal places per unit (see RainUnit.decimals) rather
+            // than `formatValue`'s significant digits: a rain figure is a
+            // sum of 0.254 mm tipping-bucket increments, so %g renders a
+            // long tail of digits that reads as false precision.
+            let rain = chartValue(measurementID: measurementID, rawValue: value, fallbackUnit: unit, preferences: preferences)
+            return "\(preferences.rain.number(rain.value)) \(rain.unit)"
         default:
             let suffix = unit.isEmpty ? "" : " \(unit)"
             return "\(formatValue(value))\(suffix)"
@@ -201,6 +197,9 @@ enum ReadingFormatter {
             return (preferences.pressure.convert(pascals: rawValue), preferences.pressure.symbol)
         case "4105", "4191":
             return (preferences.speed.convert(metersPerSecond: rawValue), preferences.speed.symbol)
+        case "4113", "4213":
+            let perHour = fallbackUnit.hasSuffix("/hour") ? "/hour" : ""
+            return (preferences.rain.convert(millimeters: rawValue), preferences.rain.symbol + perHour)
         default:
             return (rawValue, fallbackUnit)
         }

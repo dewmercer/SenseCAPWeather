@@ -3,7 +3,7 @@
 #include "esp_err.h"
 
 // Persists the user's chosen display units for Temperature/Pressure/Wind
-// Speed in the "nvs" flash partition (see ../../partitions.csv) — the
+// Speed/Rainfall in the "nvs" flash partition (see ../../partitions.csv) — the
 // on-device analog to iOS's UnitPreferences.swift's `@AppStorage`-backed
 // UnitPreferenceKeys. Pure persistence layer: main/format/unit_preferences.h
 // is what UI code actually calls into day to day (it wraps this with an
@@ -47,12 +47,23 @@ typedef enum {
     UNIT_SPEED_SMOOTS_PER_FORTNIGHT = 4,
 } unit_speed_t;
 
-// The three unit choices bundled together — mirrors the UnitPreferences
+// User-selectable display unit for rain (measurement_ids "4113"/"4213") —
+// mirrors RainUnit in UnitPreferences.swift. SenseCAP's own raw unit is
+// millimeters; a smoot is 1.7018 m. Stored in NVS as this enum's underlying
+// int value (0-2).
+typedef enum {
+    UNIT_RAIN_MM = 0,
+    UNIT_RAIN_INCHES = 1,
+    UNIT_RAIN_SMOOTS = 2,
+} unit_rain_t;
+
+// The unit choices bundled together — mirrors the UnitPreferences
 // struct in UnitPreferences.swift.
 typedef struct {
     unit_temperature_t temperature;
     unit_pressure_t pressure;
     unit_speed_t speed;
+    unit_rain_t rain;
 } unit_preferences_t;
 
 // Must be called once after nvs_flash_init(), before any other function
@@ -64,7 +75,7 @@ typedef struct {
 esp_err_t unit_preferences_store_init(void);
 
 // Loads the user's saved unit preferences, falling back independently
-// per field to this app's defaults (Fahrenheit/inHg/knots — matching
+// per field to this app's defaults (Fahrenheit/inHg/knots/mm — matching
 // UnitPreferenceKeys.defaultTemperature/defaultPressure/defaultSpeed in
 // UnitPreferences.swift, so a fresh device looks the same as this app's
 // single-unit behavior did before this feature existed) for any field
@@ -79,7 +90,7 @@ esp_err_t unit_preferences_store_init(void);
 esp_err_t unit_preferences_store_load(unit_preferences_t *out);
 
 // Persists unit preferences, overwriting anything previously saved for
-// each of the three fields.
+// each of the four fields.
 // prefs: pointer to the preferences to save; must not be NULL.
 // Returns: ESP_OK on success, or an esp_err_t (e.g. ESP_ERR_NVS_* on an
 // NVS open/write/commit failure) if any part of the save didn't

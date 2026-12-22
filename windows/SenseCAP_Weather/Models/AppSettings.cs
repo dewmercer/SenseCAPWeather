@@ -56,6 +56,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     private TemperatureUnit _temperatureUnit = UnitPreferenceDefaults.Temperature;
     private PressureUnit _pressureUnit = UnitPreferenceDefaults.Pressure;
     private SpeedUnit _speedUnit = UnitPreferenceDefaults.Speed;
+    private RainUnit _rainUnit = UnitPreferenceDefaults.Rain;
     private string _tileOrderStorage = "";
     private string _hiddenTilesStorage = "";
     private HistoryRange _windRoseRange = HistoryRange.Day;
@@ -95,6 +96,13 @@ public sealed class AppSettings : INotifyPropertyChanged
     {
         get => _speedUnit;
         set => SetProperty(ref _speedUnit, value);
+    }
+
+    /// <summary>The user's chosen rain display unit.</summary>
+    public RainUnit RainUnit
+    {
+        get => _rainUnit;
+        set => SetProperty(ref _rainUnit, value);
     }
 
     /// <summary>The user's custom dashboard tile order in <see cref="TileOrder"/>'s stored form (tile IDs joined by commas); "" until they change it, or after "Reset to Default Order". Set from Settings → Tile Order.</summary>
@@ -143,7 +151,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     }
 
     /// <summary>The three unit choices bundled together, for <see cref="ReadingFormatter"/> call sites.</summary>
-    public UnitPreferences UnitPreferences => new(TemperatureUnit, PressureUnit, SpeedUnit);
+    public UnitPreferences UnitPreferences => new(TemperatureUnit, PressureUnit, SpeedUnit, RainUnit);
 
     private AppSettings()
     {
@@ -166,6 +174,7 @@ public sealed class AppSettings : INotifyPropertyChanged
                     settings._temperatureUnit = stored.TemperatureUnit;
                     settings._pressureUnit = stored.PressureUnit;
                     settings._speedUnit = stored.SpeedUnit;
+                    settings._rainUnit = stored.RainUnit;
                     // Null in a settings file written before tile ordering existed.
                     settings._tileOrderStorage = stored.TileOrder ?? "";
                     settings._hiddenTilesStorage = stored.HiddenTiles ?? "";
@@ -206,7 +215,7 @@ public sealed class AppSettings : INotifyPropertyChanged
             {
                 Directory.CreateDirectory(directory);
             }
-            var stored = new StoredSettings(DeviceEUI, Theme, TemperatureUnit, PressureUnit, SpeedUnit, TileOrderStorage, HiddenTilesStorage, WindRoseRange, ForecastModel.ToStorage(), WindArrowConvention.ToStorage());
+            var stored = new StoredSettings(DeviceEUI, Theme, TemperatureUnit, PressureUnit, SpeedUnit, TileOrderStorage, HiddenTilesStorage, WindRoseRange, ForecastModel.ToStorage(), WindArrowConvention.ToStorage(), RainUnit);
             // Written to a sibling temp file and moved into place, so an
             // interrupted write (a crash, a power loss) leaves the previous
             // settings intact rather than a truncated file that Load() would
@@ -228,5 +237,6 @@ public sealed class AppSettings : INotifyPropertyChanged
     private sealed record StoredSettings(
         string? DeviceEUI, AppTheme Theme, TemperatureUnit TemperatureUnit, PressureUnit PressureUnit, SpeedUnit SpeedUnit,
         string? TileOrder = null, string? HiddenTiles = null, HistoryRange? WindRoseRange = null,
-        string? ForecastModel = null, string? WindArrowConvention = null);
+        string? ForecastModel = null, string? WindArrowConvention = null,
+        RainUnit RainUnit = RainUnit.Mm);
 }

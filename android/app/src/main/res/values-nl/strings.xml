@@ -248,6 +248,7 @@
     <string name="wind_rose_failed">De afgelopen %1$s kunnen nu niet worden geladen.</string>
     <string name="wind_rose_footer">%1$s · windstil %2$d%%</string>
     <string name="wind_speed_section">Windsnelheid</string>
+    <string name="rainfall_section">Neerslag</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom uit</string>
     <string name="widget_name">Weerstation</string>

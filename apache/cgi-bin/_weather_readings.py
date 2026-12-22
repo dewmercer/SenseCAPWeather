@@ -272,6 +272,48 @@ def mph_to_mps(value):
 
 # --- "Latest reading" display strings (current_weather / current_weather_txt) ---
 
+# Millimeters in one inch and in one smoot (Oliver Smoot's height, 5 ft 7 in).
+MM_PER_INCH = 25.4
+MM_PER_SMOOT = 1701.8
+
+# Rainfall units: choice -> (millimeters in one unit, suffix, decimal places).
+# The decimals keep one 0.254 mm bucket tip visible in every unit. Mirrored
+# by each app's RainUnit.
+RAIN_UNIT_FORMATS = {
+    "mm": (1.0, "mm", 1),
+    "in": (MM_PER_INCH, "in", 2),
+    "smoots": (MM_PER_SMOOT, "smoots", 5),
+}
+
+
+def rain_format(units):
+    """The (millimeters per unit, suffix, decimals) of the chosen rain unit.
+
+    Args:
+        units: dict of category -> chosen unit; "rain" may be absent.
+
+    Returns:
+        The `RAIN_UNIT_FORMATS` entry, millimeters' if unset or unknown.
+    """
+    return RAIN_UNIT_FORMATS.get(units.get("rain"), RAIN_UNIT_FORMATS["mm"])
+
+
+def format_rain(value_mm, units, raw_unit="mm"):
+    """Format a rain amount or rate in the chosen unit.
+
+    Args:
+        value_mm: the amount in mm (or the rate in mm per hour), a number.
+        units: dict of category -> chosen unit.
+        raw_unit: SenseCAP's unit, "mm" or "mm/hour"; anything after "mm"
+            is kept after the chosen unit's suffix.
+
+    Returns:
+        e.g. "3.0 mm", "0.12 in/hour" or "0.00179 smoots".
+    """
+    divisor, suffix, decimals = rain_format(units)
+    return f"{value_mm / divisor:.{decimals}f} {suffix}{raw_unit[2:]}"
+
+
 # Per-category converters: unit choice -> (convert_fn, display_unit_suffix).
 # `convert_fn` takes the raw SenseCAP value and returns the value in that
 # unit, or None if it can't be converted. Mirrors
@@ -320,8 +362,8 @@ MEASUREMENT_UNIT_CATEGORY = {
 RAIN_ACCUMULATION_MEASUREMENT_ID = "4213"
 
 
-# Measurement ids whose tile value is always rendered with exactly one
-# decimal place, rather than `format_value()`'s general `%g` (significant
+# Measurement ids holding rain (SenseCAP reports millimeters), shown in the
+# chosen rain unit with a fixed number of decimals rather than `format_value()`'s general `%g` (significant
 # digits) treatment: Rainfall (hourly) and Rain (Last 24h). A rain figure
 # is a sum of tipping-bucket increments (0.254 mm apiece), so `%g` renders
 # it as a long tail of digits ("3.048", "0.762") that reads as precision
@@ -329,7 +371,7 @@ RAIN_ACCUMULATION_MEASUREMENT_ID = "4213"
 # each order of magnitude. Mirrored by the native apps' own tile
 # formatters (e.g. ios/SenseCAP_Weather/Formatting/UnitConversion.swift's
 # ReadingFormatter.displayString).
-RAIN_ONE_DECIMAL_MEASUREMENT_IDS = ("4113", RAIN_ACCUMULATION_MEASUREMENT_ID)
+RAIN_MEASUREMENT_IDS = ("4113", RAIN_ACCUMULATION_MEASUREMENT_ID)
 
 
 def _category_converter(measurement_id, units):
@@ -372,15 +414,12 @@ def format_reading(measurement_id, value, unit, units):
         "<value> <unit>" via `format_value` if `measurement_id` has no
         registered category or `value` isn't numeric.
     """
-    # Rain has no unit conversion to apply (no MEASUREMENT_UNIT_CATEGORY
-    # entry), just a fixed decimal place — see
-    # RAIN_ONE_DECIMAL_MEASUREMENT_IDS. A non-numeric value falls through
-    # to the general handling below rather than being forced into a float
-    # format it may not fit.
-    if measurement_id in RAIN_ONE_DECIMAL_MEASUREMENT_IDS:
+    # Rain has its own fixed decimal places per unit — see RAIN_UNIT_FORMATS.
+    # A non-numeric value falls through to the general handling below.
+    if measurement_id in RAIN_MEASUREMENT_IDS:
         numeric = as_float(value)
         if numeric is not None:
-            return f"{numeric:.1f} {unit}".rstrip()
+            return format_rain(numeric, units, unit)
 
     converter = _category_converter(measurement_id, units)
     if not converter:
@@ -416,6 +455,12 @@ def convert_value(measurement_id, value, fallback_unit, units):
         or plain `as_float(value)` when there's no registered category for
         this measurement.
     """
+    if measurement_id in RAIN_MEASUREMENT_IDS:
+        divisor, suffix, _ = rain_format(units)
+        numeric = as_float(value)
+        converted = None if numeric is None else numeric / divisor
+        return converted, suffix + fallback_unit[2:]
+
     converter = _category_converter(measurement_id, units)
     if not converter:
         return as_float(value), fallback_unit
@@ -484,7 +529,7 @@ def fetch_current_readings(config, device_eui, units):
     )
     if rain_index is not None:
         try:
-            total_mm = _rain_last_24h_mm(config, device_eui, units)
+            total_mm = _rain_last_24h_mm(config, device_eui)
         except Exception:
             del readings[rain_index]
         else:
@@ -1148,7 +1193,7 @@ def fetch_daily_summary(config, device_eui):
     return summary
 
 
-def _rain_last_24h_mm(config, device_eui, units):
+def _rain_last_24h_mm(config, device_eui):
     """Returns the rolling 24-hour rain total for `device_eui`, in mm.
 
     Cached on disk for `_RAIN_LAST_24H_CACHE_MS` (via `_cache.py`, the
@@ -1167,12 +1212,6 @@ def _rain_last_24h_mm(config, device_eui, units):
         config: dict of settings loaded from config.ini, forwarded to
             `fetch_history`.
         device_eui: the SenseCAP device EUI to compute the total for.
-        units: dict of category -> chosen unit string (see
-            `_unit_preferences.current_units()`); forwarded to
-            `fetch_history` for consistency, though it has no actual
-            effect on this measurement's output (RAIN_ACCUMULATION_MEASUREMENT_ID
-            has no entry in MEASUREMENT_UNIT_CATEGORY, so `fetch_history`
-            never converts its values out of SenseCAP's raw mm).
 
     Returns:
         float: Rain accumulated over the trailing 24 hours, in
@@ -1190,7 +1229,7 @@ def _rain_last_24h_mm(config, device_eui, units):
         _, body = cached
         return json.loads(body)["total_mm"]
 
-    history = fetch_history(config, device_eui, RAIN_ACCUMULATION_MEASUREMENT_ID, "24h", units)
+    history = fetch_history(config, device_eui, RAIN_ACCUMULATION_MEASUREMENT_ID, "24h", {})
     total_mm = rolling_rain_total_mm([value for _, value in history["points"]])
 
     body = json.dumps({"total_mm": total_mm}).encode("utf-8")

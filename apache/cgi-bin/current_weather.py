@@ -50,6 +50,7 @@ from _records import get_records
 from _unit_preferences import current_units, current_wind_arrows
 from _station_status import fetch_station_status, station_warnings, warning_message
 from _weather_readings import (
+    rain_format,
     as_float, convert_value, feels_like_c, fetch_current_readings, fetch_daily_summary, format_reading, format_time, format_trend,
     latest_time, parse_iso_to_epoch_ms, trend_direction,
 )
@@ -136,6 +137,8 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
     margin: 0 0 1.2em; font-size: 0.82em; color: var(--ink-secondary);
   }}
+  .unit-note {{ text-align: center; margin: 4px 0; font-size: 0.8em; color: var(--ink-muted); }}
+  .unit-note a {{ color: inherit; }}
   .unit-row label {{ display: inline-flex; align-items: center; gap: 5px; }}
   .unit-row select {{
     background: var(--surface); color: var(--ink-primary); border: 1px solid var(--border);
@@ -437,10 +440,12 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   var rainTotalEl = document.getElementById('chartRainTotal');
   var rainTotalValueEl = document.getElementById('chartRainTotalValue');
   // The two rain measurements (Rainfall (hourly), Rain (Last 24h)), whose
-  // min/max always show exactly one decimal place — matching how their
-  // dashboard tiles render them — rather than fmtNum()'s magnitude-based
-  // rounding.
-  var ONE_DECIMAL_MEASUREMENT_IDS = ['4113', '4213'];
+  // min/max always show the rain unit's fixed decimal places — matching how
+  // their dashboard tiles render them — rather than fmtNum()'s
+  // magnitude-based rounding.
+  var RAIN_MEASUREMENT_IDS = ['4113', '4213'];
+  // Decimal places for the visitor's rain unit (RAIN_UNIT_FORMATS).
+  var RAIN_DECIMALS = {rain_decimals};
   var windReadoutEl = document.getElementById('windReadout');
   var windReadoutText = document.getElementById('windReadoutText');
   var windReadoutTime = document.getElementById('windReadoutTime');
@@ -499,6 +504,17 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   function fmtNum(v) {{
     if (Math.abs(v) >= 100) return String(Math.round(v));
     return String(Math.round(v * 10) / 10);
+  }}
+
+  // Whether the open chart plots rain, which needs the rain unit's decimals:
+  // fmtNum()'s rounding would show small inch or smoot values as 0.
+  function isRainChart() {{
+    return currentChartSource === 'weather' && RAIN_MEASUREMENT_IDS.indexOf(currentMeasurementId) !== -1;
+  }}
+
+  // Format one charted value (axis label, tooltip or min/max), without unit.
+  function fmtValue(v) {{
+    return isRainChart() ? v.toFixed(RAIN_DECIMALS) : fmtNum(v);
   }}
 
   // Format is keyed off the *selected* range, not the actual data span — a
@@ -778,7 +794,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       var y = MARGIN.top + innerH * frac;
       var val = yMax - (yMax - yMin) * frac;
       svgParts.push('<line class="grid-line" x1="' + MARGIN.left + '" y1="' + y + '" x2="' + (CHART_W - MARGIN.right) + '" y2="' + y + '"/>');
-      svgParts.push('<text class="axis-label" x="' + (MARGIN.left - 8) + '" y="' + (y + 3) + '" text-anchor="end">' + fmtNum(val) + '</text>');
+      svgParts.push('<text class="axis-label" x="' + (MARGIN.left - 8) + '" y="' + (y + 3) + '" text-anchor="end">' + fmtValue(val) + '</text>');
     }}
     svgParts.push('<line class="baseline" x1="' + MARGIN.left + '" y1="' + (MARGIN.top + innerH) + '" x2="' + (CHART_W - MARGIN.right) + '" y2="' + (MARGIN.top + innerH) + '"/>');
 
@@ -872,7 +888,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       tooltip.style.left = (pt.x * scale) + 'px';
       tooltip.style.top = (pt.y * scale) + 'px';
       tooltip.querySelector('.tt-time').textContent = formatTooltipTime(pt.t);
-      tooltip.querySelector('.tt-value').textContent = wind ? windDescription(pt.t, pt.v) : fmtNum(pt.v) + (unit ? ' ' + unit : '');
+      tooltip.querySelector('.tt-value').textContent = wind ? windDescription(pt.t, pt.v) : fmtValue(pt.v) + (unit ? ' ' + unit : '');
       if (wind) updateCompass(pt);
       tooltip.style.display = 'block';
       document.getElementById('chartLive').textContent = tooltip.querySelector('.tt-time').textContent + ', ' + tooltip.querySelector('.tt-value').textContent;
@@ -1017,7 +1033,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     }}
     rainTotalValueEl.textContent = first === -1
       ? '\u2014'
-      : Math.max(0, chartCumulative[last] - chartCumulative[first]).toFixed(1) + (chartUnit ? ' ' + chartUnit : '');
+      : Math.max(0, chartCumulative[last] - chartCumulative[first]).toFixed(RAIN_DECIMALS) + (chartUnit ? ' ' + chartUnit : '');
     rainTotalEl.hidden = false;
   }}
 
@@ -1037,9 +1053,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     }}
     var lo = Infinity, hi = -Infinity;
     points.forEach(function (p) {{ if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }});
-    var oneDecimal = currentChartSource === 'weather' &&
-      ONE_DECIMAL_MEASUREMENT_IDS.indexOf(currentMeasurementId) !== -1;
-    function fmt(v) {{ return (oneDecimal ? v.toFixed(1) : fmtNum(v)) + (unit ? ' ' + unit : ''); }}
+    function fmt(v) {{ return fmtValue(v) + (unit ? ' ' + unit : ''); }}
     minEl.textContent = fmt(lo);
     maxEl.textContent = fmt(hi);
     extremesEl.hidden = false;
@@ -1597,7 +1611,7 @@ def render_forecast_section(lat, lon, tz_name, units, position_error=None):
 
 
 def render_units_row(units, wind_arrows="from"):
-    """Render the Temperature/Pressure/Wind Speed unit picker shown under the page title.
+    """Render the Temperature/Pressure/Wind Speed/Rainfall unit picker shown under the page title.
 
     Args:
         units: dict of category -> currently-selected unit string (see
@@ -1647,6 +1661,9 @@ def render_units_row(units, wind_arrows="from"):
         ],
         units["speed"],
     )
+    rain = render_select("unit_rain", [("mm", "mm"), ("in", "in"), ("smoots", "smoots")], units.get("rain", "mm"))
+    # A <select> can't hold links, so "smoot" is linked in a note below it.
+    smoot = '<a href="https://en.wiktionary.org/wiki/smoot" target="_blank" rel="noopener">smoot</a>'
     arrows = render_select(
         "wind_arrows",
         [("from", i18n.t("Where the wind is coming from")), ("to", i18n.t("Where the wind is going"))],
@@ -1657,8 +1674,10 @@ def render_units_row(units, wind_arrows="from"):
         f"<label>{html.escape(i18n.t('Temperature'))} {temperature}</label>"
         f"<label>{html.escape(i18n.t('Pressure'))} {pressure}</label>"
         f"<label>{html.escape(i18n.t('Wind Speed'))} {speed}</label>"
+        f"<label>{html.escape(i18n.t('Rainfall'))} {rain}</label>"
         f"<label>{html.escape(i18n.t('Wind Arrows'))} {arrows}</label>"
         "</div>"
+        f'<p class="unit-note">1 {smoot} = 1.7018 m</p>'
     )
 
 
@@ -1763,6 +1782,7 @@ def render_page(
     return PAGE_TEMPLATE.format(
         lang=i18n.html_lang(),
         t=_template_text(),
+        rain_decimals=rain_format(units if units is not None else current_units())[2],
         i18n_json=json.dumps({
             "loading": i18n.t("Loading…"),
             "requestFailed": i18n.t("Request failed"),

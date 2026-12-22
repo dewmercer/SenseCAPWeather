@@ -81,6 +81,17 @@ static const char *speed_symbol(unit_speed_t unit)
     }
 }
 
+// See unit_preferences.h for this function's full contract.
+int unit_preferences_rain_decimals(void)
+{
+    switch (s_preferences.rain) {
+    case UNIT_RAIN_INCHES: return 2;
+    case UNIT_RAIN_SMOOTS: return 5;
+    case UNIT_RAIN_MM:
+    default: return 1;
+    }
+}
+
 // See unit_preferences.h for this function's full argument/return-value
 // contract.
 void unit_preferences_apply(const char *measurement_id, double raw_value, const char *fallback_unit,
@@ -118,6 +129,14 @@ void unit_preferences_apply(const char *measurement_id, double raw_value, const 
         default: *out_value = raw_value; break;
         }
         *out_unit = speed_symbol(s_preferences.speed);
+    } else if (strcmp(measurement_id, "4113") == 0 || strcmp(measurement_id, "4213") == 0) { // Rain
+        // Millimeters per inch and per smoot (1.7018 m).
+        switch (s_preferences.rain) {
+        case UNIT_RAIN_INCHES: *out_value = raw_value / 25.4; *out_unit = "in"; break;
+        case UNIT_RAIN_SMOOTS: *out_value = raw_value / 1701.8; *out_unit = "smoots"; break;
+        case UNIT_RAIN_MM:
+        default: *out_value = raw_value; *out_unit = fallback_unit; break;
+        }
     } else {
         *out_value = raw_value;
         *out_unit = fallback_unit;

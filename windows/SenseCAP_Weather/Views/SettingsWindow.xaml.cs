@@ -44,6 +44,9 @@ public partial class SettingsWindow : Window
         SpeedCombo.ItemsSource = UnitExtensions.SpeedUnitsSortedByLabel.Select(u => u.Label()).ToList();
         SpeedCombo.SelectedIndex = UnitExtensions.SpeedUnitsSortedByLabel.ToList().IndexOf(AppSettings.Instance.SpeedUnit);
 
+        RainCombo.ItemsSource = Enum.GetValues<RainUnit>().Select(u => u.Symbol()).ToList();
+        RainCombo.SelectedIndex = (int)AppSettings.Instance.RainUnit;
+
         ForecastModelCombo.ItemsSource = Enum.GetValues<ForecastModel>().Select(m => m.DisplayName()).ToList();
         ForecastModelCombo.SelectedIndex = Enum.GetValues<ForecastModel>().ToList().IndexOf(AppSettings.Instance.ForecastModel);
 
@@ -116,6 +119,24 @@ public partial class SettingsWindow : Window
             return;
         }
         AppSettings.Instance.SpeedUnit = UnitExtensions.SpeedUnitsSortedByLabel[SpeedCombo.SelectedIndex];
+    }
+
+    private void RainCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_initializing || RainCombo.SelectedIndex < 0)
+        {
+            return;
+        }
+        AppSettings.Instance.RainUnit = (RainUnit)RainCombo.SelectedIndex;
+    }
+
+    /// <summary>Opens the definition of a smoot in the default browser.</summary>
+    /// <param name="sender">The hyperlink.</param>
+    /// <param name="e">Carries the address to open.</param>
+    private void SmootLink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        e.Handled = true;
     }
 
     /// <summary>Enables Move Up/Down for the selected row's position, labels Hide/Show for the selected row's state, and enables Reset only when a custom order or hidden tile is saved.</summary>

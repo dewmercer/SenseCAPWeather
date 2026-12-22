@@ -273,8 +273,8 @@ counted as new rain rather than lost, so the total can never go negative.
 The tile's label is "Rain (Last 24h)", not "Rain Accumulation", so it
 reads correctly on its own without needing this explanation (see
 `_measurements.py`'s `MEASUREMENT_LABELS`). Both rain tiles — this one and
-Rainfall (hourly) — always render with exactly one decimal place
-(`RAIN_ONE_DECIMAL_MEASUREMENT_IDS`) rather than `format_value()`'s
+Rainfall (hourly) — are shown in the chosen rain unit (mm, in or smoots)
+with fixed decimals (1, 2 or 5; `RAIN_UNIT_FORMATS`) rather than `format_value()`'s
 general `%g` treatment: a rain figure is a sum of 0.254 mm tipping-bucket
 increments, so `%g` shows a tail of digits ("3.048") that reads as
 precision the measurement doesn't have, and sheds decimals as the figure

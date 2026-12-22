@@ -162,7 +162,9 @@ static lv_obj_t *s_axis_labels[AXIS_LABEL_COUNT];
 static void format_axis_label(char *out, size_t out_size, double value, const char *unit)
 {
     char buf[16];
-    snprintf(buf, sizeof(buf), "%.1f", value);
+    // Inch and smoot rain values are too small for one decimal.
+    bool small = strcmp(unit, "in") == 0 || strcmp(unit, "smoots") == 0;
+    snprintf(buf, sizeof(buf), "%.*f", small ? unit_preferences_rain_decimals() : 1, value);
     size_t len = strlen(buf);
     while (len > 0 && buf[len - 1] == '0') buf[--len] = '\0';
     if (len > 0 && buf[len - 1] == '.') buf[--len] = '\0';
@@ -217,7 +219,7 @@ static const char *s_fallback_unit = "";
 // then formatted the same way as the Y-axis labels (format_axis_label(),
 // at most one decimal, trailing zeros trimmed) — except that the two
 // rain measurements ("4113" Rainfall (hourly), "4213" Rain (Last 24h))
-// always show exactly one decimal place, matching their dashboard tiles.
+// always show the rain unit's decimal places, matching their dashboard tiles.
 // out: caller-owned buffer for the NUL-terminated result; must not be
 // NULL and must hold at least out_size bytes.
 // out_size: capacity of `out` in bytes, including the trailing NUL; the
@@ -240,9 +242,9 @@ static void format_extreme(char *out, size_t out_size, double raw_value, const c
     if (!is_rain) {
         format_axis_label(out, out_size, display_value, display_unit);
     } else if (display_unit[0] != '\0') {
-        snprintf(out, out_size, "%.1f %s", display_value, display_unit);
+        snprintf(out, out_size, "%.*f %s", unit_preferences_rain_decimals(), display_value, display_unit);
     } else {
-        snprintf(out, out_size, "%.1f", display_value);
+        snprintf(out, out_size, "%.*f", unit_preferences_rain_decimals(), display_value);
     }
 }
 

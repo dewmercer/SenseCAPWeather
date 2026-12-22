@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.davemercer.sensecapweather.formatting.PressureUnit
+import org.davemercer.sensecapweather.formatting.RainUnit
 import org.davemercer.sensecapweather.formatting.SpeedUnit
 import org.davemercer.sensecapweather.formatting.TemperatureUnit
 import org.davemercer.sensecapweather.formatting.UnitPreferenceKeys
@@ -66,6 +67,7 @@ class SettingsRepository(context: Context) {
         TemperatureUnit.fromStorage(prefs.getString(UnitPreferenceKeys.TEMPERATURE, null)),
         PressureUnit.fromStorage(prefs.getString(UnitPreferenceKeys.PRESSURE, null)),
         SpeedUnit.fromStorage(prefs.getString(UnitPreferenceKeys.SPEED, null)),
+        RainUnit.fromStorage(prefs.getString(UnitPreferenceKeys.RAIN, null)),
     )
 
     /** Saves and publishes the appearance. @param theme light, dark or follow the system. */
@@ -90,6 +92,12 @@ class SettingsRepository(context: Context) {
     fun setSpeedUnit(unit: SpeedUnit) {
         prefs.edit().putString(UnitPreferenceKeys.SPEED, unit.storageValue).apply()
         _units.value = _units.value.copy(speed = unit)
+    }
+
+    /** Saves and publishes the rain unit. @param unit mm, inches or smoots. */
+    fun setRainUnit(unit: RainUnit) {
+        prefs.edit().putString(UnitPreferenceKeys.RAIN, unit.storageValue).apply()
+        _units.value = _units.value.copy(rain = unit)
     }
 
     /**

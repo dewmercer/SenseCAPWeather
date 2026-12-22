@@ -60,7 +60,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.davemercer.sensecapweather.BuildConfig
 import org.davemercer.sensecapweather.R
 import org.davemercer.sensecapweather.SenseCAPApplication
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import org.davemercer.sensecapweather.formatting.PressureUnit
+import org.davemercer.sensecapweather.formatting.RainUnit
 import org.davemercer.sensecapweather.formatting.SpeedUnit
 import org.davemercer.sensecapweather.formatting.TemperatureUnit
 import org.davemercer.sensecapweather.formatting.sortedByLabel
@@ -71,6 +78,9 @@ import org.davemercer.sensecapweather.models.MeasurementInfo
 import org.davemercer.sensecapweather.models.TileOrder
 import org.davemercer.sensecapweather.models.WindArrowConvention
 import org.davemercer.sensecapweather.widget.WidgetUpdater
+
+/** What a smoot is. */
+private const val SMOOT_URL = "https://en.wiktionary.org/wiki/smoot"
 
 /** The project's source code. */
 const val REPOSITORY_URL = "https://github.com/dewmercer/SenseCAPWeather"
@@ -210,8 +220,30 @@ private fun UnitsScreen(onBack: () -> Unit) {
             sortedByLabel(SpeedUnit.entries) { context.getString(it.labelRes) }.forEach {
                 RadioRow(stringResource(it.labelRes), units.speed == it) { app.settings.setSpeedUnit(it) }
             }
+            SectionHeader(stringResource(R.string.rainfall_section))
+            RainUnit.entries.forEach {
+                RadioRow(it.symbol, units.rain == it) { app.settings.setRainUnit(it) }
+            }
+            SmootNote()
         }
     }
+}
+
+/** The note under the rainfall choices: a radio row can't hold a link, so "smoot" is linked here. */
+@Composable
+private fun SmootNote() {
+    val color = MaterialTheme.colorScheme.primary
+    Text(
+        buildAnnotatedString {
+            append("1 ")
+            withLink(LinkAnnotation.Url(SMOOT_URL, TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline)))) {
+                append("smoot")
+            }
+            append(" = 1.7018 m")
+        },
+        Modifier.padding(16.dp),
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 /** Settings → Forecast Source: Automatic (NWS, then Open-Meteo) or one Open-Meteo weather model. Alerts always come from NWS. */
