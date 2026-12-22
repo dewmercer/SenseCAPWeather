@@ -1,3 +1,13 @@
+# apache/tests/test_weather_history.py
+#
+# Purpose:
+#   Tests for the weather_history endpoint: validation, conversion, upstream
+#   errors and rain trailing totals.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/weather_history.py.
 
 Covers main()'s param validation (missing measurement_id/range, invalid
@@ -91,6 +101,19 @@ class MainTests(unittest.TestCase):
         captured = {}
 
         def fake_fetch_history(config, device_eui, measurement_id, range_key, units, lead_in_ms=0):
+            """Record the lead-in and return the raw history.
+
+            Args:
+                config: ignored.
+                device_eui: ignored.
+                measurement_id: ignored.
+                range_key: ignored.
+                units: ignored.
+                lead_in_ms: extra history requested, milliseconds (0 or more).
+
+            Returns:
+                The raw history dict.
+            """
             captured["lead_in_ms"] = lead_in_ms
             return raw
 
@@ -113,6 +136,19 @@ class MainTests(unittest.TestCase):
         captured = {}
 
         def fake_fetch_history(config, device_eui, measurement_id, range_key, units, lead_in_ms=0):
+            """Record the lead-in and return a temperature history.
+
+            Args:
+                config: ignored.
+                device_eui: ignored.
+                measurement_id: ignored.
+                range_key: ignored.
+                units: ignored.
+                lead_in_ms: extra history requested, milliseconds (0 or more).
+
+            Returns:
+                A history dict.
+            """
             captured["lead_in_ms"] = lead_in_ms
             return {"label": "Temperature", "unit": "°F", "points": [[1000, 32.0], [2000, 50.0]]}
 

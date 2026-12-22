@@ -1,3 +1,10 @@
+# daemons/publishers/awekas/tests/test_awekas_client.py
+#
+# Purpose:
+#   Unit tests for the AWEKAS upload string, URL masking and response handling.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/awekas/src/awekas_client.py.
 
 Covers the MD5 password hash, the 25-field val string (positions, UTC
@@ -73,7 +80,17 @@ class PublishTests(unittest.TestCase):
     """Unit tests for awekas_client.publish()."""
 
     def _publish(self, **kwargs):
-        """Run publish() with logged_request mocked by `kwargs`; returns (result, mock)."""
+        """Run publish() with logged_request mocked by `kwargs`; returns (result, mock).
+
+        Args:
+            **kwargs: Passed to ``mock.patch.object`` for ``logged_request``.
+
+        Returns:
+            tuple[str, mock.MagicMock]: publish()'s result and the mock.
+
+        Raises:
+            awekas_client.AwekasPublishError: If publish() fails.
+        """
         with mock.patch.object(http_client, "logged_request", **kwargs) as logged_request:
             return awekas.publish(CONFIG, mock.MagicMock(), mock.MagicMock(), TS, VALUES), logged_request
 

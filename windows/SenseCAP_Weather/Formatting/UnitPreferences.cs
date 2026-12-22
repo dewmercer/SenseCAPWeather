@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Formatting/UnitPreferences.cs
+//
+// Purpose:
+//   The selectable temperature, pressure, speed and rain units, their defaults, and
+//   formatting of readings in the chosen units.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using SenseCAP_Weather.Support;
 
@@ -10,7 +19,9 @@ namespace SenseCAP_Weather.Formatting;
 /// </summary>
 public enum TemperatureUnit
 {
+    /// <summary>Degrees Celsius.</summary>
     Celsius,
+    /// <summary>Degrees Fahrenheit.</summary>
     Fahrenheit,
 }
 
@@ -21,8 +32,11 @@ public enum TemperatureUnit
 /// </summary>
 public enum PressureUnit
 {
+    /// <summary>Inches of mercury.</summary>
     InHg,
+    /// <summary>Millimeters of mercury.</summary>
     MmHg,
+    /// <summary>Hectopascals.</summary>
     HPa,
 }
 
@@ -33,9 +47,13 @@ public enum PressureUnit
 /// </summary>
 public enum SpeedUnit
 {
+    /// <summary>Meters per second.</summary>
     MetersPerSecond,
+    /// <summary>Knots.</summary>
     Knots,
+    /// <summary>Miles per hour.</summary>
     Mph,
+    /// <summary>Kilometers per hour.</summary>
     Kph,
     /// <summary>Smoots per fortnight — a whimsical option (the smoot is Oliver R. Smoot's height, used since 1958 to mark off Cambridge, Massachusetts's Harvard Bridge: https://en.wikipedia.org/wiki/Smoot; a fortnight is 14 days), included alongside the serious units above by request.</summary>
     SmootsPerFortnight,
@@ -45,6 +63,9 @@ public enum SpeedUnit
 public static class UnitExtensions
 {
     /// <summary>Label shown in the unit picker.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The localized label.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static string Label(this TemperatureUnit unit) => unit switch
     {
         TemperatureUnit.Celsius => Loc.T("Celsius (°C)"),
@@ -53,6 +74,9 @@ public static class UnitExtensions
     };
 
     /// <summary>Short unit suffix shown alongside a formatted value.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The suffix.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static string Symbol(this TemperatureUnit unit) => unit switch
     {
         TemperatureUnit.Celsius => "°C",
@@ -64,6 +88,7 @@ public static class UnitExtensions
     /// <param name="unit">The unit to convert to.</param>
     /// <param name="celsius">Temperature in degrees Celsius.</param>
     /// <returns>The value in <paramref name="unit"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static double Convert(this TemperatureUnit unit, double celsius) => unit switch
     {
         TemperatureUnit.Celsius => celsius,
@@ -72,6 +97,9 @@ public static class UnitExtensions
     };
 
     /// <summary>Label shown in the unit picker.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The localized label.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static string Label(this PressureUnit unit) => unit switch
     {
         PressureUnit.InHg => Loc.T("Inches of Mercury (inHg)"),
@@ -81,6 +109,9 @@ public static class UnitExtensions
     };
 
     /// <summary>Short unit suffix shown alongside a formatted value.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The suffix.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static string Symbol(this PressureUnit unit) => unit switch
     {
         PressureUnit.InHg => "inHg",
@@ -93,6 +124,7 @@ public static class UnitExtensions
     /// <param name="unit">The unit to convert to.</param>
     /// <param name="pascals">Pressure in pascals.</param>
     /// <returns>The value in <paramref name="unit"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static double Convert(this PressureUnit unit, double pascals) => unit switch
     {
         PressureUnit.InHg => UnitConversion.PascalsToInHg(pascals),
@@ -102,6 +134,9 @@ public static class UnitExtensions
     };
 
     /// <summary>Label shown in the unit picker.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The localized label.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static string Label(this SpeedUnit unit) => unit switch
     {
         SpeedUnit.MetersPerSecond => Loc.T("Meters/Second (m/s)"),
@@ -113,6 +148,9 @@ public static class UnitExtensions
     };
 
     /// <summary>Short unit suffix shown alongside a formatted value.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The suffix.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static string Symbol(this SpeedUnit unit) => unit switch
     {
         SpeedUnit.MetersPerSecond => "m/s",
@@ -127,6 +165,7 @@ public static class UnitExtensions
     /// <param name="unit">The unit to convert to.</param>
     /// <param name="metersPerSecond">Speed in meters per second.</param>
     /// <returns>The value in <paramref name="unit"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static double Convert(this SpeedUnit unit, double metersPerSecond) => unit switch
     {
         SpeedUnit.MetersPerSecond => metersPerSecond,
@@ -169,6 +208,7 @@ public static class RainUnitExtensions
     /// <summary>The suffix shown after a value and in the picker, the same in every language.</summary>
     /// <param name="unit">The unit.</param>
     /// <returns>"mm", "in" or "smoots".</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static string Symbol(this RainUnit unit) => unit switch
     {
         RainUnit.Mm => "mm",
@@ -181,6 +221,7 @@ public static class RainUnitExtensions
     /// <param name="unit">The unit to convert to.</param>
     /// <param name="millimeters">Rain in mm (or mm per hour).</param>
     /// <returns>The unrounded value in <paramref name="unit"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="unit"/> is not a defined value.</exception>
     public static double Convert(this RainUnit unit, double millimeters) => unit switch
     {
         RainUnit.Mm => millimeters,
@@ -207,9 +248,13 @@ public static class RainUnitExtensions
 /// </summary>
 public static class UnitPreferenceDefaults
 {
+    /// <summary>Default temperature unit.</summary>
     public const TemperatureUnit Temperature = TemperatureUnit.Fahrenheit;
+    /// <summary>Default pressure unit.</summary>
     public const PressureUnit Pressure = PressureUnit.InHg;
+    /// <summary>Default speed unit.</summary>
     public const SpeedUnit Speed = SpeedUnit.Knots;
+    /// <summary>Default rain unit.</summary>
     public const RainUnit Rain = RainUnit.Mm;
 }
 

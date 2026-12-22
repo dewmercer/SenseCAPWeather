@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Views/RadarTileStoreTests.swift
+//
+// Purpose:
+//   Unit tests for RadarTileStore's retry delay and rate-limit pause.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import XCTest
 @testable import SenseCAP_Weather
@@ -36,6 +44,8 @@ final class RadarTileStoreTests: XCTestCase {
         /// The current time.
         var now: Date { lock.lock(); defer { lock.unlock() }; return time }
         /// Moves the clock forward `seconds`.
+        ///
+        /// - Parameter seconds: How far to move, in seconds.
         func advance(_ seconds: TimeInterval) { lock.lock(); time += seconds; lock.unlock() }
     }
 
@@ -48,8 +58,10 @@ final class RadarTileStoreTests: XCTestCase {
 
     /// Two tiles to fetch (only their URLs matter to the stub server).
     private let tileA = RadarTileKey(template: "https://tiles.invalid/a/{z}/{x}/{y}.png", z: 6, x: 1, y: 2)
+    /// The second tile, from a different frame template.
     private let tileB = RadarTileKey(template: "https://tiles.invalid/b/{z}/{x}/{y}.png", z: 6, x: 1, y: 2)
 
+    /// Gives each test a fresh request counter, clock and store.
     override func setUp() {
         super.setUp()
         requests = Counter()
@@ -58,6 +70,7 @@ final class RadarTileStoreTests: XCTestCase {
         store = RadarTileStore(session: MockURLProtocol.makeSession()) { clock.now }
     }
 
+    /// Removes the stub handler and releases the store.
     override func tearDown() {
         MockURLProtocol.requestHandler = nil
         store = nil
@@ -66,6 +79,10 @@ final class RadarTileStoreTests: XCTestCase {
 
     /// Makes the stub server answer every request with `status` and
     /// `headers`, counting the requests.
+    ///
+    /// - Parameters:
+    ///   - status: HTTP status code to answer with.
+    ///   - headers: Response headers.
     private func serve(_ status: Int, headers: [String: String] = [:]) {
         let requests = requests
         MockURLProtocol.requestHandler = { _ in
@@ -75,6 +92,8 @@ final class RadarTileStoreTests: XCTestCase {
     }
 
     /// Fetches `key` and waits for the fetch to end.
+    ///
+    /// - Parameter key: The tile to fetch.
     private func fetchAndWait(_ key: RadarTileKey) {
         let done = expectation(description: "fetch ended")
         store.fetch(key) { done.fulfill() }
@@ -83,6 +102,11 @@ final class RadarTileStoreTests: XCTestCase {
 
     /// Asks for `key` and checks that no request goes out and `done` is
     /// never called, as for a tile that's waiting to be retried.
+    ///
+    /// - Parameters:
+    ///   - key: The tile to ask for.
+    ///   - file: Source file reported on failure.
+    ///   - line: Source line reported on failure.
     private func assertNotFetched(_ key: RadarTileKey, file: StaticString = #filePath, line: UInt = #line) {
         let before = requests.value
         let ended = expectation(description: "fetch ended")

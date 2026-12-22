@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/ForecastScreens.kt
+//
+// Purpose:
+//   The station and local forecast pages, with their day and hour cards.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import android.Manifest
@@ -65,6 +73,12 @@ import org.davemercer.sensecapweather.networking.ForecastService
 import org.davemercer.sensecapweather.networking.SenseCAPClient
 import kotlin.coroutines.cancellation.CancellationException
 
+/**
+ * What a forecast page has loaded.
+ * @property hourly hourly periods.
+ * @property daily daily periods.
+ * @property aqi the AQI forecast.
+ */
 /** What a forecast page has loaded. */
 private data class ForecastData(
     val hourly: List<HourlyForecastPeriod> = emptyList(),
@@ -73,8 +87,11 @@ private data class ForecastData(
 )
 
 /**
- * Loads a 7-day forecast plus the AQI forecast for [position]. [model] Automatic = NWS, falling back to
- * Open-Meteo; any other model = that Open-Meteo model only.
+ * Loads a 7-day forecast plus the AQI forecast for [position]. An AQI failure yields an empty AQI forecast.
+ * @param position where to forecast.
+ * @param model Automatic = NWS, falling back to Open-Meteo; any other model = that Open-Meteo model only.
+ * @return the loaded data.
+ * @throws org.davemercer.sensecapweather.networking.ServiceException when the forecast can't be fetched.
  */
 private suspend fun loadForecast(position: DevicePosition, model: ForecastModel): ForecastData = coroutineScope {
     val service = ForecastService()
@@ -86,6 +103,7 @@ private suspend fun loadForecast(position: DevicePosition, model: ForecastModel)
     ForecastData(h, d, aqi)
 }
 
+/** Page 2: the station's forecast, at its SenseCAP-registered position (ForecastView.swift). */
 /** Page 2: the station's forecast, at its SenseCAP-registered position (ForecastView.swift). */
 @Composable
 fun ForecastScreen() {
@@ -105,8 +123,8 @@ fun ForecastScreen() {
 
 /**
  * Page 3: the forecast where the phone is (LocalForecastView.swift); asks for coarse location.
- * @param active whether this page is the one on screen — the pager composes neighbouring pages
- *   early, and the permission prompt must not appear until the user has actually swiped here.
+ * @param active whether this page is the one on screen — the pager composes neighbouring pages early, and the
+ *     permission prompt must not appear until the user has actually swiped here.
  */
 @Composable
 fun LocalForecastScreen(active: Boolean) {
@@ -126,8 +144,10 @@ fun LocalForecastScreen(active: Boolean) {
 
 /**
  * The shared page body: a pull-to-refresh 7-day grid of day cards; a card opens that day's hours.
- * @param load fetches the data, or returns null when there's nothing to fetch (credentials just
- *   cleared) and the page should be left as it is; its exceptions become the "Forecast unavailable" line.
+ * @param title the top bar title.
+ * @param subtitle line under the title, or null.
+ * @param load fetches the data, or returns null when there's nothing to fetch (credentials just cleared) and the page
+ *     should be left as it is; its exceptions become the "Forecast unavailable" line.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,6 +193,11 @@ private fun ForecastPage(title: String, subtitle: String?, load: suspend (Foreca
         error = null
         refresh()
     }
+    /**
+     * The hourly periods on a day.
+     * @param day the day's forecast.
+     * @return its hours, possibly empty.
+     */
     fun hours(day: DailyForecastPeriod) = data.hourly.filter { Format.sameDay(it.time, day.date) }
 
     Scaffold(topBar = {
@@ -244,10 +269,22 @@ private fun ForecastPage(title: String, subtitle: String?, load: suspend (Foreca
     }
 }
 
+/**
+ * The forecast's condition text, translated when it came from an Open-Meteo WMO code.
+ * @param res translated condition, or null.
+ * @param text the source's own text.
+ * @return the text to show.
+ */
 /** The forecast's condition text, translated when it came from an Open-Meteo WMO code. */
 @Composable
 private fun conditionText(res: Int?, text: String) = res?.let { stringResource(it) } ?: text
 
+/**
+ * "NW 10 kn" — direction and converted speed.
+ * @param direction compass point, or null.
+ * @param speed converted speed text.
+ * @return the two joined by a space.
+ */
 /** "NW 10 kn" — direction and converted speed. */
 @Composable
 private fun windText(direction: String?, speed: String): String {
@@ -255,6 +292,13 @@ private fun windText(direction: String?, speed: String): String {
     return listOfNotNull(direction?.let { Format.compassPoint(context, it) }, speed).joinToString(" ")
 }
 
+/**
+ * One day of the 7-day grid (DayForecastCard).
+ * @param period the day's forecast.
+ * @param aqi the day's maximum AQI, or null.
+ * @param units display units.
+ * @param onClick opens the day's hours.
+ */
 /** One day of the 7-day grid (DayForecastCard). */
 @Composable
 private fun DayForecastCard(period: DailyForecastPeriod, aqi: Int?, units: UnitPreferences, onClick: () -> Unit) {
@@ -281,6 +325,12 @@ private fun DayForecastCard(period: DailyForecastPeriod, aqi: Int?, units: UnitP
     }
 }
 
+/**
+ * One hour of a day's sheet (HourForecastCard).
+ * @param period the hour's forecast.
+ * @param aqi the hour's AQI, or null.
+ * @param units display units.
+ */
 /** One hour of a day's sheet (HourForecastCard). */
 @Composable
 private fun HourForecastCard(period: HourlyForecastPeriod, aqi: Int?, units: UnitPreferences) {

@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/DevicePositionTests.swift
+//
+// Purpose:
+//   XCTest cases for DevicePosition and DeviceInfo field storage.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

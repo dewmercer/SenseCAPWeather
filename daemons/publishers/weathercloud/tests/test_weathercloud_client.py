@@ -1,3 +1,10 @@
+# daemons/publishers/weathercloud/tests/test_weathercloud_client.py
+#
+# Purpose:
+#   Unit tests for the Weathercloud request building and response handling.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/weathercloud/src/weathercloud_client.py.
 
 Covers build_request()'s URL, and publish()'s handling of a "200" body,
@@ -37,7 +44,17 @@ class PublishTests(unittest.TestCase):
     """Unit tests for weathercloud_client.publish()."""
 
     def _publish(self, **kwargs):
-        """Runs publish() with http_client.logged_request mocked by `kwargs`."""
+        """Runs publish() with http_client.logged_request mocked by `kwargs`.
+
+        Args:
+            **kwargs: Passed to ``mock.patch.object`` for ``logged_request``.
+
+        Returns:
+            str: publish()'s result.
+
+        Raises:
+            weathercloud_client.WeathercloudPublishError: If publish() fails.
+        """
         with mock.patch.object(http_client, "logged_request", **kwargs):
             return wc.publish(CONFIG, mock.MagicMock(), mock.MagicMock(), {"temp": 214})
 

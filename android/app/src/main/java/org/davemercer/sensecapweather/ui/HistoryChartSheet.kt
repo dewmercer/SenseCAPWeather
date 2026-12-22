@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/HistoryChartSheet.kt
+//
+// Purpose:
+//   The history chart bottom sheet for a measurement or Air Quality: range picker, zoom, min/max, rain
+//   total and wind compass.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -57,21 +66,37 @@ import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 
 /** What a history chart plots. */
+/** What a history chart plots. */
 sealed class ChartSource {
+    /**
+     * A SenseCAP measurement.
+     * @property measurementID its measurement_id.
+     */
     /** A SenseCAP measurement. */
     data class SenseCAP(val measurementID: String) : ChartSource()
 
+    /**
+     * Open-Meteo US AQI at the station's position.
+     * @property position the station's position.
+     */
     /** Open-Meteo US AQI at the station's position. */
     data class AirQuality(val position: DevicePosition) : ChartSource()
 }
 
+/**
+ * Measurements whose y axis gets 10% padding instead of fitting tightly (temperature "4097", barometric pressure
+ * "4101").
+ */
 /** Measurements whose y axis gets 10% padding instead of fitting tightly (temperature, light). */
 private val PADDED_Y_AXIS_IDS = setOf("4097", "4101")
 
 /**
- * A tile's history in a bottom sheet (HistoryChartView.swift): 24 h / 1 week / 1 month, min/max
- * of what's visible, zoom controls, and for Rain Accumulation the trailing-24h series plus a
- * "Total for period shown" measured from the raw readings.
+ * A tile's history in a bottom sheet (HistoryChartView.swift): 24 h / 1 week / 1 month, min/max of what's visible,
+ * zoom controls, and for Rain Accumulation the trailing-24h series plus a "Total for period shown" measured from the
+ * raw readings.
+ * @param source what to plot.
+ * @param label the sheet's title.
+ * @param onDismiss closes the sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -291,6 +316,12 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
     }
 }
 
+/**
+ * "↓ Min / value" or "↑ Max / value".
+ * @param title "Min" or "Max" text.
+ * @param value formatted value, or null for a dash.
+ * @param icon the arrow.
+ */
 /** "↓ Min / value" or "↑ Max / value". */
 @Composable
 private fun Extreme(title: String, value: String?, icon: androidx.compose.ui.graphics.vector.ImageVector) {

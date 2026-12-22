@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/StationStatus.swift
+//
+// Purpose:
+//   StationStatus, StationWarning and StationHealth: the station's SenseCAP health
+//   and the rules and text for the dashboard's warning banner.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The station's own health, as SenseCAP reports it
@@ -27,6 +36,8 @@ enum StationWarning: Equatable {
     case batteryLow(percent: Int?)
 
     /// SF Symbol shown beside this warning.
+    ///
+    /// The SF Symbol name, e.g. "battery.25percent".
     var systemImage: String {
         switch self {
         case .stale, .offline: return "antenna.radiowaves.left.and.right.slash"

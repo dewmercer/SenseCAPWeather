@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Networking/AirQualityClient.cs
+//
+// Purpose:
+//   Client for the Open-Meteo Air Quality API (current reading, forecast and
+//   history) and the exception it throws.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using System.Globalization;
 using System.Net.Http.Headers;
@@ -10,17 +19,27 @@ namespace SenseCAP_Weather.Networking;
 /// <summary>Which failure mode an <see cref="AirQualityException"/> represents.</summary>
 public enum AirQualityErrorKind
 {
+    /// <summary>Open-Meteo answered with an unsuccessful HTTP status.</summary>
     Http,
+    /// <summary>The request could not be completed.</summary>
     Network,
+    /// <summary>The response lacked the expected fields.</summary>
     MalformedResponse,
 }
 
 /// <summary>Thrown by <see cref="AirQualityClient"/>'s methods on any request/response failure.</summary>
 public sealed class AirQualityException : Exception
 {
+    /// <summary>Which failure mode this is.</summary>
     public AirQualityErrorKind Kind { get; }
+    /// <summary>HTTP status code for <see cref="AirQualityErrorKind.Http"/>; otherwise null.</summary>
     public int? HttpStatusCode { get; }
 
+    /// <summary>Creates the exception; use the static factories.</summary>
+    /// <param name="kind">Failure mode.</param>
+    /// <param name="message">Localized message.</param>
+    /// <param name="httpStatusCode">HTTP status, or null.</param>
+    /// <param name="inner">Underlying exception, or null.</param>
     private AirQualityException(AirQualityErrorKind kind, string message, int? httpStatusCode = null, Exception? inner = null)
         : base(message, inner)
     {
@@ -28,12 +47,20 @@ public sealed class AirQualityException : Exception
         HttpStatusCode = httpStatusCode;
     }
 
+    /// <summary>Builds the error for an unsuccessful status.</summary>
+    /// <param name="statusCode">The HTTP status code.</param>
+    /// <returns>The exception.</returns>
     public static AirQualityException Http(int statusCode) =>
         new(AirQualityErrorKind.Http, Loc.F("Open-Meteo returned HTTP {0}.", statusCode), statusCode);
 
+    /// <summary>Builds the error for a transport failure.</summary>
+    /// <param name="inner">The underlying exception.</param>
+    /// <returns>The exception.</returns>
     public static AirQualityException Network(Exception inner) =>
         new(AirQualityErrorKind.Network, Loc.F("Could not reach Open-Meteo: {0}", inner.Message), inner: inner);
 
+    /// <summary>Builds the error for an unexpected response.</summary>
+    /// <returns>The exception.</returns>
     public static AirQualityException MalformedResponse() =>
         new(AirQualityErrorKind.MalformedResponse, Loc.T("Open-Meteo returned an unexpected response shape."));
 }
@@ -51,6 +78,7 @@ public sealed class AirQualityClient
     /// <summary>The HttpClient used to perform requests — real callers use the shared default; tests inject one built on a stub <see cref="HttpMessageHandler"/>.</summary>
     private readonly HttpClient _httpClient;
 
+    /// <summary>Creates the client.</summary>
     /// <param name="httpClient">Client to perform requests on. Defaults to a shared instance.</param>
     public AirQualityClient(HttpClient? httpClient = null)
     {
@@ -58,6 +86,9 @@ public sealed class AirQualityClient
     }
 
     /// <summary>range -> (span, `past_days` to request). past_days is padded a day beyond the span so the [now - span, now] window is always fully covered regardless of Open-Meteo's own day-boundary bucketing; results are trimmed to the exact window client-side. Same values as HISTORY_RANGES in _air_quality.py.</summary>
+    /// <param name="range">The history range.</param>
+    /// <returns>The window length and the past_days value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="range"/> is not a defined <see cref="HistoryRange"/> value.</exception>
     private static (TimeSpan Span, int PastDays) HistoryWindow(HistoryRange range) => range switch
     {
         HistoryRange.Day => (TimeSpan.FromHours(24), 2),
@@ -70,6 +101,12 @@ public sealed class AirQualityClient
     /// Fetches the current AQI/PM reading for a coordinate.
     /// </summary>
     /// <exception cref="AirQualityException">On any request/response failure.</exception>
+    /// <param name="latitude">Degrees north, -90 to 90.</param>
+    /// <param name="longitude">Degrees east, -180 to 180.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The current reading.</returns>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
+    /// <exception cref="JsonException">If a successful response's body is not JSON.</exception>
     public async Task<AirQualityReading> FetchCurrentAsync(double latitude, double longitude, CancellationToken cancellationToken = default)
     {
         using var document = await FetchAsync(new Dictionary<string, string>
@@ -105,6 +142,11 @@ public sealed class AirQualityClient
     /// <param name="timeZone">Timezone used to bucket the daily-max values by local calendar date. Defaults to the machine's local timezone.</param>
     /// <returns>Hourly and daily-max AQI figures for the next 7 days (Open-Meteo's own AQI forecast horizon may cover fewer).</returns>
     /// <exception cref="AirQualityException">On any request/response failure.</exception>
+    /// <param name="latitude">Degrees north, -90 to 90.</param>
+    /// <param name="longitude">Degrees east, -180 to 180.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
+    /// <exception cref="JsonException">If a successful response's body is not JSON.</exception>
     public async Task<AQIForecast> FetchForecastAsync(
         double latitude, double longitude, TimeZoneInfo? timeZone = null, CancellationToken cancellationToken = default)
     {
@@ -148,6 +190,13 @@ public sealed class AirQualityClient
     /// </summary>
     /// <returns>AQI history points, ascending by time, trimmed to exactly the requested window.</returns>
     /// <exception cref="AirQualityException">On any request/response failure.</exception>
+    /// <param name="latitude">Degrees north, -90 to 90.</param>
+    /// <param name="longitude">Degrees east, -180 to 180.</param>
+    /// <param name="range">The lookback window.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="range"/> is not a defined value.</exception>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
+    /// <exception cref="JsonException">If a successful response's body is not JSON.</exception>
     public async Task<IReadOnlyList<HistoryPoint>> FetchHistoryAsync(
         double latitude, double longitude, HistoryRange range, CancellationToken cancellationToken = default)
     {
@@ -191,6 +240,9 @@ public sealed class AirQualityClient
     }
 
     /// <summary>Pairs two same-length JSON arrays element-by-element, mirroring <c>zip(times, values)</c>.</summary>
+    /// <param name="times">JSON array of time strings.</param>
+    /// <param name="values">JSON array of values.</param>
+    /// <returns>The pairs, up to the shorter array's length; Time is null for a non-string.</returns>
     private static IEnumerable<(string? Time, JsonElement Value)> Zip(JsonElement times, JsonElement values)
     {
         using var timeEnumerator = times.EnumerateArray().GetEnumerator();
@@ -202,6 +254,9 @@ public sealed class AirQualityClient
     }
 
     /// <summary>Open-Meteo returns naive "YYYY-MM-DDTHH:mm" wall-clock strings in the requested timezone (we always request UTC) — no seconds, no offset — so append both before parsing.</summary>
+    /// <param name="text">The naive time string, or null.</param>
+    /// <param name="result">Receives the UTC time; default on failure.</param>
+    /// <returns>True if parsed.</returns>
     private static bool TryParseNaiveTime(string? text, out DateTimeOffset result)
     {
         result = default;
@@ -214,6 +269,10 @@ public sealed class AirQualityClient
     /// </summary>
     /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     /// <exception cref="AirQualityException"><see cref="AirQualityErrorKind.Network"/> for any other transport failure, <see cref="AirQualityErrorKind.Http"/> for a non-200 status.</exception>
+    /// <param name="query">Query parameters.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The parsed body; the caller disposes it.</returns>
+    /// <exception cref="JsonException">If a successful response's body is not JSON.</exception>
     private async Task<JsonDocument> FetchAsync(IReadOnlyDictionary<string, string> query, CancellationToken cancellationToken)
     {
         var queryString = string.Join("&", query.Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));

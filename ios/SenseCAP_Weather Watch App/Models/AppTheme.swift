@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/AppTheme.swift
+//
+// Purpose:
+//   AppTheme, the user's choice of system, light or dark appearance, with its
+//   picker label, icon and SwiftUI colour scheme.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The user's chosen display theme — persisted via `@AppStorage("appTheme")`

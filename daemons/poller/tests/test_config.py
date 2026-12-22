@@ -1,3 +1,10 @@
+# daemons/poller/tests/test_config.py
+#
+# Purpose:
+#   Unit tests for the poller's config loading and config_path().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/poller/src/config.py.
 
 Covers load_config()'s missing-file/unparseable-file/missing-section/
@@ -19,7 +26,14 @@ class LoadConfigTests(unittest.TestCase):
     """Unit tests for config.load_config()."""
 
     def _write_ini(self, contents):
-        """Write `contents` to a fresh temporary poller.ini file and return its path."""
+        """Write `contents` to a fresh temporary poller.ini file and return its path.
+
+        Args:
+            contents (str): The file's text.
+
+        Returns:
+            str: Path of the written file.
+        """
         tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(tmpdir.cleanup)
         path = os.path.join(tmpdir.name, "poller.ini")

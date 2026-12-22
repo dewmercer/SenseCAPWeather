@@ -1,3 +1,11 @@
+# daemons/publishers/cwop/tests/test_config.py
+#
+# Purpose:
+#   Unit tests for the CWOP publisher's configuration loading
+#   (src/config.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/cwop/src/config.py.
 
 Covers load_config()'s missing-file/missing-section/missing-key
@@ -21,7 +29,14 @@ class LoadConfigTests(unittest.TestCase):
     """Unit tests for config.load_config()."""
 
     def _write_ini(self, contents):
-        """Write `contents` to a fresh temporary cwop_publisher.ini file and return its path."""
+        """Write `contents` to a fresh temporary cwop_publisher.ini file and return its path.
+
+        Args:
+            contents (str): Text of the INI file.
+
+        Returns:
+            str: Path of the file, removed at test cleanup.
+        """
         tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(tmpdir.cleanup)
         path = os.path.join(tmpdir.name, "cwop_publisher.ini")

@@ -1,3 +1,8 @@
+// indicator/main/storage/records_store.h
+// Purpose:
+//   Interface to the stored per-day summaries behind the Records card.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>

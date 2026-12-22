@@ -37,14 +37,15 @@
 static const uint32_t BAND_COLORS[WIND_ARROWS_BAND_COUNT] = {0x1FA79A, 0x3A7BD5, 0xF0922B, 0xD64545};
 // Colour of an arrow with no speed reading, 0xRRGGBB (grey).
 #define UNKNOWN_SPEED_COLOR 0x8A8F98
-// Fraction of the way back (of the visible span) the compass's rim trail reaches: a quarter.
+// Divisor of the strip's window giving how far back the compass's rim trail reaches: 4, i.e. a
+// quarter. Must be > 0.
 #define TRAIL_SPAN_FRACTION 4
 
 // Everything the view shows; one view exists at a time (the chart screen), so file statics.
 static const sensecap_history_point_t *s_directions = NULL; // the readings (not owned)
-static size_t s_direction_count = 0;
+static size_t s_direction_count = 0; // entries in s_directions
 static wind_arrow_t s_arrows[WIND_ARROWS_MAX]; // the strip's arrows, time order
-static size_t s_arrow_count = 0;
+static size_t s_arrow_count = 0; // valid entries in s_arrows, [0, WIND_ARROWS_MAX]
 static time_t s_start = 0, s_end = 1;          // the strip's window
 static int s_selected = -1;                    // the arrow the compass shows, or -1 for none
 static wind_arrow_convention_t s_convention = WIND_ARROWS_FROM;

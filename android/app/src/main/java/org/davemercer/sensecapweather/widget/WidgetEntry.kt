@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/widget/WidgetEntry.kt
+//
+// Purpose:
+//   The data the home-screen widget shows, with its formatting and JSON cache form.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.widget
 
 import org.davemercer.sensecapweather.formatting.PressureUnit
@@ -32,8 +40,14 @@ data class WidgetEntry(
     val problem: Problem? = null,
 ) {
     /** Why the widget has no readings: no credentials saved yet, or SenseCAP couldn't be reached. */
+    /** Why the widget has no readings: no credentials saved yet, or SenseCAP couldn't be reached. */
     enum class Problem { NOT_SET_UP, UNREACHABLE }
 
+    /**
+     * A measurement in the chosen units, or a dash.
+     * @param id measurement_id.
+     * @return the text.
+     */
     /** A measurement in the chosen units, or a dash. */
     fun display(id: String): String =
         values[id]?.let { ReadingFormatter.displayString(id, it, MeasurementInfo.info(id).unit, units) } ?: DASH
@@ -45,6 +59,7 @@ data class WidgetEntry(
     /**
      * Wind as "SW 11 km/h" (direction omitted when unknown).
      * @param compassPoint translates an English compass point.
+     * @return the text, or a dash without a wind speed.
      */
     fun wind(compassPoint: (String) -> String): String {
         val speed = values["4105"] ?: return DASH
@@ -52,6 +67,10 @@ data class WidgetEntry(
         return "$direction${String.format(Locale.ROOT, "%.0f", units.speed.convert(speed))} ${units.speed.symbol}"
     }
 
+    /**
+     * Serialises for the widget's cache.
+     * @return the JSON text.
+     */
     /** Serialises for the widget's cache. */
     fun toJson(): String = JSONObject()
         .put("values", JSONObject(values.mapValues { it.value }))
@@ -65,6 +84,7 @@ data class WidgetEntry(
 
     companion object {
         /**
+         * Builds an entry from a successful fetch.
          * @param readings the latest readings (rain already its rolling 24-hour total), at least one.
          * @param units the display units chosen in Settings.
          * @return an entry with every reading, timed by the newest.
@@ -82,6 +102,11 @@ data class WidgetEntry(
             if (previous != null && previous.values.isNotEmpty()) previous.copy(units = units, problem = Problem.UNREACHABLE)
             else WidgetEntry(emptyMap(), null, units, Problem.UNREACHABLE)
 
+        /**
+         * Parses [toJson]'s output.
+         * @param text the cached JSON.
+         * @return the entry, or null when [text] isn't one.
+         */
         /** @return the entry, or null when [text] isn't one. */
         fun fromJson(text: String): WidgetEntry? = runCatching {
             val o = JSONObject(text)

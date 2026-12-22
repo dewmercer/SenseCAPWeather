@@ -1,3 +1,8 @@
+// indicator/main/net/provisioning.h
+// Purpose:
+//   Interface for BLE provisioning of Wi-Fi and SenseCAP credentials.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>

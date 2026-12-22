@@ -46,6 +46,7 @@ problems=0
 
 # Prints a problem and counts it.
 # Arguments: $1 = the message.
+# Returns (exit status): 0.
 report() {
   echo "hygiene: $1" >&2
   problems=$((problems + 1))

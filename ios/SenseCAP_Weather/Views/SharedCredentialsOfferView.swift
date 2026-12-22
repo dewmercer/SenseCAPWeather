@@ -23,6 +23,7 @@ struct SharedCredentialsOfferView: View {
     /// Called by "Enter Different Credentials".
     let onEnterDifferent: () -> Void
 
+    /// The explanation and the two buttons.
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {

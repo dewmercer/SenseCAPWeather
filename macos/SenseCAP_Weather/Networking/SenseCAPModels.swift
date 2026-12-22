@@ -1,3 +1,11 @@
+// macos/SenseCAP_Weather/Networking/SenseCAPModels.swift
+//
+// Purpose:
+//   The Codable shapes of SenseCAP's view_latest_telemetry_data response.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Raw decoding shape for GET view_latest_telemetry_data. This one has a
@@ -22,6 +30,7 @@ struct ChannelData: Decodable {
     /// The latest data point(s) reported for this channel.
     let points: [TelemetryPoint]?
 
+    /// Maps the snake_case JSON keys.
     enum CodingKeys: String, CodingKey {
         case channelIndex = "channel_index"
         case points
@@ -37,6 +46,7 @@ struct TelemetryPoint: Decodable {
     /// ISO-8601 timestamp the reading was taken at.
     let time: String
 
+    /// Maps the snake_case JSON keys.
     enum CodingKeys: String, CodingKey {
         case measurementValue = "measurement_value"
         case measurementId = "measurement_id"

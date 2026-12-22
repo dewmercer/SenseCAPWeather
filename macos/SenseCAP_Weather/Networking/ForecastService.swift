@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Networking/ForecastService.swift
+//
+// Purpose:
+//   ForecastService, which fetches forecasts from NWS and falls back to
+//   Open-Meteo, or uses a chosen Open-Meteo model.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Wraps NWSClient and OpenMeteoForecastClient behind the same

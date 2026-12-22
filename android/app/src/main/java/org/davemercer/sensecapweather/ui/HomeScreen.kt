@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/HomeScreen.kt
+//
+// Purpose:
+//   The signed-in app's three-page pager and the Settings routes layered over it.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.activity.compose.BackHandler
@@ -16,6 +24,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+/**
+ * Settings and its sub-pages (a tiny back stack; the root is the pager).
+ * @property parent where Back goes, or null at the root.
+ */
 /** Settings and its sub-pages (a tiny back stack; the root is the pager). */
 enum class Route(val parent: Route?) {
     HOME(null), SETTINGS(HOME), APPEARANCE(SETTINGS), UNITS(SETTINGS), FORECAST_SOURCE(SETTINGS), WIND_ARROWS(SETTINGS), TILE_ORDER(SETTINGS),

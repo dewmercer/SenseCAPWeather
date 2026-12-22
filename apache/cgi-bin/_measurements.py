@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_measurements.py
+#
+# Purpose:
+#   Labels, units, display order and icons for SenseCAP measurement IDs, plus
+#   compass and UV-risk classification.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Human-readable labels/units for SenseCAP measurement IDs.
 
 Sourced from the "List of Measurement IDs" reference

@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Networking/ForecastService.cs
+//
+// Purpose:
+//   The forecast source used by the views: NWS with an Open-Meteo fallback, or one
+//   chosen Open-Meteo model.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using SenseCAP_Weather.Models;
 
@@ -52,6 +61,10 @@ public sealed class ForecastService
     /// <returns>Hourly forecast periods from whichever source succeeded.</returns>
     /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     /// <exception cref="OpenMeteoForecastException">For a named <paramref name="model"/>, if Open-Meteo fails (no NWS fallback); for Automatic, if the Open-Meteo fallback also fails.</exception>
+    /// <param name="latitude">Degrees north.</param>
+    /// <param name="longitude">Degrees east.</param>
+    /// <param name="hours">Maximum number of periods; 24 by default.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<IReadOnlyList<HourlyForecastPeriod>> FetchHourlyAsync(
         double latitude, double longitude, int hours = 24, CancellationToken cancellationToken = default,
         ForecastModel model = ForecastModel.Automatic)
@@ -83,6 +96,10 @@ public sealed class ForecastService
     /// <returns>Daily forecast periods from whichever source succeeded.</returns>
     /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     /// <exception cref="OpenMeteoForecastException">For a named <paramref name="model"/>, if Open-Meteo fails (no NWS fallback); for Automatic, if the Open-Meteo fallback also fails.</exception>
+    /// <param name="latitude">Degrees north.</param>
+    /// <param name="longitude">Degrees east.</param>
+    /// <param name="days">Maximum number of days; 7 by default.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<IReadOnlyList<DailyForecastPeriod>> FetchDailyAsync(
         double latitude, double longitude, int days = 7, CancellationToken cancellationToken = default,
         ForecastModel model = ForecastModel.Automatic)

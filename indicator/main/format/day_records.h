@@ -1,3 +1,9 @@
+// indicator/main/format/day_records.h
+// Purpose:
+//   Types and functions for per-day weather summaries and the station records computed from
+//   them.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>
@@ -17,6 +23,7 @@
 typedef struct {
     // Local day number: days since 1970-01-01 in the station's local time.
     int32_t day;
+    // Highest and lowest temperature (°C), peak gust (m/s), rain total (mm).
     float tmax, tmin, gust, rain;
     // Which of the fields above had readings (DAY_RECORD_HAS_* bits).
     uint8_t flags;
@@ -29,13 +36,17 @@ typedef struct {
 
 // One record value and the local day it was set on.
 typedef struct {
+    // False until any day has supplied this record.
     bool valid;
+    // The record value: °C, m/s or mm.
     double value;
+    // Local day number it was set on.
     int32_t day;
 } day_record_entry_t;
 
 // The station's records, across every summarized day.
 typedef struct {
+    // Highest and lowest temperature, strongest gust, wettest day.
     day_record_entry_t high, low, gust, wettest;
     // Earliest day with data, and how many days had any.
     int32_t since_day;
@@ -51,6 +62,7 @@ int32_t day_records_day_number(time_t t, long utc_offset_s);
 
 // The real timestamp of a local day's midnight.
 // day: local day number; utc_offset_s: seconds east of UTC.
+// Returns: that midnight in Unix seconds.
 time_t day_records_day_start(int32_t day, long utc_offset_s);
 
 // Folds one measurement's readings into a day's summary, counting only
@@ -65,8 +77,10 @@ void day_records_add_series(day_record_t *record, const char *measurement_id,
 // Computes the records across `count` days (any order; days with no
 // flags are skipped), with month-to-date degree days for `today`.
 // out: filled in; must not be NULL.
+// Returns: nothing (void).
 void day_records_compute(const day_record_t *days, size_t count, int32_t today, station_records_t *out);
 
 // A local day number as "Jun 3" (or "Jun 3, 2025" when not this year).
 // day/today: local day numbers; out/out_size: destination buffer.
+// Returns: nothing (void).
 void day_records_format_day(int32_t day, int32_t today, char *out, size_t out_size);

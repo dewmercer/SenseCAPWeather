@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/NWSAlert.swift
+//
+// Purpose:
+//   NWSAlertSeverity and NWSAlert, a National Weather Service alert, including the
+//   parsing, filtering, sorting and text re-flow of api.weather.gov's response.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// How severe a National Weather Service alert is, per its CAP `severity`
@@ -42,6 +51,12 @@ enum NWSAlertSeverity: Int, Sendable, Comparable, CaseIterable {
         }
     }
 
+    /// Orders severities by raw value, so the more severe one sorts first.
+    ///
+    /// - Parameters:
+    ///   - lhs: Left-hand severity.
+    ///   - rhs: Right-hand severity.
+    /// - Returns: True if `lhs` is more severe than `rhs`.
     static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
@@ -117,7 +132,15 @@ struct NWSAlert: Identifiable, Equatable, Sendable {
 
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
+        /// Parses an ISO 8601 timestamp without fractional seconds.
+        ///
+        /// - Parameter value: A JSON value, expected to be a string.
+        /// - Returns: The date, or nil if it isn't a parsable string.
         func date(_ value: Any?) -> Date? { (value as? String).flatMap { formatter.date(from: $0) } }
+        /// Reads a JSON string with surrounding whitespace removed.
+        ///
+        /// - Parameter value: A JSON value.
+        /// - Returns: The trimmed string, or "" if `value` isn't a string.
         func text(_ value: Any?) -> String { ((value as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
 
         var alerts: [NWSAlert] = []

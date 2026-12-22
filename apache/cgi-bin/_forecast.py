@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_forecast.py
+#
+# Purpose:
+#   National Weather Service hourly and daily forecast fetching and unit
+#   conversion.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """National Weather Service (api.weather.gov) forecast fetching.
 
 SenseCAP only reports the device's own sensor readings — it has no forecast
@@ -213,6 +221,7 @@ def _convert_forecast_temperature(value, nws_unit, units):
 # "5 to 10 mph") so _convert_wind_text() can replace them one at a time
 # without disturbing the surrounding "X to Y mph" shape.
 _WIND_NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
+# Matches the "mph" suffix in NWS wind text, replaced with the chosen unit's.
 _WIND_UNIT_RE = re.compile(r"\bmph\b", re.IGNORECASE)
 
 
@@ -241,6 +250,14 @@ def _convert_wind_text(text, units):
     convert_fn, symbol = SPEED_CONVERTERS[units["speed"]]
 
     def _convert_one_number(match):
+        """Convert one mph number found in the wind text.
+
+        Args:
+            match: regex match of a number in mph.
+
+        Returns:
+            The converted, rounded number as a string, or the original text if it can't be converted.
+        """
         mps = mph_to_mps(match.group())
         converted = convert_fn(mps) if mps is not None else None
         return match.group() if converted is None else str(round(converted))
@@ -271,6 +288,9 @@ def get_hourly_forecast(lat, lon, units, hours=24):
         wind_direction (16-point compass label, e.g. "NW", or None; never
         unit-converted), wind_gust (converted per `units`, or None if NWS
         didn't report a gust for this period)}, already in chronological order.
+
+    Raises:
+        ApiError: if NWS can't be reached or its response is unusable (from `_grid_urls`/`_fetch_json`).
     """
     _, hourly_url = _grid_urls(lat, lon)
     data = _fetch_json(hourly_url)
@@ -316,6 +336,9 @@ def get_daily_forecast(lat, lon, units, days=7):
         day/night periods. The wind fields (converted per `units`, e.g.
         "10 mph"/"NW", or None if unreported) follow the same
         day-period-wins-ties priority as icon_key/short_forecast below.
+
+    Raises:
+        ApiError: if NWS can't be reached or its response is unusable (from `_grid_urls`/`_fetch_json`).
     """
     forecast_url, _ = _grid_urls(lat, lon)
     data = _fetch_json(forecast_url)

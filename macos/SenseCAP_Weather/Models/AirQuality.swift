@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Models/AirQuality.swift
+//
+// Purpose:
+//   The air-quality models: the current reading, the US AQI tiers (AQIRisk) and
+//   the hourly/daily AQI forecast shown alongside the weather forecast.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Current air-quality reading — mirrors get_air_quality() in

@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/Forecast.kt
+//
+// Purpose:
+//   Forecast models: condition icons, conversion of forecast values to the user's units, and the hourly
+//   and daily period types.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import org.davemercer.sensecapweather.formatting.SpeedUnit
@@ -7,6 +16,7 @@ import org.davemercer.sensecapweather.formatting.roundHalfAwayFromZero
 import androidx.annotation.StringRes
 import java.time.Instant
 
+/** Forecast condition icons; ui/Icons.kt maps each to a Material symbol. Port of the Swift `WeatherIconKey`. */
 /** Forecast condition icons; ui/Icons.kt maps each to a Material symbol. Port of the Swift `WeatherIconKey`. */
 enum class WeatherIconKey {
     STORM, SNOW, RAIN, FOG, CLOUD, CLOUD_MOON, CLOUD_SUN, SUN, MOON;
@@ -20,6 +30,11 @@ enum class WeatherIconKey {
          */
         fun forCondition(shortForecast: String, isDaytime: Boolean): WeatherIconKey {
             val text = shortForecast.lowercase()
+            /**
+             * Tests the lower-cased forecast text for any of the words.
+             * @param keywords lower-case substrings.
+             * @return true when any occurs.
+             */
             fun matches(vararg keywords: String) = keywords.any { text.contains(it) }
             return when {
                 matches("thunderstorm", "tstorm") -> STORM
@@ -59,6 +74,7 @@ object ForecastUnitConversion {
     private val MPH = Regex("(?i)mph")
 
     /**
+     * Converts a forecast temperature to the user's unit.
      * @param value the forecast temperature, or null.
      * @param nwsUnit "F" or "C".
      * @param unit the user's unit.
@@ -88,14 +104,17 @@ object ForecastUnitConversion {
 
 /**
  * One hour of forecast.
+ * @property time the hour.
  * @property temperature whole degrees in [unit], or null.
  * @property unit "F" (NWS and Open-Meteo are both requested in °F).
+ * @property iconKey the condition icon.
+ * @property shortForecast the condition text.
  * @property pop precipitation chance 0…100 %, or null.
  * @property windSpeed free text in mph, e.g. "5 to 10 mph", or null.
  * @property windDirection a compass point, or null.
  * @property windGust free text in mph, or null.
- * @property shortForecastRes a translated condition (Open-Meteo), shown instead of [shortForecast]
- *   (English NWS text) when set.
+ * @property shortForecastRes a translated condition (Open-Meteo), shown instead of [shortForecast] (English NWS text)
+ *     when set.
  */
 data class HourlyForecastPeriod(
     val time: Instant,
@@ -113,7 +132,15 @@ data class HourlyForecastPeriod(
 /**
  * One day of forecast (NWS day/night periods paired into a high and low).
  * @property date the day (its daytime period's start).
- * @property high/low whole degrees in [unit], or null.
+ * @property high whole degrees in [unit], or null.
+ * @property low whole degrees in [unit], or null.
+ * @property unit temperature unit of [high] and [low].
+ * @property iconKey the condition icon.
+ * @property shortForecast the condition text.
+ * @property windSpeed free text in mph, or null.
+ * @property windDirection a compass point, or null.
+ * @property windGust free text in mph, or null.
+ * @property shortForecastRes a translated condition, shown instead of [shortForecast] when set.
  * @property iconSet internal to NWSClient's day/night pairing: whether a period has set the icon yet.
  */
 data class DailyForecastPeriod(

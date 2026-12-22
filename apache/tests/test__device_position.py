@@ -1,3 +1,13 @@
+# apache/tests/test__device_position.py
+#
+# Purpose:
+#   Unit tests for _device_position: device record fetching and caching,
+#   position and name extraction, and the request shape.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_device_position.py.
 
 Covers _get_device_record()'s cache hit/miss/error paths,
@@ -18,7 +28,11 @@ class GetDeviceRecordTests(unittest.TestCase):
     """Unit tests for _device_position._get_device_record()."""
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def test_cache_hit_skips_network_fetch(self):
@@ -98,7 +112,11 @@ class GetDevicePositionTests(unittest.TestCase):
     """Unit tests for _device_position.get_device_position()."""
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def test_returns_latitude_and_longitude(self):
@@ -127,7 +145,11 @@ class GetDeviceNameTests(unittest.TestCase):
     """Unit tests for _device_position.get_device_name()."""
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def test_returns_name_when_present(self):
@@ -150,7 +172,11 @@ class FetchRawTests(unittest.TestCase):
     """Unit tests for _device_position._fetch_raw()."""
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def test_posts_json_body_with_device_euis(self):
@@ -158,6 +184,15 @@ class FetchRawTests(unittest.TestCase):
         captured = {}
 
         def fake_urlopen(request, timeout=None):
+            """Record the request's method, body and content type.
+
+            Args:
+                request: the urllib Request.
+                timeout: seconds, or None; ignored.
+
+            Returns:
+                A fake 200 response.
+            """
             captured["method"] = request.get_method()
             captured["body"] = request.data
             captured["content_type"] = request.get_header("Content-type")

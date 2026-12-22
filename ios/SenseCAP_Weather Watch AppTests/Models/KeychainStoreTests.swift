@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/KeychainStoreTests.swift
+//
+// Purpose:
+//   XCTest cases for KeychainStore set, get, overwrite and delete.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

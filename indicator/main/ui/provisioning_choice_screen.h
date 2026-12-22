@@ -1,3 +1,8 @@
+// indicator/main/ui/provisioning_choice_screen.h
+// Purpose:
+//   Interface to the first-run screen that picks a provisioning method.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Full-screen setup chooser shown at boot whenever this device isn't

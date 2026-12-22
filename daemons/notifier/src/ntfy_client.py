@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# daemons/notifier/src/ntfy_client.py
+#
+# Purpose:
+#   Builds and sends ntfy publish requests, masking the topic in the log.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """ntfy publish client for the SenseCAP ntfy Notifier.
 
 Sends one notification as ntfy's plain-HTTP publish: a ``POST`` of the
@@ -53,6 +60,9 @@ def build_request(cfg, title, message, tags, priority=None):
 
     Returns:
         urllib.request.Request: The ``POST``, ready to send.
+
+    Raises:
+        ValueError: If ``cfg["server"]`` has no URL scheme.
     """
     headers = {
         "Title": _header_safe(title),
@@ -99,6 +109,7 @@ def send(cfg, logger, status_tracker, title, message, tags, priority=None):
         NtfyError: If the request failed outright or ntfy answered
             anything but 200 (e.g. 401/403 for a bad token, 429 when the
             server's rate limit is hit).
+        ValueError: If ``cfg["server"]`` has no URL scheme.
     """
     request = build_request(cfg, title, message, tags, priority)
     try:

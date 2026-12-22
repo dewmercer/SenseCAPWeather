@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/formatting/UnitConversion.kt
+//
+// Purpose:
+//   Raw unit-conversion math and the per-measurement display strings for tiles and chart values.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.formatting
 
 import java.math.BigDecimal

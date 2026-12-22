@@ -1,3 +1,10 @@
+# daemons/publishers/openweathermap/tests/test_config.py
+#
+# Purpose:
+#   Unit tests for the OpenWeatherMap publisher's config loading and config path.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/openweathermap/src/config.py.
 
 Covers load_config()'s missing-file/section/api_key validation, the
@@ -18,7 +25,15 @@ class LoadConfigTests(unittest.TestCase):
     """Unit tests for config.load_config()."""
 
     def _write_ini(self, owm_lines, publisher_lines=""):
-        """Write an owm_publisher.ini with the given section bodies and return its path."""
+        """Write an owm_publisher.ini with the given section bodies and return its path.
+
+        Args:
+            owm_lines (str): Body of the [openweathermap] section, newline-terminated.
+            publisher_lines (str): Body of the [publisher] section; may be empty.
+
+        Returns:
+            str: Path of the file, removed when the test ends.
+        """
         tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(tmpdir.cleanup)
         path = os.path.join(tmpdir.name, "owm_publisher.ini")

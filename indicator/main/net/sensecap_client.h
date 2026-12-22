@@ -1,3 +1,9 @@
+// indicator/main/net/sensecap_client.h
+// Purpose:
+//   Types and functions for the SenseCAP Open API: latest readings, history, device info and
+//   station status.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stddef.h>

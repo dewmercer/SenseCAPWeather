@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/MeasurementInfoTests.swift
+//
+// Purpose:
+//   Unit tests for measurement lookup, sort order, compass labels and UV risk.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

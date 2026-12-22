@@ -1,3 +1,8 @@
+// indicator/main/net/http_time.h
+// Purpose:
+//   Interface for parsing the APIs' UTC timestamp strings.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <time.h>
@@ -15,8 +20,7 @@
 // iso_time: a NUL-terminated string expected to start with
 // "YYYY-MM-DDTHH:MM:SS" (any trailing ".mmm"/"Z"/other suffix is ignored,
 // not validated). Must not be NULL. Any string that doesn't match this
-// prefix shape (including one that's NULL... no, must not be NULL) fails
-// to parse.
+// prefix shape fails to parse.
 // Returns: the parsed moment as a UTC time_t (seconds since the Unix
 // epoch, a positive value for any real calendar date this API would
 // return) on success, or 0 if `iso_time` doesn't match the expected

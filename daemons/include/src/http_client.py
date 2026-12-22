@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/include/src/http_client.py
+#
+# Purpose:
+#   Shared HTTP helper: sends a urllib request, logs and status-tracks the
+#   outcome, and keeps secrets out of logged URLs.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Shared, logged HTTP request helper for all SenseCAP Weather daemons.
 
 daemons/REQUIREMENTS.md requires that "All url requests and return status
@@ -51,6 +59,9 @@ def redact_url(url):
         in :data:`_SECRET_QUERY_PARAMS` replaced by :data:`_REDACTION`.
         A URL with no query string, or none of those parameters, is
         returned unchanged.
+
+    Raises:
+        ValueError: If ``url`` is malformed (e.g. an unmatched ``[`` in the host).
     """
     parts = urllib.parse.urlsplit(url)
     if not parts.query:
@@ -89,6 +100,11 @@ class RequestFailed(Exception):
     """
 
     def __init__(self, reason):
+        """Stores the failure reason.
+
+        Args:
+            reason (str): Description of why the request could not be completed.
+        """
         super().__init__(reason)
         self.reason = reason
 
@@ -140,6 +156,10 @@ def logged_request(request, description, logger, status_tracker=None, timeout=15
             ``status_tracker`` before this is raised, so callers only
             need to catch it for their own control flow, not to ensure
             it gets logged.
+        OSError, http.client.HTTPException: A connection dropped or reset while
+            the response is being read is not converted to RequestFailed, and
+            is not logged here. An OSError can also come from writing the log
+            or status file.
     """
     url = request.full_url
     # Everything below logs or status-tracks `logged_url`, never `url` —

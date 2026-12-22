@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
-# poller-restart.sh — restart the sensecap-poller systemd service.
+# daemons/poller/scripts/poller-restart.sh
+#
+# Purpose:
+#   Restart the sensecap-poller systemd service. Takes no arguments; the
+#   exit status is systemctl's.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # See poller-start.sh for why this is a thin systemctl wrapper.
 #

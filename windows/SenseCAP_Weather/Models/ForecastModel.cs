@@ -59,6 +59,7 @@ public static class ForecastModelExtensions
     /// <summary>The string persisted for a model.</summary>
     /// <param name="model">The model to persist.</param>
     /// <returns>Its storage string, e.g. "ecmwf_ifs025".</returns>
+    /// <exception cref="KeyNotFoundException">When <paramref name="model"/> is not a defined <see cref="ForecastModel"/> value.</exception>
     public static string ToStorage(this ForecastModel model) => StorageValues[model];
 
     /// <summary>Parses a persisted string.</summary>
@@ -70,6 +71,7 @@ public static class ForecastModelExtensions
     /// <summary>The value for Open-Meteo's <c>models</c> parameter.</summary>
     /// <param name="model">The model.</param>
     /// <returns>The id, or null for <see cref="ForecastModel.Automatic"/> (which tries NWS first).</returns>
+    /// <exception cref="KeyNotFoundException">When <paramref name="model"/> is not <see cref="ForecastModel.Automatic"/> and not a defined value.</exception>
     public static string? OpenMeteoId(this ForecastModel model) =>
         model == ForecastModel.Automatic ? null : StorageValues[model];
 

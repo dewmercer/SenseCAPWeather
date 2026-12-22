@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
-# notifier-start.sh — start the sensecap-notifier systemd service.
+# daemons/notifier/scripts/notifier-start.sh
+#
+# Purpose:
+#   Start the sensecap-notifier systemd service. Takes no arguments; the
+#   exit status is systemctl's.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # Thin wrapper around systemctl (this daemon runs under systemd once
 # installed — see daemons/notifier/installer/

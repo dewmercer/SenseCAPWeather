@@ -1,3 +1,10 @@
+// indicator/main/sensor/onboard_sensor_history.c
+// Purpose:
+//   Implementation of sensor/onboard_sensor_history.h: PSRAM series, sampling and locked
+//   reads.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "onboard_sensor_history.h"
 
 #include <string.h>

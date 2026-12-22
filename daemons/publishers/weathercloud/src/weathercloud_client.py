@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/weathercloud/src/weathercloud_client.py
+#
+# Purpose:
+#   Builds and sends the Weathercloud device-upload request and interprets the
+#   status code Weathercloud returns in the response body.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Weathercloud device-upload client.
 
 Weathercloud publishes no API documentation (its FAQ says "we use our own

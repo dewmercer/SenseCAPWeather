@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/mqtt/src/ha_discovery.py
+#
+# Purpose:
+#   Builds the Home Assistant MQTT discovery configs and the state message for
+#   one station reading.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Builds the MQTT messages that put the station into Home Assistant.
 
 Home Assistant's MQTT integration supports *discovery*
@@ -98,6 +106,14 @@ def rounded(digits, scale=1.0, minimum=None):
         callable: ``f(value) -> float | int | None``.
     """
     def convert(value):
+        """Converts one raw value as configured by :func:`rounded`.
+
+        Args:
+            value: Any value :func:`as_float` can parse.
+
+        Returns:
+            float | int | None: The converted value, or None if it can't be parsed.
+        """
         number = as_float(value)
         if number is None:
             return None
@@ -243,6 +259,10 @@ def _iso_utc(timestamp_ms):
     Returns:
         str: e.g. ``2026-12-08T23:15:53+00:00`` (whole seconds, explicit
         offset — the form Home Assistant's timestamp sensors parse).
+
+    Raises:
+        ValueError, OverflowError, OSError: If `timestamp_ms` is outside the
+            range the platform can represent.
     """
     moment = datetime.datetime.fromtimestamp(timestamp_ms / 1000, tz=datetime.timezone.utc)
     return moment.replace(microsecond=0).isoformat()
@@ -264,6 +284,10 @@ def build_state(timestamp_ms, data, station_status=None):
         computed ``dew_point`` when the station doesn't report one, the
         station-status fields that are present, and ``last_reading``.
         Missing or unparseable values are simply left out.
+
+    Raises:
+        ValueError, OverflowError, OSError: If `timestamp_ms` is outside the
+            range the platform can represent.
     """
     raw = _latest_raw_values(data)
     state = {}
@@ -424,6 +448,13 @@ def build_messages(cfg, device_eui, state):
     messages = []
 
     def add_config(component, key, payload):
+        """Appends one retained discovery config to ``messages``.
+
+        Args:
+            component (str): ``sensor`` or ``binary_sensor``.
+            key (str): The entity's object id.
+            payload (dict): The config, serialized to UTF-8 JSON.
+        """
         messages.append((discovery_topic(cfg, device_eui, component, key),
                          json.dumps(payload, ensure_ascii=False).encode("utf-8"), True))
 

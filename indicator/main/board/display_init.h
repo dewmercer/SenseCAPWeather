@@ -1,3 +1,8 @@
+// indicator/main/board/display_init.h
+// Purpose:
+//   Interface for display and touch bring-up, the LVGL lock and the Light/Dark theme.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include "esp_err.h"

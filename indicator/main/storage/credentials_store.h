@@ -1,3 +1,8 @@
+// indicator/main/storage/credentials_store.h
+// Purpose:
+//   Interface for saving and loading the SenseCAP credentials in NVS.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>
@@ -9,8 +14,8 @@
 // KeychainStore.swift/CredentialsStore.swift, minus the Keychain: ESP32
 // has no secure-enclave-backed credential store, so this is a plain NVS
 // namespace like any other persisted setting. Values arrive here via
-// net/provisioning.c's local HTTP endpoint (see README.md's "Credential
-// provisioning"), never typed on-device.
+// net/provisioning.c's BLE endpoint or ui/manual_entry_screen.c's on-screen
+// form (see README.md's "Credential provisioning").
 
 // Maximum length in bytes (including the terminating NUL) of a stored
 // device_eui string. SenseCAP EUIs are 16 hex characters, so this leaves
@@ -27,6 +32,7 @@
 // CREDS_DEVICE_EUI_MAX_LEN above.
 #define CREDS_API_KEY_MAX_LEN 128
 
+// One complete set of SenseCAP credentials.
 typedef struct {
     // NUL-terminated SenseCAP device EUI (e.g. "2CF7F1C072300173"), at
     // most CREDS_DEVICE_EUI_MAX_LEN - 1 characters plus the NUL. Empty
@@ -63,7 +69,8 @@ esp_err_t credentials_store_init(void);
 esp_err_t credentials_store_load(sensecap_credentials_t *out);
 
 // Persists credentials, overwriting anything previously saved. Called by
-// the provisioning HTTP handler once the iOS app pushes a set.
+// the BLE provisioning handler once the iOS app pushes a set, and by the
+// manual entry screen.
 // creds: pointer to the credential set to save; its three string fields
 // are expected to already be NUL-terminated and within their
 // CREDS_*_MAX_LEN limits (the struct's own field sizes enforce this by

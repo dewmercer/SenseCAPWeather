@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/RainAccumulation.kt
+//
+// Purpose:
+//   Rolling rain totals computed from SenseCAP's since-reset Rain Accumulation readings.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import java.time.Instant

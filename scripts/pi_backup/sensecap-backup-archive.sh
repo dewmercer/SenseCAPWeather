@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
+# scripts/pi_backup/sensecap-backup-archive.sh
+#
+# Purpose:
+#   Runs on the Pi as root and writes a gzipped tar of the SenseCAP Weather,
+#   Home Assistant and Mosquitto setup to stdout.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 #
 # sensecap-backup-archive.sh — write a backup of this Pi's SenseCAP Weather,
 # Home Assistant and Mosquitto setup to stdout, as a gzipped tar archive.
@@ -56,6 +65,7 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 # Scratch directory for the database snapshot, removed however this exits.
+# Temporary directory path.
 WORK_DIR="$(mktemp -d /tmp/sensecap-backup.XXXXXX)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
@@ -66,6 +76,7 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 # placed where the live file sits in the archive (via tar's --transform
 # below), so a restore looks exactly like the original directory.
 # ---------------------------------------------------------------------------
+# Snapshot path; empty if there is no database.
 DB_SNAPSHOT=""
 if [[ -f "$HA_CONFIG_DIR/$HA_DB_NAME" ]]; then
     DB_SNAPSHOT="$WORK_DIR/$HA_DB_NAME"
@@ -85,6 +96,7 @@ fi
 # ---------------------------------------------------------------------------
 # Build the path list from whatever exists, relative to "/".
 # ---------------------------------------------------------------------------
+# Existing paths to archive, relative to "/".
 PATHS=()
 for path in \
     "$HA_CONFIG_DIR" \
@@ -102,7 +114,9 @@ done
 
 # The snapshot goes in under the live database's name, via --transform,
 # which rewrites only that one member name.
+# Extra tar arguments adding the database snapshot; empty if none.
 EXTRA=()
+# tar argument renaming the snapshot member; empty if none.
 TRANSFORM=()
 if [[ -n "$DB_SNAPSHOT" ]]; then
     EXTRA=(-C "$WORK_DIR" "$HA_DB_NAME")

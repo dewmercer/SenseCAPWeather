@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Networking/NWSAlertsClientTests.cs
+//
+// Purpose:
+//   Tests for the NWS alerts client with a mocked HttpClient.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
@@ -42,6 +50,7 @@ public sealed class NWSAlertsClientTests
     }
 
     /// <summary>A 200 response is normalized, and the request carries NWS's required User-Agent and the GeoJSON Accept header.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchActiveParsesAlertsAndSendsHeaders()
     {
@@ -59,6 +68,7 @@ public sealed class NWSAlertsClientTests
     }
 
     /// <summary>NWS's 400 for a point outside its coverage means no alerts, not an error.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task OutOfCoverageReturnsNoAlerts()
     {
@@ -68,6 +78,7 @@ public sealed class NWSAlertsClientTests
     }
 
     /// <summary>Any other non-200 status throws an Http NWSException with that status.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task ServerErrorThrows()
     {

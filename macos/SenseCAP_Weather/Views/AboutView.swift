@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Views/AboutView.swift
+//
+// Purpose:
+//   The Settings screen's About page: version, source code link and data source
+//   credits.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The Settings screen's "About" page: the app's name, version and build,
@@ -40,6 +49,7 @@ struct AboutView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
     }
 
+    /// The page's list: app name and version, open-source link and data sources.
     var body: some View {
         List {
             Section {

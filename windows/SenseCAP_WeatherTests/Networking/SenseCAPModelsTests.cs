@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Networking/SenseCAPModelsTests.cs
+//
+// Purpose:
+//   Tests for decoding the latest-telemetry JSON records.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Networking;
@@ -17,6 +25,7 @@ public sealed class SenseCAPModelsTests
     [TestMethod]
     public void DecodesFullResponse()
     {
+        // A full latest-telemetry response.
         const string json = """
         {
             "code": "0",
@@ -48,6 +57,7 @@ public sealed class SenseCAPModelsTests
     [TestMethod]
     public void MissingOptionalFieldsDecodeAsNull()
     {
+        // A response with no message and no data.
         const string json = """{"code": "0", "data": []}""";
         var decoded = JsonSerializer.Deserialize<LatestTelemetryResponse>(json)!;
         Assert.IsNull(decoded.Msg);
@@ -58,6 +68,7 @@ public sealed class SenseCAPModelsTests
     [TestMethod]
     public void ErrorCodeResponse()
     {
+        // An application-level error response.
         const string json = """{"code": "1001", "msg": "device not found"}""";
         var decoded = JsonSerializer.Deserialize<LatestTelemetryResponse>(json)!;
         Assert.AreEqual("1001", decoded.Code);
@@ -69,6 +80,7 @@ public sealed class SenseCAPModelsTests
     [TestMethod]
     public void PointWithNullMeasurementValueDecodesAsNull()
     {
+        // A point whose value is null.
         const string json = """{"measurement_value": null, "measurement_id": "4097", "time": "t"}""";
         var point = JsonSerializer.Deserialize<TelemetryPoint>(json)!;
         Assert.IsNull(point.MeasurementValue);
@@ -78,6 +90,7 @@ public sealed class SenseCAPModelsTests
     [TestMethod]
     public void MissingCodeThrows()
     {
+        // A response missing "code".
         const string json = """{"data": []}""";
         Assert.ThrowsExactly<JsonException>(() => JsonSerializer.Deserialize<LatestTelemetryResponse>(json));
     }

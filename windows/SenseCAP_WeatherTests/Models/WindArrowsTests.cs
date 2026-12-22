@@ -18,9 +18,14 @@ public sealed class WindArrowsTests
     private static readonly DateTimeOffset Start = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
 
     /// <summary>Builds a history point <paramref name="minutes"/> after <see cref="Start"/>.</summary>
+    /// <param name="minutes">Offset from Start, minutes.</param>
+    /// <param name="value">The reading value.</param>
+    /// <returns>The point.</returns>
     private static HistoryPoint Point(double minutes, double value) => new(Start.AddMinutes(minutes), value);
 
     /// <summary>Distance of a bearing from north, in degrees.</summary>
+    /// <param name="degrees">A bearing in [0, 360).</param>
+    /// <returns>Degrees from north, 0 to 180.</returns>
     private static double FromNorth(double degrees) => Math.Min(degrees, 360 - degrees);
 
     /// <summary>Unknown stored values read as "from" (the default).</summary>

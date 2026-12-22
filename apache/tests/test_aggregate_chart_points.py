@@ -1,3 +1,13 @@
+# apache/tests/test_aggregate_chart_points.py
+#
+# Purpose:
+#   Tests for the aggregate_chart_points endpoint: query mapping and
+#   passthrough.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/aggregate_chart_points.py.
 
 Covers build_request()'s mapping of query params to a SenseCAP

@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/mqtt/scripts/mqtt-publisher-restart.sh
+#
+# Purpose:
+#   Restarts the MQTT publisher's systemd service.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 # mqtt-publisher-restart.sh — restart the sensecap-mqtt-publisher systemd service.
 #
 # See mqtt-publisher-start.sh for why this is a thin systemctl wrapper.

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/weather_underground/src/wunderground_client.py
+#
+# Purpose:
+#   Builds and sends Weather Underground PWS Upload Protocol requests and
+#   interprets the responses.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Weather Underground PWS Upload Protocol client.
 
 Builds and sends the ``GET`` request documented at

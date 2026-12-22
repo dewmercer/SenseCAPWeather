@@ -1,13 +1,26 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/TrendTests.swift
+//
+// Purpose:
+//   XCTest cases for Trend's window, tolerance, direction and display text.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
 /// Tests for `Trend` — the 3-hour change shown on the Temperature and
-/// Barometric Pressure tiles.
+/// Barometric Pressure tiles (Humidity's steady threshold is covered too).
 final class TrendTests: XCTestCase {
     /// A base time for building synthetic histories.
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
     /// Readings every 30 minutes for `hours` hours, with values from `value(i)`.
+    ///
+    /// - Parameters:
+    ///   - hours: Length of history, hours; `>= 0`.
+    ///   - value: Value for each sample index, from 0.
+    /// - Returns: The readings, ascending, starting at `t0`.
     private func series(hours: Int, _ value: (Int) -> Double) -> [(date: Date, value: Double)] {
         (0...(hours * 2)).map { (date: t0.addingTimeInterval(Double($0) * 1800), value: value($0)) }
     }

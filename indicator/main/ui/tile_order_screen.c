@@ -1,3 +1,10 @@
+// indicator/main/ui/tile_order_screen.c
+// Purpose:
+//   Implementation of ui/tile_order_screen.h: tile rows with show/hide, move and reset
+//   buttons.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "tile_order_screen.h"
 
 #include <stdint.h>

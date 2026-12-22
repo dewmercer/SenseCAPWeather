@@ -1,3 +1,11 @@
+# daemons/notifier/tests/test_nws_watch.py
+#
+# Purpose:
+#   Unit tests for nws_watch: URL building, text reflow, normalization,
+#   notification planning and fetching.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/notifier/src/nws_watch.py.
 
 Covers alerts_url(), reflow(), normalize()'s filtering and ordering (the
@@ -19,7 +27,14 @@ NOW = 1796760000.0
 
 
 def feature(**overrides):
-    """One alert feature, with defaults overridden by keyword (None removes the key)."""
+    """One alert feature, with defaults overridden by keyword (None removes the key).
+
+    Args:
+        **overrides: Property values to replace.
+
+    Returns:
+        dict: ``{"properties": dict}``.
+    """
     props = {
         "id": "urn:oid:1", "event": "Wind Advisory", "headline": "Wind Advisory issued December 8",
         "severity": "Moderate", "messageType": "Alert",
@@ -91,7 +106,14 @@ class PlanTests(unittest.TestCase):
     """plan(), record_sent() and the notification text."""
 
     def alert(self, **overrides):
-        """One normalized alert."""
+        """One normalized alert.
+
+        Args:
+            **overrides: Passed to feature().
+
+        Returns:
+            dict: As nws_watch.normalize() returns for one alert.
+        """
         return nws_watch.normalize({"features": [feature(**overrides)]}, NOW)[0]
 
     def test_new_alert_is_announced_once(self):
@@ -138,10 +160,23 @@ class PlanTests(unittest.TestCase):
 class FetchTests(unittest.TestCase):
     """fetch(), against a patched http_client.logged_request."""
 
+    #: The station position passed to fetch(), decimal degrees.
     CFG = {"nws_latitude": 47.6, "nws_longitude": -122.3}
 
     def fetch(self, result):
-        """Runs fetch() with logged_request returning or raising `result`; returns (alerts, request)."""
+        """Runs fetch() with logged_request returning or raising `result`; returns (alerts, request).
+
+        Args:
+            result (tuple[int, bytes] | Exception): ``(status, body)`` or the
+                exception to raise.
+
+        Returns:
+            tuple[list[dict], urllib.request.Request]: fetch()'s result and the
+            request it built.
+
+        Raises:
+            nws_watch.FetchError: If fetch() rejects the mocked outcome.
+        """
         with mock.patch.object(http_client, "logged_request") as logged:
             if isinstance(result, Exception):
                 logged.side_effect = result

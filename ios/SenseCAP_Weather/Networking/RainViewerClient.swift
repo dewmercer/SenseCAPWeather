@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Networking/RainViewerClient.swift
+//
+// Purpose:
+//   RainViewerClient, which fetches RainViewer's radar frame list and builds tile
+//   URL templates.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// RainViewer's public weather-radar API (https://www.rainviewer.com/api.html)
@@ -54,6 +63,7 @@ struct RainViewerClient {
     /// - Parameters:
     ///   - host: `Maps.host`.
     ///   - frame: The frame.
+    /// - Returns: The URL template string for 256-pixel tiles.
     static func tileTemplate(host: String, frame: Frame) -> String {
         "\(host)\(frame.path)/256/{z}/{x}/{y}/\(tileOptions).png"
     }

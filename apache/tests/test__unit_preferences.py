@@ -1,3 +1,13 @@
+# apache/tests/test__unit_preferences.py
+#
+# Purpose:
+#   Unit tests for _unit_preferences: unit and wind-arrow cookie reading and
+#   fallbacks.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_unit_preferences.py: current_units()'s cookie
 reading/validation/fallback-to-default behavior for each of the three unit
 categories.

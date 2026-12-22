@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Views/HistoryChartWindow.xaml.cs
+//
+// Purpose:
+//   The history chart window: loads a measurement's or AQI's history and draws it,
+//   with zooming, a crosshair and the Wind Direction arrow strip and compass.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,17 +32,29 @@ namespace SenseCAP_Weather.Views;
 /// </summary>
 public sealed class ChartSource
 {
+    /// <summary>The charted measurement_id, or null for Air Quality.</summary>
     public string? MeasurementID { get; }
+    /// <summary>The station position for Air Quality, or null for a SenseCAP measurement.</summary>
     public DevicePosition? Position { get; }
+    /// <summary>True for the Air Quality chart.</summary>
     public bool IsAirQuality => Position != null;
 
+    /// <summary>Creates a source; use the static factories.</summary>
+    /// <param name="measurementID">Measurement_id, or null.</param>
+    /// <param name="position">Position, or null.</param>
     private ChartSource(string? measurementID, DevicePosition? position)
     {
         MeasurementID = measurementID;
         Position = position;
     }
 
+    /// <summary>A source for a SenseCAP measurement.</summary>
+    /// <param name="measurementID">SenseCAP measurement_id.</param>
+    /// <returns>The source.</returns>
     public static ChartSource ForSenseCAP(string measurementID) => new(measurementID, null);
+    /// <summary>A source for Air Quality history.</summary>
+    /// <param name="position">Station position.</param>
+    /// <returns>The source.</returns>
     public static ChartSource ForAirQuality(DevicePosition position) => new(null, position);
 }
 
@@ -43,14 +64,19 @@ public partial class HistoryChartWindow : Window
     /// <summary>Measurement IDs whose y-axis reserves 10% of the plotted range as headroom above and below the data, rather than a tight-to-data fit — mirrors HistoryChartView.swift's <c>paddedYAxisMeasurementIDs</c> (Temperature and Barometric Pressure, whose readings tend to hover in a narrow band where a tight fit reads as more volatile than it is).</summary>
     private static readonly HashSet<string> PaddedYAxisMeasurementIDs = ["4097", "4101"];
 
+    /// <summary>What this window charts.</summary>
     private readonly ChartSource _source;
+    /// <summary>Fetches Open-Meteo AQI history.</summary>
     private readonly AirQualityClient _airQualityClient = new();
+    /// <summary>The selected history range.</summary>
     private HistoryRange _range = HistoryRange.Day;
+    /// <summary>Cancels the in-flight load when a newer one starts.</summary>
     private CancellationTokenSource? _loadCts;
     /// <summary>Raw points from the last successful load, in SenseCAP's own unit — re-converted (not re-fetched) on a unit-preference change, same as HistoryChartView.swift's <c>convertedPoints</c>.</summary>
     private IReadOnlyList<HistoryPoint> _rawPoints = [];
     /// <summary>Rain Accumulation only: the raw since-reset "4213" readings (mm, ascending, including the 24 hours of lead-in before the charted range) that <see cref="_rawPoints"/>' trailing totals were computed from — kept so Redraw() can measure the rain in whatever window is on screen (see <see cref="RainAccumulation.Total"/>). Empty for every other chart.</summary>
     private IReadOnlyList<HistoryPoint> _rawRainPoints = [];
+    /// <summary>Display unit of the plotted values; "" until drawn or when unitless.</summary>
     private string _unit = "";
     /// <summary>Wind Direction only: the Wind Speed ("4105") readings for the same range, in m/s, used to colour the arrows. Empty for every other chart, and when the speed fetch fails (the arrows then draw gray).</summary>
     private IReadOnlyList<HistoryPoint> _windSpeedPoints = [];
@@ -78,6 +104,9 @@ public partial class HistoryChartWindow : Window
     /// <summary>Set for the duration of <c>InitializeComponent()</c>, so the control-initialization events it raises don't run handlers that expect a fully-built window — see <see cref="Range_Checked"/>.</summary>
     private bool _initializing = true;
 
+    /// <summary>Builds the window; the history loads once it is shown.</summary>
+    /// <param name="source">What to chart.</param>
+    /// <param name="label">Window title.</param>
     public HistoryChartWindow(ChartSource source, string label)
     {
         InitializeComponent();
@@ -95,8 +124,14 @@ public partial class HistoryChartWindow : Window
         _initializing = false;
     }
 
+    /// <summary>Redraws after any setting changes.</summary>
+    /// <param name="sender">The settings singleton.</param>
+    /// <param name="e">The changed property.</param>
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Redraw();
 
+    /// <summary>Loads the newly selected range.</summary>
+    /// <param name="sender">The range radio button.</param>
+    /// <param name="e">Event data.</param>
     private async void Range_Checked(object sender, RoutedEventArgs e)
     {
         // DayRange's IsChecked="True" fires this partway through
@@ -118,6 +153,9 @@ public partial class HistoryChartWindow : Window
         await LoadAsync(_range);
     }
 
+    /// <summary>Fetches a range's history, cancelling any earlier load, and draws it; failures are shown in the error text.</summary>
+    /// <param name="range">The range to load.</param>
+    /// <returns>A task that completes when this load ends.</returns>
     private async Task LoadAsync(HistoryRange range)
     {
         // Only Cancel the superseded load here — disposing it is the job of
@@ -233,8 +271,12 @@ public partial class HistoryChartWindow : Window
         }
     }
 
+    /// <summary>Redraws at the new size.</summary>
+    /// <param name="sender">The chart canvas.</param>
+    /// <param name="e">Event data.</param>
     private void ChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => Redraw();
 
+    /// <summary>Clears the canvas and redraws the chart, header figures and zoom buttons from the loaded points.</summary>
     private void Redraw()
     {
         ChartCanvas.Children.Clear();
@@ -350,7 +392,9 @@ public partial class HistoryChartWindow : Window
         }
         var spanY = maxY - minY;
 
+        // Canvas X for a time in Unix milliseconds.
         double ScreenX(long epochMs) => plotLeft + (epochMs - minX) / (double)spanX * plotWidth;
+        // Canvas Y for a value in the display unit.
         double ScreenY(double value) => plotTop + (1 - (value - minY) / spanY) * plotHeight;
 
         DrawYAxis(minY, maxY, plotLeft, plotTop, plotHeight);
@@ -477,10 +521,19 @@ public partial class HistoryChartWindow : Window
         return _drawnDomain.Start + DrawnSpan * fraction;
     }
 
+    /// <summary>Halves the visible span.</summary>
+    /// <param name="sender">The zoom-in button.</param>
+    /// <param name="e">Event data.</param>
     private void ZoomInButton_Click(object sender, RoutedEventArgs e) => SetZoom(DrawnCenter, DrawnSpan / 2);
 
+    /// <summary>Doubles the visible span.</summary>
+    /// <param name="sender">The zoom-out button.</param>
+    /// <param name="e">Event data.</param>
     private void ZoomOutButton_Click(object sender, RoutedEventArgs e) => SetZoom(DrawnCenter, DrawnSpan * 2);
 
+    /// <summary>Shows the whole loaded range again.</summary>
+    /// <param name="sender">The Reset button.</param>
+    /// <param name="e">Event data.</param>
     private void ResetZoomButton_Click(object sender, RoutedEventArgs e)
     {
         _zoom = null;
@@ -489,6 +542,8 @@ public partial class HistoryChartWindow : Window
     }
 
     /// <summary>Starts a possible drag-to-zoom: remembers where the press began and captures the mouse so the release is seen even outside the canvas.</summary>
+    /// <param name="sender">The chart canvas.</param>
+    /// <param name="e">Mouse position.</param>
     private void ChartCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_plotted.Count == 0 && _zoom == null)
@@ -500,6 +555,8 @@ public partial class HistoryChartWindow : Window
     }
 
     /// <summary>Ends a drag: if the mouse moved more than <see cref="DragThreshold"/>, zooms to the selected stretch of time (at least <see cref="MinimumZoomSpan"/>); a plain click does nothing.</summary>
+    /// <param name="sender">The chart canvas.</param>
+    /// <param name="e">Mouse position.</param>
     private void ChartCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_dragStartX is not { } startX)
@@ -520,6 +577,8 @@ public partial class HistoryChartWindow : Window
     }
 
     /// <summary>Mouse wheel zooms in (wheel up) or out (wheel down) around the time under the pointer; with Shift held it scrolls sideways instead (10% of the visible span per notch), which only has an effect while zoomed.</summary>
+    /// <param name="sender">The chart canvas.</param>
+    /// <param name="e">Wheel delta and position.</param>
     private void ChartCanvas_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (_rawPoints.Count == 0)
@@ -582,8 +641,15 @@ public partial class HistoryChartWindow : Window
         return isRain ? AppSettings.Instance.RainUnit.Number(value) : ReadingFormatter.FormatValue(value);
     }
 
+    /// <summary>Draws the horizontal gridlines and value labels.</summary>
+    /// <param name="minY">Value at the bottom of the plot.</param>
+    /// <param name="maxY">Value at the top; greater than <paramref name="minY"/>.</param>
+    /// <param name="plotLeft">Plot left edge, pixels.</param>
+    /// <param name="plotTop">Plot top edge, pixels.</param>
+    /// <param name="plotHeight">Plot height, pixels; at least 1.</param>
     private void DrawYAxis(double minY, double maxY, double plotLeft, double plotTop, double plotHeight)
     {
+        // Number of intervals between Y-axis gridlines.
         const int tickCount = 4;
         var border = (Brush)FindResource("Brush.Border");
         var secondaryText = (Brush)FindResource("Brush.TextSecondary");
@@ -610,6 +676,7 @@ public partial class HistoryChartWindow : Window
     /// <param name="plotHeight">Plot area's height, in canvas pixels; &gt;= 1.</param>
     private void DrawXAxis(double plotLeft, double plotTop, double plotWidth, double plotHeight)
     {
+        // Number of intervals between X-axis labels.
         const int tickCount = 4;
         var secondaryText = (Brush)FindResource("Brush.TextSecondary");
         // Un-zoomed, keyed off the *selected* range (a new station may only
@@ -636,10 +703,16 @@ public partial class HistoryChartWindow : Window
         }
     }
 
+    /// <summary>Dot on the hovered point; null until first hover.</summary>
     private Ellipse? _crosshairDot;
+    /// <summary>Vertical line at the hovered point; null until first hover.</summary>
     private Line? _crosshairLine;
+    /// <summary>Tooltip for the hovered point; null until first hover.</summary>
     private Border? _tooltip;
 
+    /// <summary>Extends the zoom selection while dragging; otherwise moves the crosshair and tooltip to the nearest point.</summary>
+    /// <param name="sender">The chart canvas.</param>
+    /// <param name="e">Mouse position.</param>
     private void ChartCanvas_MouseMove(object sender, MouseEventArgs e)
     {
         var position = e.GetPosition(ChartCanvas);
@@ -718,6 +791,9 @@ public partial class HistoryChartWindow : Window
         }
     }
 
+    /// <summary>Removes the crosshair and resets the compass.</summary>
+    /// <param name="sender">The chart canvas.</param>
+    /// <param name="e">Mouse data.</param>
     private void ChartCanvas_MouseLeave(object sender, MouseEventArgs e)
     {
         RemoveCrosshair();
@@ -727,6 +803,7 @@ public partial class HistoryChartWindow : Window
         }
     }
 
+    /// <summary>Removes the crosshair line, dot and tooltip from the canvas.</summary>
     private void RemoveCrosshair()
     {
         if (_crosshairLine != null) ChartCanvas.Children.Remove(_crosshairLine);
@@ -805,6 +882,7 @@ public partial class HistoryChartWindow : Window
         WindCompassPanel.Visibility = Visibility.Visible;
         ExtremesPanel.Visibility = Visibility.Visible;
 
+        // Canvas X for a time.
         double ScreenX(DateTimeOffset date) => plotLeft + (date.ToUnixTimeMilliseconds() - minX) / (double)spanX * plotWidth;
         var rowY = plotTop + plotHeight / 2;
 
@@ -842,6 +920,7 @@ public partial class HistoryChartWindow : Window
     {
         var preferences = AppSettings.Instance.UnitPreferences;
         var edges = WindArrows.SpeedBandEdgesMPS.Select(e => ReadingFormatter.ChartValue(WindArrows.SpeedID, e, "m/s", preferences)).ToList();
+        // Formats a band edge to two significant digits.
         string F(double v) => v.ToString("G2", CultureInfo.InvariantCulture);
         string[] labels = [$"< {F(edges[0].Value)}", $"{F(edges[0].Value)}–{F(edges[1].Value)}", $"{F(edges[1].Value)}–{F(edges[2].Value)}", $"≥ {F(edges[2].Value)}"];
         var secondary = (Brush)FindResource("Brush.TextSecondary");
@@ -886,6 +965,7 @@ public partial class HistoryChartWindow : Window
         }
         var convention = AppSettings.Instance.WindArrowConvention;
         var brush = SpeedBrush(WindSpeedNear(current.Date));
+        // Compass diameter, needle-circle radius and centre, pixels.
         const double size = 84, radius = size / 2 - 1, center = size / 2;
         var secondary = (Brush)FindResource("Brush.TextSecondary");
 
@@ -943,5 +1023,8 @@ public partial class HistoryChartWindow : Window
         WindTimeText.Text = current.Date.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
     }
 
+    /// <summary>Closes the window.</summary>
+    /// <param name="sender">The Done button.</param>
+    /// <param name="e">Event data.</param>
     private void DoneButton_Click(object sender, RoutedEventArgs e) => Close();
 }

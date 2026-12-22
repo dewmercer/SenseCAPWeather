@@ -1,3 +1,8 @@
+// indicator/main/format/measurement.h
+// Purpose:
+//   Label, unit, tile order and icon metadata for SenseCAP measurement_ids.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Label/unit metadata for SenseCAP measurement_ids — mirrors

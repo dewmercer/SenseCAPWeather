@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/cwop/src/unit_conversion.py
+#
+# Purpose:
+#   Converts SenseCAP measurements into the field names and units the CWOP
+#   upload takes, including computed values.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP-to-APRS unit conversion for the CWOP Publisher.
 
 The Citizen Weather Observer Program relays weather reports over
@@ -89,6 +97,18 @@ def celsius_to_fahrenheit_int(value):
     Used for ``4097`` (Air Temperature) -> APRS's ``t`` field, which has
     no room for a fractional digit (exactly 3 characters, e.g. ``t077`` or
     ``t-05``).
+
+    Args:
+        value: SenseCAP ``measurement_value`` in °C; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        int | None: Whole °F, or ``None`` if `value` is missing or
+            not numeric.
+
+    Raises:
+        ValueError: If `value` parses as NaN.
+        OverflowError: If `value` parses as infinity.
     """
     celsius = as_float(value)
     return None if celsius is None else round(celsius * 9 / 5 + 32)
@@ -99,6 +119,18 @@ def mps_to_mph_int(value):
 
     Used for both ``4105`` (Wind Speed) -> APRS's wind-speed field and
     ``4191`` (Peak Wind Gust) -> APRS's ``g`` (gust) field.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in m/s; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        int | None: Whole mph, or ``None`` if `value` is missing or
+            not numeric.
+
+    Raises:
+        ValueError: If `value` parses as NaN.
+        OverflowError: If `value` parses as infinity.
     """
     mps = as_float(value)
     return None if mps is None else round(mps * 2.236936)
@@ -110,6 +142,18 @@ def pascals_to_tenths_hpa(value):
     APRS's ``b`` field is barometric pressure in tenths of a hectopascal
     (equivalently, tenths of a millibar) — e.g. 1013.2 hPa is transmitted
     as ``b10132``. 1 hPa = 100 Pa, so tenths of a hPa = Pa / 10.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in Pa; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        int | None: Tenths of a hPa, or ``None`` if `value` is missing or
+            not numeric.
+
+    Raises:
+        ValueError: If `value` parses as NaN.
+        OverflowError: If `value` parses as infinity.
     """
     pascals = as_float(value)
     return None if pascals is None else round(pascals / 10)
@@ -126,6 +170,18 @@ def mm_to_hundredths_inch(value):
     ``4213`` (Rain Accumulation) -> ``P``/``p`` — see the module docstring
     for why ``4213`` needs that extra step rather than a straight
     per-value conversion.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in mm; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        int | None: Hundredths of an inch, or ``None`` if `value` is missing or
+            not numeric.
+
+    Raises:
+        ValueError: If `value` parses as NaN.
+        OverflowError: If `value` parses as infinity.
     """
     mm = as_float(value)
     return None if mm is None else round(mm * 0.0393701 * 100)
@@ -138,6 +194,18 @@ def bearing_int(value):
     normalizes the range and rounds to an integer, it doesn't convert
     anything, matching APRS's wind-direction field having no fractional
     digits either.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in degrees; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        int | None: Whole degrees, 0-360, or ``None`` if `value` is missing or
+            not numeric.
+
+    Raises:
+        ValueError: If `value` parses as NaN.
+        OverflowError: If `value` parses as infinity.
     """
     degrees = as_float(value)
     return None if degrees is None else round(degrees % 360)
@@ -150,6 +218,18 @@ def humidity_int(value):
     APRS's own ``00`` = 100% quirk is a *formatting* detail
     (``aprs_client._format_humidity``), not a unit conversion, so it's not
     handled here.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in percent; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        int | None: Whole percent (not clamped), or ``None`` if `value` is missing or
+            not numeric.
+
+    Raises:
+        ValueError: If `value` parses as NaN.
+        OverflowError: If `value` parses as infinity.
     """
     humidity = as_float(value)
     return None if humidity is None else round(humidity)
@@ -235,6 +315,11 @@ def convert_readings_to_aprs_fields(data, timestamp_ms=None, rain_tracker=None):
         ``convert_readings_to_pws_fields`` exactly). If a channel reports
         more than one point (unexpected for "latest telemetry", but not
         disallowed by the shape), the last one wins.
+
+    Raises:
+        AttributeError: If a channel or point in `data` is not a dict.
+        OSError: If the tracker cannot persist its state.
+        ValueError, OverflowError: If a mapped value parses as NaN or infinity.
     """
     fields = {}
     rain_accumulation_mm = None

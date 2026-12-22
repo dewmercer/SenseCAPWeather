@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/AirQuality.swift
+//
+// Purpose:
+//   AirQualityReading, the current Open-Meteo air-quality values, and AQIRisk, the
+//   U.S. EPA Air Quality Index tiers with their names and badge severities.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Current air-quality reading — mirrors ios/'s AirQuality.swift (and,

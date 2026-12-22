@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_astronomy.py
+#
+# Purpose:
+#   Sunrise/sunset, moonrise/moonset and moon phase computed locally for the
+#   station's position.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Sunrise/sunset, moonrise/moonset and moon phase for the station's position.
 
 Feeds current_weather.py's "Sun & Moon" card. Everything is computed
@@ -78,12 +86,26 @@ def _norm360(degrees):
 
 
 def _sin_d(degrees):
-    """sin() of an angle given in degrees."""
+    """sin() of an angle given in degrees.
+
+    Args:
+        degrees: any angle, degrees.
+
+    Returns:
+        The sine, in [-1, 1].
+    """
     return math.sin(math.radians(degrees))
 
 
 def _cos_d(degrees):
-    """cos() of an angle given in degrees."""
+    """cos() of an angle given in degrees.
+
+    Args:
+        degrees: any angle, degrees.
+
+    Returns:
+        The cosine, in [-1, 1].
+    """
     return math.cos(math.radians(degrees))
 
 
@@ -143,7 +165,14 @@ def moon_ecliptic(jd):
 
 
 def _obliquity(jd):
-    """Obliquity of the ecliptic, degrees (about 23.44°)."""
+    """Obliquity of the ecliptic, degrees (about 23.44°).
+
+    Args:
+        jd: Julian Day.
+
+    Returns:
+        The obliquity, degrees.
+    """
     return 23.439 - 0.0000004 * (jd - J2000)
 
 
@@ -171,7 +200,14 @@ def ecliptic_to_equatorial(longitude, latitude, jd):
 
 
 def _gmst(jd):
-    """Greenwich mean sidereal time, degrees [0, 360)."""
+    """Greenwich mean sidereal time, degrees [0, 360).
+
+    Args:
+        jd: Julian Day.
+
+    Returns:
+        Sidereal time, degrees, [0, 360).
+    """
     return _norm360(280.46061837 + 360.98564736629 * (jd - J2000))
 
 
@@ -325,7 +361,14 @@ def next_phase_time(epoch_s, target_elongation):
         Unix seconds of the next such moment, within 35 days.
     """
     def offset(t):
-        """Elongation minus target, wrapped to (−180, 180]."""
+        """Elongation minus target, wrapped to (−180, 180].
+
+        Args:
+            t: Unix time, seconds.
+
+        Returns:
+            The signed difference, degrees.
+        """
         return (moon_phase(t)["elongation"] - target_elongation + 180) % 360 - 180
 
     step = 6 * 3600

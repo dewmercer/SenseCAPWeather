@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_common.py
+#
+# Purpose:
+#   Shared CGI plumbing: config.ini loading, query parameters, authenticated
+#   SenseCAP requests (with latest-telemetry caching) and HTTP responses.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Shared helpers for the WeatherStation SenseCAP proxy CGI scripts.
 
 Each endpoint script (e.g. view_latest_telemetry_data.py) parses the
@@ -289,6 +297,9 @@ def fetch_sensecap_cached(endpoint, query, config):
         cache (see `_cache.py`) or freshly fetched from SenseCAP (and
         written to the cache when the fetch succeeds and a usable reading
         timestamp can be extracted).
+
+    Raises:
+        ApiError: status 504 or 502, as raised by `fetch_sensecap`.
     """
     if endpoint != "view_latest_telemetry_data":
         return fetch_sensecap(endpoint, query, config)

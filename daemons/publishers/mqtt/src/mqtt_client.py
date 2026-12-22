@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/mqtt/src/mqtt_client.py
+#
+# Purpose:
+#   Minimal publish-only MQTT 3.1.1 client (standard library only): packet
+#   encoding and QoS 1 batch publishing over TCP or TLS.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """A minimal MQTT 3.1.1 publishing client, standard library only.
 
 This repo takes no third-party packages (see the top-level CLAUDE.md), so
@@ -152,6 +160,9 @@ def build_connect(client_id, username=None, password=None):
 
     Returns:
         bytes: The complete packet, fixed header included.
+
+    Raises:
+        ValueError: If a string is over 65,535 bytes in UTF-8.
     """
     flags = _FLAG_CLEAN_SESSION
     payload = encode_string(client_id)
@@ -185,6 +196,11 @@ def build_publish(topic, payload, packet_id, retain=True):
 
     Returns:
         bytes: The complete packet, fixed header included.
+
+    Raises:
+        ValueError: If the topic is over 65,535 bytes or the packet is too
+            large for MQTT.
+        struct.error: If `packet_id` is outside 0-65535.
     """
     first_byte = _PUBLISH | _PUBLISH_QOS1 | (_PUBLISH_RETAIN if retain else 0)
     body = encode_string(topic) + struct.pack("!H", packet_id) + payload
@@ -263,6 +279,7 @@ def _expect_connack(sock):
         MQTTPublishError: If the reply isn't a CONNACK, or its return code
             is non-zero (the message names the reason, e.g. "bad user name
             or password").
+        OSError: On a socket error or timeout.
     """
     first_byte, body = read_packet(sock)
     if first_byte & 0xF0 != _CONNACK or len(body) != 2:
@@ -282,6 +299,7 @@ def _expect_puback(sock, packet_id):
 
     Raises:
         MQTTPublishError: If the reply isn't a PUBACK for `packet_id`.
+        OSError: On a socket error or timeout.
     """
     first_byte, body = read_packet(sock)
     if first_byte & 0xF0 != _PUBACK or len(body) != 2:

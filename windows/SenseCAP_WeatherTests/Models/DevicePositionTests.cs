@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/DevicePositionTests.cs
+//
+// Purpose:
+//   Tests for the DevicePosition and DeviceInfo records.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

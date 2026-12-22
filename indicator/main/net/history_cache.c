@@ -1,3 +1,9 @@
+// indicator/main/net/history_cache.c
+// Purpose:
+//   Implementation of net/history_cache.h: PSRAM storage, refresh and locked reads.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "history_cache.h"
 
 #include <string.h>
@@ -204,14 +210,6 @@ static esp_err_t fetch_rain_trailing_totals(const sensecap_credentials_t *creds,
     return err;
 }
 
-// Fetches history for one measurement_id and, on success, stores it
-// into that measurement_id's cache slot (creating one if needed).
-// measurement_id: NUL-terminated key to fetch/cache; must not be NULL.
-// creds: pointer to this device's saved SenseCAP credentials; must not
-// be NULL. Passed through unchanged to sensecap_client_fetch_history().
-// Returns: nothing (void). Logs and leaves the slot's previous value in
-// place on any failure (fetch error, or cache full) — see
-// history_cache_refresh()'s own doc comment for the reasoning.
 // Scratch buffer refresh_one() and history_cache_refresh()'s Air Quality
 // branch fetch into before copying into a cache slot under the lock.
 // static (not stack-local): at HISTORY_CACHE_MAX_POINTS points it's ~4.8KB,
@@ -221,6 +219,14 @@ static esp_err_t fetch_rain_trailing_totals(const sensecap_credentials_t *creds,
 // on one refresh task at a time, so sharing one buffer is safe.
 static sensecap_history_point_t s_fetch_scratch[HISTORY_CACHE_MAX_POINTS];
 
+// Fetches history for one measurement_id and, on success, stores it
+// into that measurement_id's cache slot (creating one if needed).
+// measurement_id: NUL-terminated key to fetch/cache; must not be NULL.
+// creds: pointer to this device's saved SenseCAP credentials; must not
+// be NULL. Passed through unchanged to sensecap_client_fetch_history().
+// Returns: nothing (void). Logs and leaves the slot's previous value in
+// place on any failure (fetch error, or cache full) — see
+// history_cache_refresh()'s own doc comment for the reasoning.
 static void refresh_one(const char *measurement_id, const sensecap_credentials_t *creds)
 {
     sensecap_history_point_t *points = s_fetch_scratch;

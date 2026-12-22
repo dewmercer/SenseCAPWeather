@@ -1,3 +1,10 @@
+# daemons/publishers/awekas/tests/test_daily_rain_tracker.py
+#
+# Purpose:
+#   Unit tests for the AWEKAS publisher's DailyRainTracker.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/awekas/src/daily_rain_tracker.py.
 
 Covers DailyRainTracker's first-run behavior, normal same-day
@@ -37,7 +44,11 @@ class DailyRainTrackerTests(unittest.TestCase):
         self._state_path = os.path.join(self._tmpdir.name, "dailyrain.json")
 
     def _tracker(self):
-        """Builds a DailyRainTracker pointed at this test's state file."""
+        """Builds a DailyRainTracker pointed at this test's state file.
+
+        Returns:
+            daily_rain_tracker.DailyRainTracker: A new instance.
+        """
         return drt.DailyRainTracker(self._state_path)
 
     def test_first_reading_ever_returns_zero(self):

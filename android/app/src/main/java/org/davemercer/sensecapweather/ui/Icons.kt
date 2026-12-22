@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/Icons.kt
+//
+// Purpose:
+//   Maps measurement and forecast icon keys to Material symbols.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.material.icons.Icons

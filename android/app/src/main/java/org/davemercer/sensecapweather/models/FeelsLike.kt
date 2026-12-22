@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/FeelsLike.kt
+//
+// Purpose:
+//   The "Feels like" temperature (wind chill or heat index) shown on the Temperature tile.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import kotlin.math.abs

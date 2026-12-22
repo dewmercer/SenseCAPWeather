@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/poller/src/config.py
+#
+# Purpose:
+#   Loads and validates poller.ini: SenseCAP credentials and the polling
+#   interval.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Configuration loading for the SenseCAP Poller daemon.
 
 Mirrors the shape of ``apache/cgi-bin/_common.py``'s ``load_config()``
@@ -76,6 +84,8 @@ def load_config(path=None):
             required section/key, has a required credential key present
             but blank, or specifies a polling interval below the allowed
             minimum.
+        configparser.InterpolationError: If a value has a bad ``%``
+            interpolation (not converted to ConfigError).
     """
     resolved_path = path or config_path()
 

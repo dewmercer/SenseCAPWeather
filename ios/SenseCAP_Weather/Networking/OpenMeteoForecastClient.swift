@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Networking/OpenMeteoForecastClient.swift
+//
+// Purpose:
+//   OpenMeteoForecastClient and its error type: hourly and daily forecasts from
+//   Open-Meteo, mapped to the same models NWSClient produces.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Failure modes `OpenMeteoForecastClient`'s methods can throw.
@@ -9,6 +18,7 @@ enum OpenMeteoForecastError: LocalizedError {
     /// The response wasn't shaped the way this client expects.
     case malformedResponse
 
+    /// The user-facing message for this error, in the user's language.
     var errorDescription: String? {
         switch self {
         case .http(let code):

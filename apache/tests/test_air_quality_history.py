@@ -1,3 +1,13 @@
+# apache/tests/test_air_quality_history.py
+#
+# Purpose:
+#   Tests for the air_quality_history endpoint: validation, position errors
+#   and success.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/air_quality_history.py.
 
 Covers main()'s end-to-end request handling: a missing `range` param, a

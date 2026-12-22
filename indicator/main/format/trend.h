@@ -1,3 +1,8 @@
+// indicator/main/format/trend.h
+// Purpose:
+//   Interface for the 3-hour trend shown on some tiles.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // The 3-hour trend shown on the Temperature, Humidity and Barometric

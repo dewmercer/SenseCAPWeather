@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/DerivedValuesTests.swift
+//
+// Purpose:
+//   XCTest cases for DerivedValues against NWS and FAO-56 reference figures.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

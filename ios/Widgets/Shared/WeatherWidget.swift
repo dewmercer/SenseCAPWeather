@@ -1,3 +1,12 @@
+// ios/Widgets/Shared/WeatherWidget.swift
+//
+// Purpose:
+//   The station widget and watch complications: timeline entry and provider, the
+//   views for each widget family, and the extension's widget bundle.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 import WidgetKit
 
@@ -48,8 +57,17 @@ private struct CompletionBox<T>: @unchecked Sendable {
 
 /// Builds the widget's timeline from SenseCAP.
 struct WeatherProvider: TimelineProvider {
+    /// Returns the fixed sample entry shown while loading.
+    ///
+    /// - Parameter context: Widget context (unused).
+    /// - Returns: `WeatherEntry.sample`.
     func placeholder(in context: Context) -> WeatherEntry { .sample }
 
+    /// Supplies one entry: the sample in previews, otherwise a fresh fetch.
+    ///
+    /// - Parameters:
+    ///   - context: Widget context; `isPreview` selects the sample.
+    ///   - completion: Called exactly once with the entry.
     func getSnapshot(in context: Context, completion: @escaping (WeatherEntry) -> Void) {
         if context.isPreview {
             completion(.sample)
@@ -59,6 +77,12 @@ struct WeatherProvider: TimelineProvider {
         Task { box.call(await Self.loadEntry()) }
     }
 
+    /// Fetches an entry and schedules the next reload
+    /// `weatherWidgetRefreshMinutes` later.
+    ///
+    /// - Parameters:
+    ///   - context: Widget context (unused).
+    ///   - completion: Called exactly once with a one-entry timeline.
     func getTimeline(in context: Context, completion: @escaping (Timeline<WeatherEntry>) -> Void) {
         let box = CompletionBox(call: completion)
         Task {
@@ -95,6 +119,9 @@ struct WeatherProvider: TimelineProvider {
 /// Formatting helpers shared by the widget views.
 extension WeatherEntry {
     /// One measurement formatted per `units` (e.g. "64.2 °F"), or "—".
+    ///
+    /// - Parameter id: SenseCAP measurement_id.
+    /// - Returns: The formatted value and unit, or a dash if there's no value.
     func display(_ id: String) -> String {
         guard let value = values[id] else { return "\u{2014}" }
         let info = MeasurementInfo.info(for: id)
@@ -132,8 +159,10 @@ extension WeatherEntry {
 struct WeatherWidgetView: View {
     /// The entry to draw.
     let entry: WeatherEntry
+    /// The widget family being drawn.
     @Environment(\.widgetFamily) private var family
 
+    /// The layout for the current family, or the problem message.
     var body: some View {
         Group {
             if let problem = entry.problem {
@@ -157,6 +186,9 @@ struct WeatherWidgetView: View {
     }
 
     /// Shown when there's no data, in every family.
+    ///
+    /// - Parameter text: The problem to show.
+    /// - Returns: An icon over the message.
     private func problemView(_ text: String) -> some View {
         VStack(spacing: 4) {
             Image(systemName: "cloud.sun")
@@ -198,6 +230,12 @@ struct WeatherWidgetView: View {
     }
 
     /// One labelled line of the medium widget.
+    ///
+    /// - Parameters:
+    ///   - icon: SF Symbol name.
+    ///   - label: Localized name of the value.
+    ///   - value: The formatted value.
+    /// - Returns: The row view.
     private func row(_ icon: String, _ label: LocalizedStringKey, _ value: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon).foregroundStyle(.tint).frame(width: 14).accessibilityHidden(true)
@@ -261,6 +299,7 @@ struct WeatherWidget: Widget {
         #endif
     }
 
+    /// The widget's configuration: provider, name, description and families.
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: WeatherProvider()) { entry in
             WeatherWidgetView(entry: entry)
@@ -274,6 +313,7 @@ struct WeatherWidget: Widget {
 /// The extension's entry point.
 @main
 struct WeatherWidgetBundle: WidgetBundle {
+    /// The bundle's single widget.
     var body: some Widget {
         WeatherWidget()
     }

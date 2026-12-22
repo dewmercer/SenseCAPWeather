@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/AppThemeTests.swift
+//
+// Purpose:
+//   XCTest cases for AppTheme's colour scheme, labels, cases and id.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 import XCTest
 @testable import SenseCAP_Weather

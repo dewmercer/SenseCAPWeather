@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# daemons/publishers/awekas/scripts/awekas-publisher-status.sh
+#
+# Purpose:
+#   Shows the AWEKAS publisher's systemd status and its recorded metrics.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+#
 # awekas-publisher-status.sh — report the sensecap-awekas-publisher daemon's status.
 #
 # Combines two views, both required by daemons/REQUIREMENTS.md's "Status
@@ -16,7 +24,9 @@
 #                                        world-readable)
 set -euo pipefail
 
+# Absolute path of the directory holding this script.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Absolute path of this daemon's src/ directory.
 SRC_DIR="$(cd "$SCRIPT_DIR/../src" && pwd)"
 
 echo "== systemd service status =="

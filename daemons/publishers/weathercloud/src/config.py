@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/weathercloud/src/config.py
+#
+# Purpose:
+#   Loads and validates the Weathercloud publisher's .ini file: the Weathercloud
+#   ID and key, endpoint URL, check interval and upload interval.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Configuration loading for the SenseCAP Weathercloud Publisher.
 
 Same ``configparser``-based ``.ini`` file and single ``ConfigError`` as
@@ -91,6 +99,8 @@ def load_config(path=None):
     Raises:
         ConfigError: If the file, a section or a required key is missing,
             or an interval is malformed or too short.
+        configparser.Error: If the file is not valid INI syntax, or a value
+            has a stray ``%`` (interpolation).
     """
     resolved_path = path or config_path()
     parser = configparser.ConfigParser()

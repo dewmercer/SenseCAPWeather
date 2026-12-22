@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/RecordsStore.kt
+//
+// Purpose:
+//   The on-device daily weather summaries, the station records derived from them, and the store that
+//   backfills and saves them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import kotlinx.coroutines.Dispatchers
@@ -16,11 +25,12 @@ import kotlin.math.max
 import org.davemercer.sensecapweather.formatting.roundHalfAwayFromZero
 
 /**
- * One complete local day's summary, kept on the device so Records outlast SenseCAP's ~3-month
- * history — a port of the Swift `DayRecord`.
- * @property tmax/tmin the day's highest/lowest temperature, °C.
- * @property gust the strongest Peak Wind Gust, m/s.
- * @property rain mm, the sum of the increases in Rain Accumulation, to 0.01.
+ * One complete local day's summary, kept on the device so Records outlast SenseCAP's ~3-month history — a port of the
+ * Swift `DayRecord`.
+ * @property tmax the day's highest temperature, °C, or null.
+ * @property tmin the day's lowest temperature, °C, or null.
+ * @property gust the strongest Peak Wind Gust, m/s, or null.
+ * @property rain mm, the sum of the increases in Rain Accumulation, to 0.01, or null.
  */
 @Serializable
 data class DayRecord(val tmax: Double? = null, val tmin: Double? = null, val gust: Double? = null, val rain: Double? = null) {
@@ -30,10 +40,17 @@ data class DayRecord(val tmax: Double? = null, val tmin: Double? = null, val gus
     companion object {
         /**
          * Summarises the readings in [start, end).
-         * @param series readings by measurement_id.
+         * @param series readings by measurement_id, oldest first.
+         * @param start the day's start (inclusive).
+         * @param end the day's end (exclusive).
          * @return the summary (fields null where there were no readings).
          */
         fun from(series: Map<String, List<HistoryPoint>>, start: Instant, end: Instant): DayRecord {
+            /**
+             * Picks one measurement's values within the day.
+             * @param id measurement_id.
+             * @return the values, in series order.
+             */
             fun inDay(id: String) = series[id].orEmpty().filter { !it.date.isBefore(start) && it.date.isBefore(end) }.map { it.value }
             val temps = inDay("4097")
             val rainValues = inDay(RainAccumulation.MEASUREMENT_ID)
@@ -55,9 +72,14 @@ data class RecordEntry(val value: Double, val day: String)
 
 /**
  * What the Records card shows.
+ * @property high the highest temperature, or null.
+ * @property low the lowest temperature, or null.
+ * @property gust the strongest gust, or null.
+ * @property wettest the most rain in a day, or null.
  * @property since the earliest day on file, "yyyy-MM-dd", or null.
  * @property dayCount days with data.
- * @property monthHeating/monthCooling month-to-date degree days, °C-days.
+ * @property monthHeating month-to-date heating degree days, °C-days.
+ * @property monthCooling month-to-date cooling degree days, °C-days.
  */
 data class StationRecords(
     val high: RecordEntry?,
@@ -74,6 +96,7 @@ data class StationRecords(
          * Picks each record from the stored days; ties keep the earliest day. Rainless days can't be "wettest".
          * @param days summaries by "yyyy-MM-dd".
          * @param today today's key, for month-to-date degree days.
+         * @return the records.
          */
         fun from(days: Map<String, DayRecord>, today: String): StationRecords {
             var high: RecordEntry? = null
@@ -101,6 +124,13 @@ data class StationRecords(
 
 /** Where past days' readings come from (SenseCAPClient.fetchSeries; a fake in tests). */
 fun interface SeriesSource {
+    /**
+     * Fetches history for one period.
+     * @param start period start (inclusive).
+     * @param end period end (exclusive).
+     * @return every measurement's readings in [start, end), by measurement_id.
+     * @throws Exception as the implementation sees fit when the fetch fails.
+     */
     /** Every measurement's readings in [start, end), by measurement_id. */
     suspend fun fetchSeries(start: Instant, end: Instant): Map<String, List<HistoryPoint>>
 }
@@ -121,14 +151,27 @@ class RecordsStore(deviceEUI: String, directory: File, private val zone: ZoneId 
     /** Loaded summaries, or null until first read. */
     private var days: MutableMap<String, DayRecord>? = null
 
+    /**
+     * Builds a day key.
+     * @param time any moment.
+     * @return [time]'s local day as "yyyy-MM-dd".
+     */
     /** @return [time]'s local day as "yyyy-MM-dd". */
     fun dayKey(time: Instant): String = time.atZone(zone).toLocalDate().toString()
 
+    /**
+     * Loads the file once (an unreadable file counts as empty).
+     * @return the in-memory summaries by day key.
+     */
     /** Loads the file once (an unreadable file counts as empty). */
     private fun stored(): MutableMap<String, DayRecord> = days ?: (
         runCatching { json.decodeFromString(serializer, file.readText()) }.getOrNull()?.toMutableMap() ?: mutableMapOf()
         ).also { days = it }
 
+    /**
+     * Writes the file atomically (temp file + rename); does nothing before the first load.
+     * @throws java.io.IOException if the temp file can't be written.
+     */
     /** Writes the file atomically (temp file + rename). */
     private fun save() {
         val current = days ?: return
@@ -139,6 +182,7 @@ class RecordsStore(deviceEUI: String, directory: File, private val zone: ZoneId 
     }
 
     /**
+     * Lists the days still to be fetched.
      * @param now the current time.
      * @return the starts of the last 90 complete local days that have no summary yet, newest first.
      */
@@ -149,10 +193,14 @@ class RecordsStore(deviceEUI: String, directory: File, private val zone: ZoneId 
     }
 
     /**
-     * Fetches up to 3 missing days (newest first, one request each, stopping at the first failure),
-     * saves them, and returns the records including today.
+     * Fetches up to 3 missing days (newest first, one request each, stopping at the first failure), saves them, and
+     * returns the records including today.
      * @param source where past days come from.
      * @param todaySeries today's readings, from the dashboard's daily summary.
+     * @param now the current time.
+     * @return the updated records.
+     * @throws java.util.concurrent.CancellationException if the coroutine is cancelled.
+     * @throws java.io.IOException if saving the file fails.
      */
     suspend fun refresh(source: SeriesSource, todaySeries: Map<String, List<HistoryPoint>>, now: Instant = Instant.now()): StationRecords {
         var added = false
@@ -172,6 +220,12 @@ class RecordsStore(deviceEUI: String, directory: File, private val zone: ZoneId 
         return records(todaySeries, now)
     }
 
+    /**
+     * The records from stored days plus today's running figures (today isn't saved).
+     * @param todaySeries today's readings by measurement_id.
+     * @param now the current time.
+     * @return the records.
+     */
     /** The records from stored days plus today's running figures. */
     suspend fun records(todaySeries: Map<String, List<HistoryPoint>>, now: Instant = Instant.now()): StationRecords {
         val merged = mutex.withLock { withContext(Dispatchers.IO) { stored() }.toMutableMap() }
@@ -198,6 +252,7 @@ class RecordsStore(deviceEUI: String, directory: File, private val zone: ZoneId 
         private val stores = HashMap<File, RecordsStore>()
 
         /**
+         * Gets the shared store for a station.
          * @param deviceEUI the station's Device EUI (16 hex characters).
          * @param directory where records files live (the app's files/records).
          * @return the one store for that station's file, created on first use.

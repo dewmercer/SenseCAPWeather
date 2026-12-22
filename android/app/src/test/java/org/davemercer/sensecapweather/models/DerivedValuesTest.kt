@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/models/DerivedValuesTest.kt
+//
+// Purpose:
+//   Tests for the derived weather values.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import org.junit.Assert.assertEquals
@@ -6,24 +14,28 @@ import org.junit.Test
 
 /** Port of ios/SenseCAP_WeatherTests/Models/DerivedValuesTests.swift (NWS charts, FAO-56 examples). */
 class DerivedValuesTest {
+    /** Heat index matches the NWS chart and is null when it doesn't apply. */
     @Test fun heatIndex() {
         assertEquals(106.0, DerivedValues.heatIndexC(32.22, 70.0)!! * 9 / 5 + 32, 1.0)
         assertNull(DerivedValues.heatIndexC(25.0, 90.0))
         assertNull(DerivedValues.heatIndexC(null, 50.0))
     }
 
+    /** Wind chill matches the NWS chart and is null when it doesn't apply. */
     @Test fun windChill() {
         assertEquals(6.0, DerivedValues.windChillC(-6.67, 15 / 2.236936)!! * 9 / 5 + 32, 1.0)
         assertNull(DerivedValues.windChillC(12.0, 10.0))
         assertNull(DerivedValues.windChillC(0.0, 1.0))
     }
 
+    /** A cool day has only heating degree days. */
     @Test fun degreeDays() {
         val (heating, cooling) = DerivedValues.degreeDays(5.0, 15.0)
         assertEquals(8.333, heating, 0.01)
         assertEquals(0.0, cooling, 0.0)
     }
 
+    /** Radiation and ET₀ match FAO-56 examples. */
     @Test fun radiationAndET0() {
         assertEquals(32.2, DerivedValues.extraterrestrialRadiation(-20.0, 246), 0.1)
         assertEquals(0.0, DerivedValues.extraterrestrialRadiation(80.0, 355), 0.0)

@@ -25,14 +25,28 @@
 # The version (CFBundleShortVersionString) comes from MARKETING_VERSION in
 # ios/project.yml and macos/project.yml; change it there for a new version.
 
+# scripts/testflight/upload_to_testflight.sh
+#
+# Purpose:
+#   Archives the iOS and Mac apps and uploads (or only exports) them to App
+#   Store Connect. Exits 0 on success, 1 on failure.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
+# Repo root.
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 
+# Prints the header help. Takes no arguments; returns 0.
 usage() { sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; }
 
+# Build number: up to three dot-separated integers; empty means use the time.
 BUILD=""
+# true to export without uploading; true or false.
 EXPORT_ONLY=false
+# Apps to send: ios and/or mac.
 PLATFORMS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -47,7 +61,9 @@ done
 BUILD="${BUILD:-$(date +%Y%m%d%H%M)}"
 [[ "$BUILD" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "Build number must be like 42 or 1.2.3: $BUILD" >&2; exit 1; }
 
+# Archives and logs for this build.
 OUT="$REPO/build/testflight/$BUILD"
+# Xcode derived-data directory.
 DERIVED="$REPO/build/testflight/derived-data"
 
 # Extra xcodebuild arguments for signing in to App Store Connect, if an API
@@ -68,6 +84,7 @@ if [[ -n "$(git -C "$REPO" status --porcelain --untracked-files=no)" ]]; then
 fi
 
 # Prints the MARKETING_VERSION set in project file $1.
+# Arguments: $1 = project.yml path. Returns the pipeline's status.
 marketing_version() {
     grep -m1 'MARKETING_VERSION:' "$1" | sed -E 's/.*"([^"]+)".*/\1/'
 }
@@ -75,6 +92,8 @@ marketing_version() {
 # Archives scheme SenseCAP_Weather of project $1 (ios or macos) for
 # destination $2, then exports it with that platform's App Store export
 # options, uploading unless --export-only. Prints where things went.
+# Arguments: $1 = project folder (ios or macos), $2 = xcodebuild destination,
+# $3 = display name. Returns 0; exits 1 if archiving or export fails.
 archive_and_send() {
     local platform=$1 destination=$2 name=$3
     local project="$REPO/$platform/SenseCAP_Weather.xcodeproj"

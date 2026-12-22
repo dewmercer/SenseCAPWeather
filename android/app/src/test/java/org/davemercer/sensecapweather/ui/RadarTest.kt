@@ -1,3 +1,12 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/ui/RadarTest.kt
+//
+// Purpose:
+//   Tests for the radar tile maths (RadarTiles) and the tile store's caching, retry and rate-limit
+//   behaviour.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import okhttp3.OkHttpClient
@@ -13,6 +22,7 @@ import java.util.concurrent.TimeUnit
 
 /** Ports of ios/SenseCAP_WeatherTests/Views/RadarTilesTests.swift and RadarTileStoreTests.swift. */
 class RadarTilesTest {
+    /** Zoom beyond the maximum uses part of a parent tile. */
     @Test fun sourceUpscalesPastMaxZoom() {
         val deep = RadarTiles.source("t", 9, 83, 182)
         assertEquals(RadarTileKey("t", 7, 20, 45), deep.key)
@@ -24,15 +34,18 @@ class RadarTilesTest {
         assertEquals(0, shallow.shift)
     }
 
+    /** Tiles covering a rectangle. */
     @Test fun tilesInRect() {
         val size = 1.0 / 64
         assertEquals(listOf(10 to 22), RadarTiles.tiles(10 * size, 22 * size, 11 * size, 23 * size, 6))
         assertEquals(4, RadarTiles.tiles(0.0, 0.0, 1.0, 1.0, 1).size)
     }
 
+    /** The tile URL fills the template. */
     @Test fun keyURL() =
         assertEquals("https://h/p/256/7/20/45/2/1_1.png", RadarTileKey("https://h/p/256/{z}/{x}/{y}/2/1_1.png", 7, 20, 45).url)
 
+    /** Retry-After parses, with a default for missing or bad values. */
     @Test fun retryAfterParsing() {
         assertEquals(120L, RadarTileStore.retryAfter("120"))
         assertEquals(RadarTileStore.RATE_LIMIT_PAUSE_SECONDS, RadarTileStore.retryAfter(null))
@@ -41,17 +54,34 @@ class RadarTilesTest {
     }
 }
 
+/** Tests for RadarTileStore against a mock server with a settable clock. */
 class RadarTileStoreTest {
+    /** The mock tile server. */
     private val mock = MockServer()
+    /** The store's current time, moved by the tests. */
     private var time: Instant = Instant.ofEpochSecond(1_000_000)
+    /** The store under test; tiles are kept as raw bytes. */
     private val store = RadarTileStore(OkHttpClient(), now = { time }, decode = { it })
+    /** A tile from one frame. */
     private val tileA get() = RadarTileKey("${mock.base}/a/{z}/{x}/{y}.png", 6, 1, 2)
+    /** The same tile from another frame. */
     private val tileB get() = RadarTileKey("${mock.base}/b/{z}/{x}/{y}.png", 6, 1, 2)
 
+    /** Shuts the mock server down. */
     @After fun tearDown() = mock.close()
 
+    /**
+     * Makes the server answer every request with a status.
+     * @param status HTTP status code.
+     * @param retryAfter Retry-After header value, or null to omit it.
+     */
     private fun serve(status: Int, retryAfter: String? = null) {
         mock.server.dispatcher = object : mockwebserver3.Dispatcher() {
+            /**
+             * Records the request and returns the configured status.
+             * @param request the received request.
+             * @return the response.
+             */
             override fun dispatch(request: mockwebserver3.RecordedRequest): mockwebserver3.MockResponse {
                 mock.requests.add(request)
                 return mockwebserver3.MockResponse.Builder().code(status).body("png").apply {
@@ -61,12 +91,22 @@ class RadarTileStoreTest {
         }
     }
 
+    /**
+     * Fetches a tile and waits up to 5 s for completion.
+     * @param key tile to fetch.
+     * @throws AssertionError if the fetch doesn't finish in time.
+     */
     private fun fetchAndWait(key: RadarTileKey) {
         val done = CountDownLatch(1)
         store.fetch(key) { done.countDown() }
         assertTrue("fetch ended", done.await(5, TimeUnit.SECONDS))
     }
 
+    /**
+     * Asserts the store skips fetching a tile.
+     * @param key tile to fetch.
+     * @throws AssertionError if a fetch completes or a request is made.
+     */
     private fun assertNotFetched(key: RadarTileKey) {
         val before = mock.requests.size
         val done = CountDownLatch(1)
@@ -75,6 +115,7 @@ class RadarTileStoreTest {
         assertEquals(before, mock.requests.size)
     }
 
+    /** A loaded tile is not fetched again. */
     @Test fun loadedTileIsCached() {
         serve(200)
         fetchAndWait(tileA)
@@ -83,6 +124,7 @@ class RadarTileStoreTest {
         assertNotFetched(tileA)
     }
 
+    /** A failed tile is retried only after the delay. */
     @Test fun failedTileWaitsBeforeRetry() {
         serve(500)
         fetchAndWait(tileA)
@@ -95,6 +137,7 @@ class RadarTileStoreTest {
         assertEquals(2, mock.requests.size)
     }
 
+    /** A frame of failed tiles isn't complete. */
     @Test fun frameWithOnlyFailedTilesIsNotComplete() {
         serve(500)
         fetchAndWait(tileA)
@@ -103,6 +146,7 @@ class RadarTileStoreTest {
         assertTrue(store.hasAll(emptyList()))
     }
 
+    /** A 429 pauses all fetches for Retry-After. */
     @Test fun rateLimitPausesAllFetchesForRetryAfter() {
         serve(429, "120")
         fetchAndWait(tileA)
@@ -114,6 +158,7 @@ class RadarTileStoreTest {
         assertEquals(2, mock.requests.size)
     }
 
+    /** A 429 without Retry-After uses the default pause. */
     @Test fun rateLimitWithoutRetryAfterUsesDefaultPause() {
         serve(429)
         fetchAndWait(tileA)

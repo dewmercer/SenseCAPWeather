@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Views/NWSAlertViews.swift
+//
+// Purpose:
+//   The National Weather Service alert UI: severity colours, banners and the detail
+//   sheet.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 extension NWSAlertSeverity {
@@ -29,6 +38,7 @@ struct NWSAlertBanner: View {
     /// The alert to show.
     let nwsAlert: NWSAlert
 
+    /// The banner: colour edge, icon, event name and end time.
     var body: some View {
         HStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
@@ -78,6 +88,7 @@ struct NWSAlertsSection: View {
     /// The alert whose details sheet is open, or nil.
     @State private var selected: NWSAlert?
 
+    /// The banners and error note; empty when there is nothing to show.
     var body: some View {
         if !alerts.isEmpty || errorMessage != nil {
             VStack(alignment: .leading, spacing: 8) {
@@ -111,6 +122,7 @@ struct NWSAlertDetailView: View {
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
+    /// The scrollable alert text with a Done button.
     var body: some View {
         NavigationStack {
             ScrollView {

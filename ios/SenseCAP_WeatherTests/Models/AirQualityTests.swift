@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/AirQualityTests.swift
+//
+// Purpose:
+//   Unit tests for AQIRisk tiers and severity, and AQIForecast lookups.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

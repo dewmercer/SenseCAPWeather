@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/pwsweather/src/daily_rain_tracker.py
+#
+# Purpose:
+#   Derives rain since local midnight from the station's cumulative rain
+#   counter, persisted across restarts, for the PWSWeather publisher.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Derives PWSWeather's ``dailyrainin`` from SenseCAP's Rain
 Accumulation measurement (``4213``).
 
@@ -143,6 +151,10 @@ class DailyRainTracker:
         ``publisher.py``'s ``_write_last_published_timestamp_ms`` — so a
         concurrent reader (in practice, just this daemon's own next
         startup) never sees a partial write.
+
+        Raises:
+            OSError: If the temp file cannot be created, written or renamed into
+                place.
         """
         directory = os.path.dirname(self.state_path)
         fd, tmp_path = tempfile.mkstemp(
@@ -182,6 +194,10 @@ class DailyRainTracker:
             always >= 0.0 regardless of how the underlying raw counter
             has behaved (day rollover, mid-day station reset, or a
             completely fresh tracker with no prior state).
+
+        Raises:
+            OSError: If the temp file cannot be created, written or renamed into
+                place.
         """
         reading_local_date = _local_date_for(reading_timestamp_ms).isoformat()
 

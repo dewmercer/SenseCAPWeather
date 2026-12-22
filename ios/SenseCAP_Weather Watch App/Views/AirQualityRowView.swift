@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch App/Views/AirQualityRowView.swift
+//
+// Purpose:
+//   AirQualityRowView, the dashboard row showing the current air quality.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// Mirrors render_air_quality_tile() in apache/cgi-bin/current_weather.py —
@@ -13,6 +21,7 @@ struct AirQualityRowView: View {
     /// EPA risk tier for `reading.aqi`, driving the badge's label/color.
     private var risk: AQIRisk { AQIRisk.tier(forAQI: reading.aqi) }
 
+    /// The row's layout.
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "aqi.medium")

@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather/Views/HomeView.swift
+//
+// Purpose:
+//   The signed-in app's three-page pager: dashboard, station forecast, local forecast.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The credentialed app's root — a horizontally swipeable three-page pager:
@@ -13,6 +21,7 @@ struct HomeView: View {
     /// 1 = station forecast, 2 = local forecast).
     @State private var selectedPage = ScreenshotMode.page ?? 0
 
+    /// The swipeable pages, plus the screenshot tour's page turning.
     var body: some View {
         TabView(selection: $selectedPage) {
             DashboardView()

@@ -1,3 +1,11 @@
+# apache/cgi-bin/_station_status.py
+#
+# Purpose:
+#   The station's running status from SenseCAP and the stale-data, offline and
+#   low-battery warnings derived from it.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """The station's own health — SenseCAP's view_device_running_status — and
 the dashboard warnings derived from it.
 
@@ -61,7 +69,14 @@ def parse_station_status(payload):
     device = devices[0]
 
     def as_int(name):
-        """The device field `name` as an int, or None if absent/non-numeric."""
+        """The device field `name` as an int, or None if absent/non-numeric.
+
+        Args:
+            name: key in the device status object.
+
+        Returns:
+            The integer value, or None.
+        """
         value = device.get(name)
         return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/cwop/src/config.py
+#
+# Purpose:
+#   Loads and validates the CWOP publisher's .ini file: defaults, limits,
+#   ConfigError and load_config().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Configuration loading for the SenseCAP CWOP Publisher.
 
 Mirrors the shape of
@@ -144,6 +152,8 @@ def load_config(path=None):
             key, specifies a non-numeric or out-of-range latitude/
             longitude/port, or specifies a check interval below the
             allowed minimum.
+        configparser.Error: If the file is not valid INI syntax or a value has a
+            bad ``%`` interpolation (not wrapped in ConfigError).
     """
     resolved_path = path or config_path()
 

@@ -1,3 +1,13 @@
+// ios/SenseCAP_Weather Watch App/Networking/SenseCAPClient.swift
+//
+// Purpose:
+//   SenseCAPClient, which fetches the station's latest readings, 24-hour
+//   ranges and trends, health status, position and name from the SenseCAP APIs,
+//   and its SenseCAPError.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Failure modes `SenseCAPClient`'s methods can throw.
@@ -16,6 +26,7 @@ enum SenseCAPError: LocalizedError {
     /// (missing top-level fields, unexpected types).
     case malformedResponse
 
+    /// A user-facing message for this error.
     var errorDescription: String? {
         switch self {
         case .http(let code, let message):
@@ -46,6 +57,7 @@ enum SenseCAPError: LocalizedError {
 /// 24-hour low/high — not the "chart nobody can read closely" cost the
 /// README's "No tap-for-history-chart" reasoning was about.
 
+/// The SenseCAP API client described above.
 actor SenseCAPClient {
     /// SenseCAP Open API base URL used by every request in this client.
     private let host = "https://sensecap.seeed.cc/openapi"
@@ -158,6 +170,7 @@ actor SenseCAPClient {
     /// `HistoryRange.day`), so this app requests a comparable amount of
     /// data even though it has no `HistoryRange` type of its own to name it with.
     private static let rainLast24hSpanSeconds: TimeInterval = 24 * 3600
+    /// Record-count cap sent with the 24-hour rain history request.
     private static let rainLast24hLimit = 600
 
     /// Fetches SenseCAP's raw Rain Accumulation (`4213`) values for the
@@ -288,7 +301,8 @@ actor SenseCAPClient {
     /// over a separate 48-hour fetch. If only that second fetch fails,
     /// every other measurement's range is still returned.
     ///
-    /// - Returns: measurement_id → its 24-hour range. A measurement with no
+    /// - Returns: The 24-hour ranges and 3-hour trends. In `extremes`
+    ///   (keyed by measurement_id), a measurement with no
     ///   readings in the window, or in `extremesExcludedMeasurementIDs`
     ///   (other than Rain's separately computed one), has no entry.
     /// - Throws: `SenseCAPError` if the all-measurements request fails;

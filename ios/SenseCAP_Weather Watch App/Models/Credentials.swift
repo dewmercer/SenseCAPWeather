@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/Credentials.swift
+//
+// Purpose:
+//   The Credentials value SenseCAP requests need, and CredentialsStore, which
+//   persists it in UserDefaults (device EUI) and the Keychain (API ID and key).
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The three values needed to talk to SenseCAP (mirrors apache/config.ini's

@@ -1,3 +1,11 @@
+# daemons/publishers/weather_underground/tests/test_wunderground_client.py
+#
+# Purpose:
+#   Unit tests for the Weather Underground upload client
+#   (src/wunderground_client.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/weather_underground/src/wunderground_client.py.
 
 Covers _format_dateutc()'s formatting, build_request()'s URL/credential

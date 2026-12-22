@@ -1,3 +1,13 @@
+# apache/tests/test__measurements.py
+#
+# Purpose:
+#   Unit tests for _measurements: sort order, compass points, UV risk tiers
+#   and the label table.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_measurements.py.
 
 Covers sort_key()'s priority ordering, degrees_to_compass()'s bearing

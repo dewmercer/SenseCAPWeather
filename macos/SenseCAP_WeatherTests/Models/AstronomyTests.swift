@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Models/AstronomyTests.swift
+//
+// Purpose:
+//   Unit tests for the Sun and Moon calculations in Astronomy.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -12,11 +20,23 @@ final class AstronomyTests: XCTestCase {
     }
 
     /// Local noon on a date in `calendar`.
+    ///
+    /// - Parameters:
+    ///   - y: Year.
+    ///   - m: Month, 1-12.
+    ///   - d: Day of the month.
+    ///   - calendar: Calendar giving the time zone.
+    /// - Returns: 12:00 on that date.
     private func noon(_ y: Int, _ m: Int, _ d: Int, _ calendar: Calendar) -> Date {
         calendar.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
     }
 
     /// Minutes past local midnight.
+    ///
+    /// - Parameters:
+    ///   - date: The time; must not be nil.
+    ///   - calendar: Calendar giving the time zone.
+    /// - Returns: 0-1439.
     private func minutes(_ date: Date?, _ calendar: Calendar) -> Int {
         let c = calendar.dateComponents([.hour, .minute], from: date!)
         return c.hour! * 60 + c.minute!

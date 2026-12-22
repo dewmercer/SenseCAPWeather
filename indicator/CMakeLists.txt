@@ -1,3 +1,10 @@
+# indicator/CMakeLists.txt
+# Purpose:
+#   Top-level ESP-IDF project file for the Indicator firmware: locates Seeed's board-support
+#   components, silences their warnings, sets the firmware version and declares the project.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
 cmake_minimum_required(VERSION 3.16)
 
 # Standard ESP-IDF top-level project file. Requires ESP-IDF v5.1.x+ (built

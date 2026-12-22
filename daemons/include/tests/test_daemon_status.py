@@ -1,3 +1,11 @@
+# daemons/include/tests/test_daemon_status.py
+#
+# Purpose:
+#   Unit tests for daemon_status: StatusTracker, load_status() and
+#   format_report().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/include/src/daemon_status.py.
 
 Covers StatusTracker's default state, record_start()/
@@ -24,7 +32,11 @@ class StatusTrackerTests(unittest.TestCase):
         self.addCleanup(self._tmpdir.cleanup)
 
     def _tracker(self):
-        """Return a new StatusTracker rooted at this test's temporary directory."""
+        """Return a new StatusTracker rooted at this test's temporary directory.
+
+        Returns:
+            daemon_status.StatusTracker: A tracker named ``testd``.
+        """
         return daemon_status.StatusTracker("testd", status_dir=self._tmpdir.name)
 
     def test_fresh_tracker_has_default_state(self):
@@ -142,6 +154,7 @@ class FormatReportTests(unittest.TestCase):
 class FormatReportPathsTests(unittest.TestCase):
     """Unit tests for format_report()'s optional paths block."""
 
+    #: Sample label-to-path mapping passed to format_report().
     PATHS = {
         "Executable": "/opt/sensecap-weather/poller/src/poller.py",
         "Log file": "/var/log/sensecap-weather/sensecap-poller.log",

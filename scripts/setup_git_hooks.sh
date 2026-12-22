@@ -9,6 +9,7 @@
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
 
+# Exit status: 0 on success, non-zero if any command fails.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 chmod +x .githooks/* scripts/ci/check_repo_hygiene.sh

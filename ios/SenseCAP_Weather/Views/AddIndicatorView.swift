@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Views/AddIndicatorView.swift
+//
+// Purpose:
+//   The sheet that pairs a SenseCAP Indicator over BLE: discovery list and the Wi-Fi
+//   credentials step.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// Discovery/pairing sheet for a SenseCAP Indicator — presented from
@@ -16,11 +25,15 @@ import SwiftUI
 /// network on iOS or macOS works — pick a network, then enter its
 /// password.
 struct AddIndicatorView: View {
+    /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
+    /// The saved SenseCAP credentials.
     @Environment(CredentialsStore.self) private var credentialsStore
 
+    /// Scans for and pairs with Indicators.
     @State private var client = IndicatorProvisioningClient()
 
+    /// The discovery list, with Cancel and Rescan; scans while on screen.
     var body: some View {
         NavigationStack {
             List {
@@ -72,19 +85,27 @@ struct AddIndicatorView: View {
 /// (`IndicatorProvisioningClient.provision(_:ssid:passPhrase:to:)`) when
 /// the user taps "Pair".
 private struct WiFiCredentialsStep: View {
+    /// The provisioning client that pairs with `indicator`.
     let client: IndicatorProvisioningClient
+    /// The device being paired.
     let indicator: DiscoveredIndicator
     /// Called once pairing succeeds — `AddIndicatorView` passes `dismiss`
     /// so the whole sheet closes rather than just popping this step.
     let onComplete: () -> Void
 
+    /// Supplies the SenseCAP credentials to send.
     @Environment(CredentialsStore.self) private var credentialsStore
 
+    /// The entered Wi-Fi network name.
     @State private var ssid = ""
+    /// The entered Wi-Fi password.
     @State private var password = ""
+    /// Whether pairing is in progress.
     @State private var isPairing = false
+    /// The last pairing failure's message, or nil.
     @State private var errorMessage: String?
 
+    /// The Wi-Fi form, its Pair button and the failure alert.
     var body: some View {
         Form {
             Section {
@@ -148,10 +169,17 @@ private struct WiFiCredentialsStep: View {
 // device for the lifetime of one discovery screen, same as its
 // `Identifiable` conformance already assumes.
 extension DiscoveredIndicator: Hashable {
+    /// Two devices are equal when their names are.
+    /// - Parameters:
+    ///   - lhs: Left-hand device.
+    ///   - rhs: Right-hand device.
+    /// - Returns: True if the names match.
     static func == (lhs: DiscoveredIndicator, rhs: DiscoveredIndicator) -> Bool {
         lhs.name == rhs.name
     }
 
+    /// Hashes the name, consistent with `==`.
+    /// - Parameter hasher: The hasher to feed.
     func hash(into hasher: inout Hasher) {
         hasher.combine(name)
     }

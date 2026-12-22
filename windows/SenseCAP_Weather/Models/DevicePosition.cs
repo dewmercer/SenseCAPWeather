@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/DevicePosition.cs
+//
+// Purpose:
+//   The station's registered latitude/longitude and display name as reported by
+//   SenseCAP.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 namespace SenseCAP_Weather.Models;
 
 /// <summary>

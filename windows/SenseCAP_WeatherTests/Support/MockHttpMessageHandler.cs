@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Support/MockHttpMessageHandler.cs
+//
+// Purpose:
+//   A stub HTTP handler that lets tests answer requests without the network.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using System.Net;
 using System.Text;
@@ -20,6 +28,11 @@ public sealed class MockHttpMessageHandler : HttpMessageHandler
     public Func<HttpRequestMessage, HttpResponseMessage>? Handler { get; set; }
 
     /// <inheritdoc/>
+    /// <param name="request">The outgoing request.</param>
+    /// <param name="cancellationToken">Checked before the handler runs.</param>
+    /// <returns>A completed task with <see cref="Handler"/>'s response.</returns>
+    /// <exception cref="OperationCanceledException">If the token is already cancelled.</exception>
+    /// <exception cref="InvalidOperationException">If <see cref="Handler"/> was not set.</exception>
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -33,8 +46,9 @@ public sealed class MockHttpMessageHandler : HttpMessageHandler
     /// <summary>
     /// Builds an <see cref="HttpClient"/> backed by a fresh
     /// <see cref="MockHttpMessageHandler"/>, for a test to inject into the
-    /// client under test and then drive via <see cref="SetHandler"/>.
+    /// client under test and then drive via <see cref="Handler"/>.
     /// </summary>
+    /// <returns>The client and its handler.</returns>
     public static (HttpClient Client, MockHttpMessageHandler Handler) CreateClient()
     {
         var handler = new MockHttpMessageHandler();

@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Views/RadarTilesTests.swift
+//
+// Purpose:
+//   Unit tests for the radar's tile arithmetic and tile URLs.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import MapKit
 import XCTest
 @testable import SenseCAP_Weather

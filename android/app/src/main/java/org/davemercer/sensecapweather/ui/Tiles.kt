@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/Tiles.kt
+//
+// Purpose:
+//   The measurement and Air Quality dashboard tiles.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.background
@@ -37,6 +45,11 @@ import org.davemercer.sensecapweather.models.ValueRange
 import org.davemercer.sensecapweather.models.ValueTrend
 import java.util.Locale
 
+/**
+ * The tinted rounded square behind a tile's icon.
+ * @param icon the symbol.
+ * @param rotation clockwise degrees.
+ */
 /** The tinted rounded square behind a tile's icon. */
 @Composable
 private fun TileIcon(icon: ImageVector, rotation: Float = 0f) {
@@ -47,8 +60,14 @@ private fun TileIcon(icon: ImageVector, rotation: Float = 0f) {
 }
 
 /**
- * One measurement tile (TileView.swift): icon, label, value in the chosen units, 24-hour low/high,
- * 3-hour trend, and "Feels like" on Temperature; compass point on Wind Direction, risk badge on UV.
+ * One measurement tile (TileView.swift): icon, label, value in the chosen units, 24-hour low/high, 3-hour trend, and
+ * "Feels like" on Temperature; compass point on Wind Direction, risk badge on UV.
+ * @param reading latest reading.
+ * @param extremes 24h low/high, or null.
+ * @param trend 3-hour change, or null.
+ * @param feelsLikeC feels-like temperature in °C, or null.
+ * @param units display units.
+ * @param onClick opens the history.
  */
 @Composable
 fun ReadingTile(
@@ -62,6 +81,11 @@ fun ReadingTile(
     val context = LocalContext.current
     val id = reading.measurementID
     val info = MeasurementInfo.info(id)
+    /**
+     * Formats a raw value of this measurement.
+     * @param value raw SenseCAP value.
+     * @return the display text.
+     */
     fun format(value: Double) = ReadingFormatter.displayString(id, value, reading.unit, units)
     CardSurface(Modifier.fillMaxWidth().heightIn(min = TILE_HEIGHT_DP.dp), onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -82,6 +106,12 @@ fun ReadingTile(
     }
 }
 
+/**
+ * The Air Quality tile (AirQualityTileView.swift): US AQI, its tier badge, and PM2.5.
+ * @param reading current air quality.
+ * @param extremes 24h AQI low/high, or null.
+ * @param onClick opens the history.
+ */
 /** The Air Quality tile (AirQualityTileView.swift): US AQI, its tier badge, and PM2.5. */
 @Composable
 fun AirQualityTile(reading: AirQualityReading, extremes: ValueRange?, onClick: () -> Unit) {

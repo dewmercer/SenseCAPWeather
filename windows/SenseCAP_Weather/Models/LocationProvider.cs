@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/LocationProvider.cs
+//
+// Purpose:
+//   One-shot lookup of this PC's current position through the Windows location
+//   service, and the exception it throws on failure.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Windows.Devices.Geolocation;
 using SenseCAP_Weather.Support;
 
@@ -8,6 +17,8 @@ namespace SenseCAP_Weather.Models;
 /// </summary>
 public sealed class LocationException : Exception
 {
+    /// <summary>Creates the exception.</summary>
+    /// <param name="message">Localized explanation shown to the user.</param>
     public LocationException(string message) : base(message)
     {
     }

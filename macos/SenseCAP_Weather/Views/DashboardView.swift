@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Views/DashboardView.swift
+//
+// Purpose:
+//   The main screen: the grid of measurement tiles, warnings, alerts and station
+//   cards, and the refresh logic that fills them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Combine
 import SwiftUI
 import WidgetKit
@@ -143,6 +152,9 @@ struct DashboardView: View {
     /// The Temperature tile's feels-like temperature (°C), from the
     /// latest temperature, humidity, and wind readings — see FeelsLike.swift.
     private var feelsLikeC: Double? {
+        /// The latest value of one measurement.
+        /// - Parameter id: SenseCAP measurement_id.
+        /// - Returns: Its raw value, or nil if there is no reading.
         func value(_ id: String) -> Double? { readings.first { $0.measurementID == id }?.value }
         guard let air = value("4097") else { return nil }
         return FeelsLike.temperatureC(airC: air, humidity: value("4098"), windMetersPerSecond: value("4105"))
@@ -160,6 +172,7 @@ struct DashboardView: View {
         }
     }
 
+    /// The scrollable dashboard with its toolbar.
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -304,6 +317,9 @@ struct DashboardView: View {
 
     /// Refresh, timer, sheets and dialogs — split out of `body` to keep it
     /// small enough for the type checker.
+    ///
+    /// - Parameter content: The view to modify.
+    /// - Returns: `content` with the refresh, timer, sheets and dialog attached.
     fileprivate func attachLifecycle<V: View>(to content: V) -> some View {
         content
             .refreshable { await refreshAllDetached() }
@@ -530,6 +546,9 @@ private struct DashboardLifecycle: ViewModifier {
     /// The dashboard whose state these act on.
     let owner: DashboardView
 
+    /// Attaches the lifecycle modifiers.
+    /// - Parameter content: The dashboard view being modified.
+    /// - Returns: The modified view.
     func body(content: Content) -> some View {
         owner.attachLifecycle(to: content)
     }

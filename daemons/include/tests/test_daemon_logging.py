@@ -1,3 +1,11 @@
+# daemons/include/tests/test_daemon_logging.py
+#
+# Purpose:
+#   Unit tests for daemon_logging: DailyRotatingLogger's prefixes,
+#   timestamps, rotation and retention, and active_log_path().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/include/src/daemon_logging.py.
 
 Covers DailyRotatingLogger's constructor validation and directory
@@ -25,13 +33,27 @@ class DailyRotatingLoggerTests(unittest.TestCase):
         self.addCleanup(self._tmpdir.cleanup)
 
     def _make_logger(self, **kwargs):
-        """Construct a DailyRotatingLogger rooted at this test's temporary directory, registering it for cleanup."""
+        """Construct a DailyRotatingLogger rooted at this test's temporary directory, registering it for cleanup.
+
+        Args:
+            **kwargs: Extra DailyRotatingLogger arguments, e.g. ``retention_days``.
+
+        Returns:
+            daemon_logging.DailyRotatingLogger: The new logger, named ``testd``.
+        """
         logger = daemon_logging.DailyRotatingLogger("testd", log_dir=self._tmpdir.name, **kwargs)
         self.addCleanup(logger.close)
         return logger
 
     def _read_active(self, logger):
-        """Return the full text currently written to `logger`'s active log file."""
+        """Return the full text currently written to `logger`'s active log file.
+
+        Args:
+            logger (daemon_logging.DailyRotatingLogger): The logger to read back.
+
+        Returns:
+            str: The file's contents.
+        """
         with open(logger.active_path, encoding="utf-8") as f:
             return f.read()
 

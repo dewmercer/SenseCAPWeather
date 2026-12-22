@@ -15,15 +15,18 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 # Staged files that still exist (added, copied, modified, renamed), one per line.
+# Exit status: 0 if nothing is staged or every check passes, 1 otherwise.
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
 [ -z "$staged" ] && exit 0
 
 # Prints the staged files whose names match an extended regex.
 # Arguments: $1 = the regex.
+# Output: matching paths on stdout. Exit status: always 0.
 staged_matching() {
   printf '%s\n' "$staged" | grep -E "$1" || true
 }
 
+# Set to 1 by any failed check; 0 or 1.
 failed=0
 
 echo "pre-commit: hygiene"
@@ -32,18 +35,21 @@ bash scripts/ci/check_repo_hygiene.sh --staged || failed=1
 echo "pre-commit: whitespace and conflict markers"
 git diff --cached --check || failed=1
 
+# Staged Python files.
 py=$(staged_matching '\.py$')
 if [ -n "$py" ]; then
   echo "pre-commit: python syntax"
   printf '%s\n' "$py" | while IFS= read -r f; do python3 -m py_compile "$f" || exit 1; done || failed=1
 fi
 
+# Staged shell scripts.
 sh=$(staged_matching '\.sh$')
 if [ -n "$sh" ] && command -v shellcheck >/dev/null 2>&1; then
   echo "pre-commit: shellcheck"
   printf '%s\n' "$sh" | xargs shellcheck -S error || failed=1
 fi
 
+# Staged JSON and String Catalog files.
 json=$(staged_matching '\.(json|xcstrings)$')
 if [ -n "$json" ]; then
   echo "pre-commit: json"

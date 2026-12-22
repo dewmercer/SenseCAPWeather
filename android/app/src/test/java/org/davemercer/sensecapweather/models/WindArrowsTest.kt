@@ -1,7 +1,9 @@
 // android/app/src/test/java/org/davemercer/sensecapweather/models/WindArrowsTest.kt
+//
 // Purpose:
-//   Tests for WindArrows.kt: the arrow-direction setting, circular averaging, speed bands, and
-//   bucketing a series into arrows.
+//   Tests for WindArrows.kt: the arrow-direction setting, circular averaging, speed bands, and bucketing
+//   a series into arrows.
+//
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -19,10 +21,19 @@ class WindArrowsTest {
     /** A fixed start so bucket maths is deterministic. */
     private val start = Instant.ofEpochSecond(1_800_000_000)
 
-    /** Builds a history point [minutes] after [start]. */
+    /**
+     * Builds a history point [minutes] after [start].
+     * @param minutes offset.
+     * @param value the reading.
+     * @return the point.
+     */
     private fun point(minutes: Long, value: Double) = HistoryPoint(start.plusSeconds(minutes * 60), value)
 
-    /** Distance of a bearing from north, in degrees. */
+    /**
+     * Distance of a bearing from north, in degrees.
+     * @param degrees bearing 0…360.
+     * @return 0…180.
+     */
     private fun fromNorth(degrees: Double) = minOf(degrees, 360 - degrees)
 
     /** Unknown stored values read as "from" (the default). */

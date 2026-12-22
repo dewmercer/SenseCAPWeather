@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/WindRose.kt
+//
+// Purpose:
+//   The Wind Rose counts: pairing direction and speed readings and binning them into compass sectors and
+//   speed bands.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import kotlin.math.abs

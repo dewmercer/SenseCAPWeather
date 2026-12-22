@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_weather_readings.py
+#
+# Purpose:
+#   Fetches SenseCAP latest and history data and turns it into unit-converted
+#   readings, chart points, trends, extremes and rain totals.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Shared "latest reading" and "history" fetch + formatting logic for the
 human-readable weather pages (current_weather_txt.py, current_weather.py)
 and the history-chart endpoint (weather_history.py).
@@ -274,6 +282,7 @@ def mph_to_mps(value):
 
 # Millimeters in one inch and in one smoot (Oliver Smoot's height, 5 ft 7 in).
 MM_PER_INCH = 25.4
+# Millimeters in one smoot.
 MM_PER_SMOOT = 1701.8
 
 # Rainfall units: choice -> (millimeters in one unit, suffix, decimal places).
@@ -327,11 +336,13 @@ TEMPERATURE_CONVERTERS = {
     "celsius": (as_float, "°C"),  # SenseCAP's own raw unit — pass-through
     "fahrenheit": (celsius_to_fahrenheit, "°F"),
 }
+# Pressure unit choice -> (converter from pascals, suffix).
 PRESSURE_CONVERTERS = {
     "inHg": (pascals_to_inhg, "inHg"),
     "mmHg": (pascals_to_mmhg, "mmHg"),
     "hPa": (pascals_to_hpa, "hPa"),
 }
+# Speed unit choice -> (converter from m/s, suffix).
 SPEED_CONVERTERS = {
     "metersPerSecond": (as_float, "m/s"),  # SenseCAP's own raw unit — pass-through
     "knots": (mps_to_knots, "kn"),
@@ -488,6 +499,10 @@ def fetch_current_readings(config, device_eui, units):
         `_measurements.sort_key`). On failure, readings is [] and
         error_message explains why; http_status is the status the caller
         should respond with.
+
+    Raises:
+        ApiError: status 504 or 502 if SenseCAP times out or can't be reached.
+        ValueError: if a successful response body is not valid JSON.
     """
     status, body = common.fetch_sensecap_cached("view_latest_telemetry_data", {"device_eui": device_eui}, config)
     if status != 200:
@@ -829,6 +844,7 @@ def rolling_rain_total_mm(values_ascending):
 # mean paying for an identical extra `list_telemetry_data` fetch (up to
 # HISTORY_RANGES["24h"]'s 600-point cap) for no new information.
 _RAIN_LAST_24H_CACHE_ENDPOINT = "rain_last_24h"
+# How long the cached 24-hour rain total stays fresh, milliseconds.
 _RAIN_LAST_24H_CACHE_MS = common.LATEST_TELEMETRY_CACHE_MS
 
 
@@ -861,6 +877,7 @@ DAILY_EXTREMES_SPAN_MS = 24 * 3600 * 1000
 # the old ranges-only "daily_extremes" entry, whose cached body has a
 # different shape.
 _DAILY_SUMMARY_CACHE_ENDPOINT = "daily_summary"
+# How long the cached daily summary stays fresh, milliseconds.
 _DAILY_SUMMARY_CACHE_MS = common.LATEST_TELEMETRY_CACHE_MS
 
 # The 3-hour trend shown on the Temperature, Humidity and Barometric Pressure tiles

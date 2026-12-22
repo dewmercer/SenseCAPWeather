@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/DevicePosition.kt
+//
+// Purpose:
+//   Data classes for the station's registered position and name as SenseCAP reports them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 /**

@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/SenseCAP_WeatherApp.swift
+//
+// Purpose:
+//   The app's entry point: top-level state, the choice between onboarding and the
+//   main screens.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// App entry point: owns the top-level `@State` (credentials, theme) and
@@ -13,6 +22,8 @@ struct SenseCAP_WeatherApp: App {
     /// The user's chosen display theme, persisted under the "appTheme" key.
     @AppStorage("appTheme") private var theme = AppTheme.system
 
+    /// The app's single window: onboarding or the main pages, with the theme,
+    /// minimum size and environment applied.
     var body: some Scene {
         WindowGroup {
             Group {

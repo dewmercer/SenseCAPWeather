@@ -1,3 +1,10 @@
+// indicator/main/format/wind_rose.c
+// Purpose:
+//   Implementation of format/wind_rose.h: speed bands, sector names, binning and the
+//   prevailing sector.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "wind_rose.h"
 
 #include <math.h>
@@ -38,6 +45,7 @@ void wind_rose_add(wind_rose_t *rose, double direction_deg, double speed_mps)
 }
 
 // Absolute difference of two timestamps, seconds.
+// a, b: Unix seconds. Returns: |a - b|.
 static long long gap(time_t a, time_t b)
 {
     return a > b ? (long long)(a - b) : (long long)(b - a);

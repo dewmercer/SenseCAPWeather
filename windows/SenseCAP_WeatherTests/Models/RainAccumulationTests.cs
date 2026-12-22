@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/RainAccumulationTests.cs
+//
+// Purpose:
+//   Tests for the rain rolling, trailing-window and period totals.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

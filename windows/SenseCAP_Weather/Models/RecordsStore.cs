@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/RecordsStore.cs
+//
+// Purpose:
+//   Day summaries persisted per device, and the station records and month degree
+//   days computed from them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -6,12 +15,20 @@ using SenseCAP_Weather.Networking;
 namespace SenseCAP_Weather.Models;
 
 /// <summary>One local day's summary (raw units: °C, m/s, mm); a null field means no readings for it. Mirrors apache/cgi-bin/_records.py's day dict and RecordsStore.swift's DayRecord.</summary>
+/// <param name="Tmax">Highest temperature, degrees C, or null.</param>
+/// <param name="Tmin">Lowest temperature, degrees C, or null.</param>
+/// <param name="Gust">Highest peak wind gust, m/s, or null.</param>
+/// <param name="Rain">Rain that fell, mm, 0 or more, or null.</param>
 public sealed record DayRecord(double? Tmax = null, double? Tmin = null, double? Gust = null, double? Rain = null)
 {
     /// <summary>True when the day had no data at all.</summary>
     public bool IsEmpty => Tmax == null && Tmin == null && Gust == null && Rain == null;
 
     /// <summary>Summarizes the readings in [start, end); rain sums only non-negative steps of Rain Accumulation, so a station reset can't count as negative rain.</summary>
+    /// <param name="series">Readings keyed by measurement_id, each list ascending by time.</param>
+    /// <param name="start">Start of the day, inclusive.</param>
+    /// <param name="end">End of the day, exclusive.</param>
+    /// <returns>The summary.</returns>
     public static DayRecord From(IReadOnlyDictionary<string, List<HistoryPoint>> series, DateTimeOffset start, DateTimeOffset end)
     {
         List<double> InDay(string id) =>
@@ -28,13 +45,26 @@ public sealed record DayRecord(double? Tmax = null, double? Tmin = null, double?
 }
 
 /// <summary>A record value and the "yyyy-MM-dd" day it was set.</summary>
+/// <param name="Value">The record, in the raw unit.</param>
+/// <param name="Day">The day, "yyyy-MM-dd".</param>
 public sealed record RecordEntry(double Value, string Day);
 
 /// <summary>The station's records computed from day summaries, plus month-to-date degree days (°C·days).</summary>
+/// <param name="High">Highest temperature, degrees C, or null.</param>
+/// <param name="Low">Lowest temperature, degrees C, or null.</param>
+/// <param name="Gust">Highest gust, m/s, or null.</param>
+/// <param name="Wettest">Most rain in a day, mm, or null.</param>
+/// <param name="Since">Earliest day with data, or null.</param>
+/// <param name="DayCount">Number of days with data.</param>
+/// <param name="MonthHeating">Month-to-date heating degree days.</param>
+/// <param name="MonthCooling">Month-to-date cooling degree days.</param>
 public sealed record StationRecords(RecordEntry? High, RecordEntry? Low, RecordEntry? Gust, RecordEntry? Wettest,
                                     string? Since, int DayCount, double MonthHeating, double MonthCooling)
 {
     /// <summary>The records across <paramref name="days"/>, with degree days for <paramref name="today"/>'s month.</summary>
+    /// <param name="days">Day summaries keyed "yyyy-MM-dd".</param>
+    /// <param name="today">Today's "yyyy-MM-dd"; degree days cover its month up to it.</param>
+    /// <returns>The records.</returns>
     public static StationRecords From(IReadOnlyDictionary<string, DayRecord> days, string today)
     {
         RecordEntry? high = null, low = null, gust = null, wettest = null;
@@ -73,10 +103,14 @@ public sealed class RecordsStore
     /// <summary>Missing days fetched per refresh.</summary>
     public const int BackfillDaysPerRefresh = 3;
 
+    /// <summary>Path of this device's records file.</summary>
     private readonly string _filePath;
+    /// <summary>Time zone that defines local days.</summary>
     private readonly TimeZoneInfo _zone;
+    /// <summary>Cached day summaries keyed "yyyy-MM-dd"; null until first loaded.</summary>
     private Dictionary<string, DayRecord>? _days;
 
+    /// <summary>Creates a store for one device; the file isn't read until needed.</summary>
     /// <param name="deviceEUI">The station; only letters and digits go in the file name.</param>
     /// <param name="directory">Where to keep the file (defaults to the app's LocalAppData folder).</param>
     /// <param name="zone">Defines local days (defaults to the machine's).</param>
@@ -90,10 +124,14 @@ public sealed class RecordsStore
     }
 
     /// <summary>"yyyy-MM-dd" of a moment in the store's zone.</summary>
+    /// <param name="moment">The moment.</param>
+    /// <returns>The day key.</returns>
     public string DayKey(DateTimeOffset moment) =>
         TimeZoneInfo.ConvertTime(moment, _zone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>Local midnight starting the day that contains <paramref name="moment"/>.</summary>
+    /// <param name="moment">The moment.</param>
+    /// <returns>That midnight with the zone's offset.</returns>
     private DateTimeOffset StartOfDay(DateTimeOffset moment)
     {
         var date = TimeZoneInfo.ConvertTime(moment, _zone).Date;
@@ -101,6 +139,9 @@ public sealed class RecordsStore
     }
 
     /// <summary>Local midnight <paramref name="days"/> days after the one starting at <paramref name="midnight"/>.</summary>
+    /// <param name="midnight">A local midnight.</param>
+    /// <param name="days">Days to add; may be negative.</param>
+    /// <returns>The resulting midnight.</returns>
     private DateTimeOffset AddDays(DateTimeOffset midnight, int days)
     {
         var date = TimeZoneInfo.ConvertTime(midnight, _zone).Date.AddDays(days);
@@ -108,6 +149,7 @@ public sealed class RecordsStore
     }
 
     /// <summary>The stored days (empty if the file is missing or corrupt).</summary>
+    /// <returns>The cached dictionary itself, keyed "yyyy-MM-dd".</returns>
     public Dictionary<string, DayRecord> StoredDays()
     {
         if (_days != null)
@@ -125,6 +167,7 @@ public sealed class RecordsStore
         return _days;
     }
 
+    /// <summary>Writes the stored days through a temp file and a rename. Failures are swallowed.</summary>
     private void Save()
     {
         try
@@ -141,6 +184,8 @@ public sealed class RecordsStore
     }
 
     /// <summary>Complete days still to fetch, newest first (yesterday back <see cref="HistoryDays"/>).</summary>
+    /// <param name="now">The current time.</param>
+    /// <returns>The local midnights of days not yet stored.</returns>
     public List<DateTimeOffset> MissingDays(DateTimeOffset now)
     {
         var stored = StoredDays();
@@ -149,6 +194,12 @@ public sealed class RecordsStore
     }
 
     /// <summary>Fetches up to <see cref="BackfillDaysPerRefresh"/> missing days, then computes the records with today's running summary.</summary>
+    /// <param name="client">SenseCAP client used to fetch each missing day.</param>
+    /// <param name="todaySeries">Today's readings keyed by measurement_id.</param>
+    /// <param name="now">The current time.</param>
+    /// <param name="cancellationToken">Cancels the fetches.</param>
+    /// <returns>The records. A failed fetch ends the backfill without throwing.</returns>
+    /// <exception cref="OperationCanceledException">When a fetch is canceled; days fetched in this call are then not saved to disk.</exception>
     public async Task<StationRecords> RefreshAsync(SenseCAPClient client, IReadOnlyDictionary<string, List<HistoryPoint>> todaySeries,
                                                    DateTimeOffset now, CancellationToken cancellationToken = default)
     {
@@ -179,6 +230,9 @@ public sealed class RecordsStore
     }
 
     /// <summary>Records from stored days plus today's running summary, without fetching.</summary>
+    /// <param name="todaySeries">Today's readings keyed by measurement_id.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns>The records.</returns>
     public StationRecords Records(IReadOnlyDictionary<string, List<HistoryPoint>> todaySeries, DateTimeOffset now)
     {
         var merged = new Dictionary<string, DayRecord>(StoredDays());

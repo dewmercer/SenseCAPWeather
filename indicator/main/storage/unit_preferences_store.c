@@ -1,3 +1,9 @@
+// indicator/main/storage/unit_preferences_store.c
+// Purpose:
+//   NVS persistence of the display-unit choices; see storage/unit_preferences_store.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "unit_preferences_store.h"
 
 #include "nvs.h"

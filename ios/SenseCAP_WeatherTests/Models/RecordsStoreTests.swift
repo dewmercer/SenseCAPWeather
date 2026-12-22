@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/RecordsStoreTests.swift
+//
+// Purpose:
+//   Unit tests for day summaries, station records and RecordsStore.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -42,6 +50,8 @@ final class RecordsStoreTests: XCTestCase {
     }
 
     /// Missing days run newest first; today's summary counts toward records.
+    ///
+    /// - Throws: Nothing in practice; declared `throws` but every `try` is `try?`.
     func testStoreMissingDaysAndToday() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }

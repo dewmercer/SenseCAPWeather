@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Models/StationStatus.swift
+//
+// Purpose:
+//   The station's health: its SenseCAP status, the warnings the dashboard can
+//   show, and the rules (StationHealth) that decide them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The station's own health, as SenseCAP reports it

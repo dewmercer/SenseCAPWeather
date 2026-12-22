@@ -1,3 +1,11 @@
+# apache/cgi-bin/_translations.py
+#
+# Purpose:
+#   Translation table from English page strings to French, German, Spanish,
+#   Italian, Dutch and Portuguese.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Translations for _i18n.py: English text -> {language: translation}.
 
 Keys are the English strings exactly as the code passes them to
@@ -8,6 +16,7 @@ translatable string is added to the pages; a key missing from this table
 just shows in English.
 """
 
+# English source string -> {language code: translated string}.
 TRANSLATIONS = {
     '1 Month': {
         'fr': '1 mois',

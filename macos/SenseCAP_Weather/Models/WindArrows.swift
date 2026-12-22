@@ -136,6 +136,9 @@ enum WindArrows {
         let width = span / Double(buckets)
 
         /// Which bucket a date belongs to; the window's final instant belongs to the last bucket.
+        ///
+        /// - Parameter date: A date inside the window.
+        /// - Returns: Its bucket index, 0 to `buckets - 1`.
         func index(of date: Date) -> Int {
             min(Int(date.timeIntervalSince(domain.lowerBound) / width), buckets - 1)
         }

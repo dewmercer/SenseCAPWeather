@@ -1,3 +1,13 @@
+# apache/tests/test__weather_readings.py
+#
+# Purpose:
+#   Unit tests for _weather_readings: conversions, formatting, current and
+#   history fetching, rain totals, extremes, trends and feels-like.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_weather_readings.py.
 
 Covers the raw unit converters and as_float()/format_value() coercion,
@@ -202,7 +212,11 @@ class FetchCurrentReadingsTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def test_non_200_status_is_reported_as_error(self):
@@ -252,7 +266,14 @@ class FetchCurrentReadingsTests(unittest.TestCase):
         self.assertEqual(readings[0]["unit"], "")
 
     def _rain_history_body(self, values_ascending):
-        """Build a fake list_telemetry_data response body for measurement 4213 from a list of raw values, one minute apart, ascending."""
+        """Build a fake list_telemetry_data response body for measurement 4213 from a list of raw values, one minute apart, ascending.
+
+        Args:
+            values_ascending: raw counter values, oldest first (at most 60).
+
+        Returns:
+            The response body bytes.
+        """
         points = ",".join(
             f'[{v}, "2024-01-01T00:{i:02d}:00Z"]' for i, v in enumerate(values_ascending)
         )
@@ -335,7 +356,11 @@ class FetchHistoryTests(unittest.TestCase):
     """Unit tests for _weather_readings.fetch_history()."""
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def test_invalid_range_raises_400(self):
@@ -399,6 +424,16 @@ class FetchHistoryTests(unittest.TestCase):
         captured = {}
 
         def fake_fetch(endpoint, query, config):
+            """Capture the query and return a fixed body.
+
+            Args:
+                endpoint: ignored.
+                query: the request's query dict.
+                config: ignored.
+
+            Returns:
+                (200, body bytes).
+            """
             captured.update(query)
             return 200, body
 
@@ -419,10 +454,18 @@ class RainTrailingTotalsTests(unittest.TestCase):
     # per hour. With a 3-hour trailing window, each point should report
     # its own value minus the value three readings back.
     EXAMPLE_VALUES = [1, 3, 3, 5, 10, 10, 10, 10, 11, 11]
+    # One hour in milliseconds.
     HOUR_MS = 3600 * 1000
 
     def _history(self, values=None):
-        """Build a `fetch_history`-shaped dict from `values`, one reading per hour starting at epoch 0."""
+        """Build a `fetch_history`-shaped dict from `values`, one reading per hour starting at epoch 0.
+
+        Args:
+            values: raw counter values, or None for EXAMPLE_VALUES.
+
+        Returns:
+            A history dict with "label", "unit" and "points".
+        """
         values = self.EXAMPLE_VALUES if values is None else values
         return {
             "label": "Rain (Last 24h)",
@@ -547,11 +590,19 @@ class FetchDailyExtremesTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def _all_body(self):
-        """A fake all-measurements list_telemetry_data response: Temperature ranging 10..14."""
+        """A fake all-measurements list_telemetry_data response: Temperature ranging 10..14.
+
+        Returns:
+            The response body bytes.
+        """
         return b'{"code": "0", "data": {"list": [[[1, "4097"]], [[[12, "t"], [10, "t"], [14, "t"]]]]}}'
 
     def _rain_body(self):
-        """A fake 4213 history: raw since-reset counter 5 -> 6 -> 8 over the last ~10 minutes (trailing totals 0, 1, 3)."""
+        """A fake 4213 history: raw since-reset counter 5 -> 6 -> 8 over the last ~10 minutes (trailing totals 0, 1, 3).
+
+        Returns:
+            The response body bytes.
+        """
         import time as _time
         now = _time.time()
         stamps = [_time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime(now - offset)) for offset in (600, 300, 60)]
@@ -561,6 +612,16 @@ class FetchDailyExtremesTests(unittest.TestCase):
     def test_combines_all_measurement_and_rain_ranges_and_caches(self):
         """The first call must make both fetches and combine them; a second call must be served from cache."""
         def fake_fetch(endpoint, query, config):
+            """Answer with the rain or all-measurements body, by query.
+
+            Args:
+                endpoint: ignored.
+                query: the request's query dict.
+                config: ignored.
+
+            Returns:
+                (200, body bytes).
+            """
             return 200, (self._rain_body() if "measurement_id" in query else self._all_body())
 
         with mock.patch.object(wr.common, "fetch_sensecap", side_effect=fake_fetch) as fetch_sensecap:
@@ -578,6 +639,16 @@ class FetchDailyExtremesTests(unittest.TestCase):
     def test_rain_failure_still_returns_other_ranges(self):
         """If only the Rain Accumulation fetch fails, the other measurements' ranges must still be returned."""
         def fake_fetch(endpoint, query, config):
+            """Fail the rain request only.
+
+            Args:
+                endpoint: ignored.
+                query: the request's query dict.
+                config: ignored.
+
+            Returns:
+                (status, body bytes): 502 for rain, otherwise 200.
+            """
             return (502, b"{}") if "measurement_id" in query else (200, self._all_body())
 
         with mock.patch.object(wr.common, "fetch_sensecap", side_effect=fake_fetch):
@@ -593,6 +664,7 @@ class FetchDailyExtremesTests(unittest.TestCase):
 class TrendTests(unittest.TestCase):
     """Unit tests for the 3-hour trend helpers in _weather_readings."""
 
+    # One hour in milliseconds.
     HOUR = 3600 * 1000
 
     def test_trend_uses_reading_three_hours_before_newest(self):
@@ -662,11 +734,22 @@ class RainLast24hMmTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def _config(self):
-        """Return a fresh copy of the shared fake config for use by each test."""
+        """Return a fresh copy of the shared fake config for use by each test.
+
+        Returns:
+            A dict copy of testutil.FAKE_CONFIG.
+        """
         return dict(testutil.FAKE_CONFIG)
 
     def _history_body(self, values_ascending):
-        """Build a fake list_telemetry_data response body for measurement 4213 from a list of raw values, one minute apart, ascending."""
+        """Build a fake list_telemetry_data response body for measurement 4213 from a list of raw values, one minute apart, ascending.
+
+        Args:
+            values_ascending: raw counter values, oldest first (at most 60).
+
+        Returns:
+            The response body bytes.
+        """
         points = ",".join(
             f'[{v}, "2024-01-01T00:{i:02d}:00Z"]' for i, v in enumerate(values_ascending)
         )

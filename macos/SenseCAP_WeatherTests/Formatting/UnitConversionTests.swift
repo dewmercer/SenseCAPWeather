@@ -1,3 +1,12 @@
+// macos/SenseCAP_WeatherTests/Formatting/UnitConversionTests.swift
+//
+// Purpose:
+//   Unit tests for the unit converters, the unit preference enums and
+//   ReadingFormatter's display, chart and number formatting.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -163,7 +172,7 @@ final class ReadingFormatterTests: XCTestCase {
         XCTAssertEqual(kph, "3.6 km/h")
     }
 
-    /// Peak Wind Gust must render converted the same way as Wind Speed.
+    /// Rain total and rate must render in the selected rain unit (inches or smoots).
     func testRainRendersSelectedUnit() {
         var prefs = UnitPreferences.default
         prefs.rain = .inches
@@ -174,6 +183,7 @@ final class ReadingFormatterTests: XCTestCase {
         XCTAssertEqual(ReadingFormatter.chartValue(measurementID: "4213", rawValue: 1701.8, fallbackUnit: "mm", preferences: prefs).value, 1)
     }
 
+    /// Peak Wind Gust must render converted the same way as Wind Speed.
     func testPeakWindGustRendersSelectedUnit() {
         let display = ReadingFormatter.displayString(measurementID: "4191", value: 1, unit: "m/s", preferences: .default)
         XCTAssertEqual(display, "1.9 kn")

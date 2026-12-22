@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Models/DerivedValues.swift
+//
+// Purpose:
+//   The Derived card's calculations: heat index, wind chill, degree days and
+//   Hargreaves reference evapotranspiration.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Derived weather values for the Derived card: NWS heat index and wind
@@ -29,6 +38,7 @@ enum DerivedValues {
     /// - Parameters:
     ///   - airC: Air temperature, °C.
     ///   - humidity: Relative humidity, 0–100 %.
+    /// - Returns: The heat index in °C, or nil when undefined.
     static func heatIndexC(airC: Double?, humidity: Double?) -> Double? {
         guard let airC, let humidity else { return nil }
         let t = airC * 9 / 5 + 32
@@ -55,6 +65,7 @@ enum DerivedValues {
     /// - Parameters:
     ///   - airC: Air temperature, °C.
     ///   - windMetersPerSecond: Wind speed, m/s.
+    /// - Returns: The wind chill in °C, or nil when undefined.
     static func windChillC(airC: Double?, windMetersPerSecond: Double?) -> Double? {
         guard let airC, let wind = windMetersPerSecond else { return nil }
         let t = airC * 9 / 5 + 32
@@ -68,6 +79,10 @@ enum DerivedValues {
     /// Heating and cooling degree days for one day (mean-temperature method).
     ///
     /// - Returns: (heating, cooling) in °C·days, both ≥ 0, at most one non-zero.
+    ///
+    /// - Parameters:
+    ///   - minC: The day's low, °C.
+    ///   - maxC: The day's high, °C; at least `minC`.
     static func degreeDays(minC: Double, maxC: Double) -> (heating: Double, cooling: Double) {
         let mean = (minC + maxC) / 2
         return (Swift.max(0, degreeDayBaseC - mean), Swift.max(0, mean - degreeDayBaseC))
@@ -78,6 +93,7 @@ enum DerivedValues {
     /// - Parameters:
     ///   - latitude: Degrees north.
     ///   - dayOfYear: 1–366.
+    /// - Returns: Ra in MJ m⁻² day⁻¹.
     static func extraterrestrialRadiation(latitude: Double, dayOfYear: Int) -> Double {
         let phi = latitude * .pi / 180
         let j = Double(dayOfYear)
@@ -90,6 +106,13 @@ enum DerivedValues {
 
     /// Hargreaves–Samani reference evapotranspiration (FAO-56 eq. 52), mm/day
     /// (0.1), ≥ 0. Needs only the temperature range and latitude.
+    ///
+    /// - Parameters:
+    ///   - minC: The day's low, °C.
+    ///   - maxC: The day's high, °C.
+    ///   - latitude: Degrees north, −90…90.
+    ///   - dayOfYear: 1–366.
+    /// - Returns: ET0 in mm/day.
     static func hargreavesET0(minC: Double, maxC: Double, latitude: Double, dayOfYear: Int) -> Double {
         let ra = mjToMM * extraterrestrialRadiation(latitude: latitude, dayOfYear: dayOfYear)
         let spread = Swift.max(0, maxC - minC)

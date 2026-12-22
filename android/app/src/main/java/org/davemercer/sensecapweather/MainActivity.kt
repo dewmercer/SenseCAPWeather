@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/MainActivity.kt
+//
+// Purpose:
+//   The app's single activity, which chooses between onboarding and the home screen.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather
 
 import android.os.Bundle
@@ -15,6 +23,10 @@ import org.davemercer.sensecapweather.ui.SenseCAPTheme
  * screen — the same switch the iOS app's `SenseCAP_WeatherApp` makes.
  */
 class MainActivity : ComponentActivity() {
+    /**
+     * Sets up edge-to-edge drawing and the themed Compose content.
+     * @param savedInstanceState state saved by a previous instance, or null on a fresh start.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

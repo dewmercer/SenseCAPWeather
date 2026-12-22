@@ -1,3 +1,11 @@
+// ios/SenseCAP_WeatherTests/Models/KeychainStoreTests.swift
+//
+// Purpose:
+//   Unit tests for KeychainStore's local and shared-group items.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

@@ -1,3 +1,11 @@
+# apache/cgi-bin/_i18n.py
+#
+# Purpose:
+#   Language selection from Accept-Language, string translation and localized
+#   date names for the human-readable pages.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Translations for the human-readable pages (current_weather.py,
 current_weather_txt.py, and the HTML fragments they load).
 

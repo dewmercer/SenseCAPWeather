@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/Trend.kt
+//
+// Purpose:
+//   Three-hour trends for the tiles and the 24-hour summary that carries them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import org.davemercer.sensecapweather.formatting.ReadingFormatter
@@ -12,6 +20,7 @@ import kotlin.math.abs
  */
 data class ValueTrend(val from: Double, val to: Double)
 
+/** Which way a trend points; the UI draws ↗, ↘ or →. */
 /** Which way a trend points; the UI draws ↗, ↘ or →. */
 enum class TrendDirection { RISING, FALLING, STEADY }
 
@@ -46,6 +55,7 @@ object Trend {
     }
 
     /**
+     * Classifies a change.
      * @param trend the change.
      * @param measurementID which measurement, for its steady threshold.
      * @return STEADY for a change under the threshold (or zero), else RISING/FALLING.

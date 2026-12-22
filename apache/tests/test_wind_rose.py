@@ -1,3 +1,12 @@
+# apache/tests/test_wind_rose.py
+#
+# Purpose:
+#   Tests for the wind_rose endpoint and _wind_rose.fetch_wind_rose.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/wind_rose.py and `_wind_rose.fetch_wind_rose`.
 
 Covers a successful 7-day fetch (both measurements requested over the right
@@ -18,7 +27,15 @@ import wind_rose as endpoint
 
 
 def _payload(measurement_id, points):
-    """A list_telemetry_data body for one measurement's (iso_time, value) points."""
+    """A list_telemetry_data body for one measurement's (iso_time, value) points.
+
+    Args:
+        measurement_id: SenseCAP measurement ID string.
+        points: (ISO-8601 time, value) pairs.
+
+    Returns:
+        The JSON body bytes.
+    """
     return json.dumps({"code": "0", "data": {"list": [
         [[1, measurement_id]], [[[value, iso] for iso, value in points]],
     ]}}).encode()
@@ -32,6 +49,16 @@ class FetchWindRoseTests(unittest.TestCase):
         requests = []
 
         def fake(endpoint_name, query, config):
+            """Record the query and return one reading for its measurement.
+
+            Args:
+                endpoint_name: ignored.
+                query: the request's query dict.
+                config: ignored.
+
+            Returns:
+                (200, body bytes).
+            """
             requests.append(query)
             mid = query["measurement_id"]
             value = 90 if mid == "4104" else 5.0
@@ -61,7 +88,15 @@ class MainTests(unittest.TestCase):
     """wind_rose.main() end to end."""
 
     def _run(self, query, fetch):
-        """Runs main() with `fetch` standing in for SenseCAP; returns (status line, body)."""
+        """Runs main() with `fetch` standing in for SenseCAP; returns (status line, body).
+
+        Args:
+            query: dict of query-string parameters.
+            fetch: replacement for common.fetch_sensecap.
+
+        Returns:
+            (status line, body text).
+        """
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch.object(common, "fetch_sensecap", side_effect=fetch), \
              mock.patch.dict(os.environ, {"QUERY_STRING": urllib.parse.urlencode(query)}):
@@ -72,6 +107,16 @@ class MainTests(unittest.TestCase):
     def test_returns_rose_body(self):
         """A good range returns the SVG and summary as HTML."""
         def fake(name, query, config):
+            """Return one southerly reading for the requested measurement.
+
+            Args:
+                name: ignored.
+                query: the request's query dict.
+                config: ignored.
+
+            Returns:
+                (200, body bytes).
+            """
             mid = query["measurement_id"]
             return 200, _payload(mid, [("2026-11-20T10:00:00.000Z", 180 if mid == "4104" else 3.0)])
         status, body = self._run({"device_eui": "X", "range": "30d"}, fake)

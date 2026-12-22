@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Views/TileControl.xaml.cs
+//
+// Purpose:
+//   Code-behind for one dashboard stat tile.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Windows;
 using System.Windows.Controls;
 using SenseCAP_Weather.Formatting;
@@ -12,6 +20,7 @@ public partial class TileControl : UserControl
     /// <summary>Raised when the tile is clicked (opens its history chart — see DashboardView.xaml.cs).</summary>
     public event EventHandler? Clicked;
 
+    /// <summary>The reading shown, or null before <see cref="SetReading"/>.</summary>
     private Reading? _reading;
     /// <summary>This measurement's 24-hour low/high (raw unit), or null to leave the low/high line off — see <see cref="SetExtremes"/>.</summary>
     private ValueRange? _extremes;
@@ -26,6 +35,7 @@ public partial class TileControl : UserControl
     /// <summary>The displayed reading's title (e.g. "Temperature"), or null before <c>SetReading</c> — used for Settings → Tile Order's rows.</summary>
     public string? Label => _reading?.Label;
 
+    /// <summary>Builds the tile and subscribes to settings changes until unloaded.</summary>
     public TileControl()
     {
         InitializeComponent();
@@ -39,9 +49,13 @@ public partial class TileControl : UserControl
         Unloaded += (_, _) => AppSettings.Instance.PropertyChanged -= OnSettingsChanged;
     }
 
+    /// <summary>Re-renders after any setting changes.</summary>
+    /// <param name="sender">The settings singleton.</param>
+    /// <param name="e">The changed property.</param>
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Render();
 
     /// <summary>Sets the reading this tile displays, rendering immediately.</summary>
+    /// <param name="reading">The reading.</param>
     public void SetReading(Reading reading)
     {
         _reading = reading;
@@ -72,6 +86,7 @@ public partial class TileControl : UserControl
         Render();
     }
 
+    /// <summary>Fills the tile from the stored reading, range, trend and feels-like value; does nothing before <see cref="SetReading"/>.</summary>
     private void Render()
     {
         if (_reading is not { } reading)
@@ -141,5 +156,8 @@ public partial class TileControl : UserControl
         }
     }
 
+    /// <summary>Raises <see cref="Clicked"/>.</summary>
+    /// <param name="sender">The tile button.</param>
+    /// <param name="e">Event data.</param>
     private void RootButton_Click(object sender, RoutedEventArgs e) => Clicked?.Invoke(this, EventArgs.Empty);
 }

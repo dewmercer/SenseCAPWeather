@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/MeasurementInfo.cs
+//
+// Purpose:
+//   Label, unit and icon for each SenseCAP measurement ID, tile sort order,
+//   compass-point labels and the UV Index risk scale.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using SenseCAP_Weather.Support;
 
 namespace SenseCAP_Weather.Models;
@@ -107,14 +116,22 @@ public static class MeasurementInfo
     /// <summary>Severity + label per the standard UV Index risk scale.</summary>
     public enum UVRisk
     {
+        /// <summary>UV Index below 3.</summary>
         Low,
+        /// <summary>UV Index 3 to below 6.</summary>
         Moderate,
+        /// <summary>UV Index 6 to below 8.</summary>
         High,
+        /// <summary>UV Index 8 to below 11.</summary>
         VeryHigh,
+        /// <summary>UV Index 11 and above.</summary>
         Extreme,
     }
 
     /// <summary>Human-readable label for a <see cref="UVRisk"/> tier.</summary>
+    /// <param name="risk">The tier to label.</param>
+    /// <returns>The localized tier name.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="risk"/> is not a defined <see cref="UVRisk"/> value.</exception>
     public static string Label(this UVRisk risk) => risk switch
     {
         UVRisk.Low => Loc.T("Low"),
@@ -126,6 +143,9 @@ public static class MeasurementInfo
     };
 
     /// <summary>The badge color tier this UV Index category renders in.</summary>
+    /// <param name="risk">The tier to color.</param>
+    /// <returns>The badge severity.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="risk"/> is not a defined <see cref="UVRisk"/> value.</exception>
     public static Severity SeverityFor(this UVRisk risk) => risk switch
     {
         UVRisk.Low => Severity.Good,

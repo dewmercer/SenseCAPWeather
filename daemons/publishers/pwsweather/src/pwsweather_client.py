@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/pwsweather/src/pwsweather_client.py
+#
+# Purpose:
+#   Builds and sends PWSWeather upload requests and detects rejections in
+#   the responses.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """PWSWeather upload client.
 
 PWSWeather (https://www.pwsweather.com) accepts the same query-string

@@ -1,15 +1,26 @@
+// ios/SenseCAP_WeatherTests/Models/WidgetConfigTests.swift
+//
+// Purpose:
+//   Unit tests for the configuration handed from the app to its widgets.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
 /// Tests for `WidgetConfigStore` against the real keychain: what the app
 /// saves, the widget extension can load, and Reset removes it.
 final class WidgetConfigTests: XCTestCase {
+    /// Removes the saved widget configuration after each test.
     override func tearDown() {
         WidgetConfigStore.clear()
         super.tearDown()
     }
 
     /// Save, load, keep the previous position, and clear.
+    ///
+    /// - Throws: If the test defaults suite or the saved configuration is unavailable.
     func testRoundTrip() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "WidgetConfigTests"))
         defaults.removePersistentDomain(forName: "WidgetConfigTests")

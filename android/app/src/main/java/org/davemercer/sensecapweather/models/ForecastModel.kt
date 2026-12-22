@@ -1,7 +1,9 @@
 // android/app/src/main/java/org/davemercer/sensecapweather/models/ForecastModel.kt
+//
 // Purpose:
-//   The user's choice of forecast source: Automatic (NWS first, Open-Meteo as fallback) or one
-//   specific Open-Meteo weather model. Port of ios/SenseCAP_Weather/Models/ForecastModel.swift.
+//   The user's choice of forecast source: Automatic (NWS first, Open-Meteo as fallback) or one specific
+//   Open-Meteo weather model. Port of ios/SenseCAP_Weather/Models/ForecastModel.swift.
+//
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 

@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# daemons-status.sh — one-table summary of the SenseCAP poller and every
-# installed publisher daemon (Weather Underground, CWOP, PWSWeather, Windy,
-# Weathercloud, OpenWeatherMap, AWEKAS).
+# daemons/scripts/daemons-status.sh
+#
+# Purpose:
+#   One-table summary of the SenseCAP poller and every installed publisher
+#   daemon (Weather Underground, CWOP, PWSWeather, Windy, Weathercloud,
+#   OpenWeatherMap, AWEKAS, MQTT / Home Assistant).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # For the poller (first row) and each installed publisher it shows: an
 # overall verdict (OK / FAILING / STOPPED / NO DATA), the systemd service
@@ -21,6 +27,7 @@
 # failing/no data yet, 2 neither the poller nor any publisher installed.
 set -euo pipefail
 
+# Directory holding this script and daemons_status.py.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 exec python3 "$SCRIPT_DIR/daemons_status.py" "$@"

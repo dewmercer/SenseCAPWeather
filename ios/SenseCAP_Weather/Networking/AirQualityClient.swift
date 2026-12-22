@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Networking/AirQualityClient.swift
+//
+// Purpose:
+//   AirQualityClient and AirQualityError: current, forecast and history US AQI
+//   from the Open-Meteo Air Quality API.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Failure modes `AirQualityClient`'s methods can throw.
@@ -9,6 +18,7 @@ enum AirQualityError: LocalizedError {
     /// The response wasn't shaped the way this client expects.
     case malformedResponse
 
+    /// The user-facing message for this error, in the user's language.
     var errorDescription: String? {
         switch self {
         case .http(let code):

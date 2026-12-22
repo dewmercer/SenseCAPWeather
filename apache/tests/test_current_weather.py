@@ -1,3 +1,13 @@
+# apache/tests/test_current_weather.py
+#
+# Purpose:
+#   Tests for the current_weather dashboard: tile, forecast, card and page
+#   rendering, accessibility and main().
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/current_weather.py.
 
 Covers render_tile()'s per-measurement special cases (wind-direction
@@ -381,7 +391,15 @@ def _luminance(hex_colour):
 
 
 def _contrast(a, b):
-    """WCAG contrast ratio between two "#rrggbb" colours (1 to 21)."""
+    """WCAG contrast ratio between two "#rrggbb" colours (1 to 21).
+
+    Args:
+        a: colour like "#6b6a65".
+        b: colour like "#ffffff".
+
+    Returns:
+        The ratio, 1.0 to 21.0.
+    """
     hi, lo = sorted((_luminance(a), _luminance(b)), reverse=True)
     return (hi + 0.05) / (lo + 0.05)
 
@@ -415,6 +433,14 @@ class AccessibilityTests(unittest.TestCase):
         dark = css.split("@media (prefers-color-scheme: dark)")[1]
         for theme, block in (("light", light), ("dark", dark)):
             def var(name):
+                """Find a CSS colour variable in the current theme's block.
+
+                Args:
+                    name: variable name without the leading "--".
+
+                Returns:
+                    A regex match whose group 1 is the "#rrggbb" colour, or None.
+                """
                 return re.search(r"--" + name + r":\s*(#[0-9a-fA-F]{6})", block)
             for ink in ("ink-primary", "ink-secondary", "ink-muted"):
                 for ground in ("page", "surface"):

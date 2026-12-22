@@ -1,8 +1,17 @@
+// ios/SenseCAP_Weather Watch App/Models/ScreenshotMode.swift
+//
+// Purpose:
+//   ScreenshotMode: Debug-build-only environment-variable overrides used when
+//   taking App Store screenshots.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// A copy of ios/SenseCAP_Weather/Models/ScreenshotMode.swift.
 /// Debug-only settings for taking App Store screenshots, read from
-/// environment variables that `scripts/app_store_screenshots/` passes when it
+/// launches the app in a simulator (or, on macOS, directly).
 /// launches the app in a simulator (or, on macOS, directly).
 ///
 /// Every property is nil in Release builds (so in TestFlight and App Store

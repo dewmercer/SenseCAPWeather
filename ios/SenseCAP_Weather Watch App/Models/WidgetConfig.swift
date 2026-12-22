@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/WidgetConfig.swift
+//
+// Purpose:
+//   WidgetConfig, the credentials, units and station position shared with the
+//   widgets through the keychain, and WidgetConfigStore, which reads and writes it.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Everything the Home Screen / Lock Screen widgets (and the watch's
@@ -55,6 +64,8 @@ enum WidgetConfigStore {
 
     /// The config the app last saved, or nil if there's none (not onboarded,
     /// or reset).
+    ///
+    /// - Returns: The decoded config, or nil if absent or undecodable.
     static func load() -> WidgetConfig? {
         guard let json = KeychainStore.get(forKey: key) else { return nil }
         return try? JSONDecoder().decode(WidgetConfig.self, from: Data(json.utf8))
@@ -89,6 +100,8 @@ enum WidgetConfigStore {
 
     /// Removes the config (on Settings → Reset), so widgets show their
     /// "open the app" placeholder.
+    ///
+    /// - Returns: Nothing.
     static func clear() {
         KeychainStore.delete(forKey: key)
     }

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_derived.py
+#
+# Purpose:
+#   Derived weather values: heat index, wind chill, heating/cooling degree
+#   days and Hargreaves evapotranspiration.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Derived weather values: heat index, wind chill, degree days and ET₀.
 
 Feeds current_weather.py's "Derived" card. Every value is computed from
@@ -40,12 +48,26 @@ MJ_TO_MM = 0.408
 
 
 def _c_to_f(c):
-    """°C to °F."""
+    """°C to °F.
+
+    Args:
+        c: temperature, °C.
+
+    Returns:
+        Temperature, °F.
+    """
     return c * 9.0 / 5.0 + 32.0
 
 
 def _f_to_c(f):
-    """°F to °C."""
+    """°F to °C.
+
+    Args:
+        f: temperature, °F.
+
+    Returns:
+        Temperature, °C.
+    """
     return (f - 32.0) * 5.0 / 9.0
 
 

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/weathercloud/src/unit_conversion.py
+#
+# Purpose:
+#   Converts SenseCAP measurements to Weathercloud's query fields, including the
+#   computed dew point, wind chill, heat index and daily rain.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP-to-Weathercloud field mapping for the Weathercloud Publisher.
 
 Weathercloud's device upload (``GET /v01/set`` — see
@@ -243,6 +251,9 @@ def convert_readings_to_weathercloud_fields(data, timestamp_ms=None, daily_rain_
         mapped measurement that parsed, plus ``dew``/``chill``/``heat``/
         ``rain`` when their inputs are present. Unparseable measurements
         are left out. If a measurement repeats, the last one wins.
+
+    Raises:
+        OSError: If `daily_rain_tracker` can't save its state.
     """
     fields = {}
     raw = {}

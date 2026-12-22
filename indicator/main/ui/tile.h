@@ -1,3 +1,8 @@
+// indicator/main/ui/tile.h
+// Purpose:
+//   Interface for creating and updating dashboard tiles.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include "lvgl.h"

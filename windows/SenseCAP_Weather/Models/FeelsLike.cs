@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/FeelsLike.cs
+//
+// Purpose:
+//   The "feels like" temperature (NWS wind chill or heat index) shown on the
+//   Temperature tile.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 namespace SenseCAP_Weather.Models;
 
 /// <summary>

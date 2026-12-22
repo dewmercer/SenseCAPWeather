@@ -1,3 +1,8 @@
+// indicator/main/format/feels_like.h
+// Purpose:
+//   Interface for the Temperature tile's feels-like temperature.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // "Feels like" temperature for the Temperature tile — the US National

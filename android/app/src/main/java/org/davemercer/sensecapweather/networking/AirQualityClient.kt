@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/networking/AirQualityClient.kt
+//
+// Purpose:
+//   Client for Open-Meteo's Air Quality API: the current reading, the AQI forecast and the hourly
+//   history.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.networking
 
 import okhttp3.OkHttpClient
@@ -18,6 +27,8 @@ import java.time.ZoneId
 class AirQualityClient(private val http: OkHttpClient = Http.client, private val baseUrl: String = HOST) {
     /**
      * The current US AQI, PM2.5 and PM10.
+     * @param latitude degrees.
+     * @param longitude degrees.
      * @return the reading.
      * @throws ServiceException on failure or a missing field.
      */
@@ -31,8 +42,11 @@ class AirQualityClient(private val http: OkHttpClient = Http.client, private val
 
     /**
      * 7 days of hourly AQI, plus each local day's maximum.
+     * @param latitude degrees.
+     * @param longitude degrees.
      * @param zone the zone days are counted in.
      * @return the forecast.
+     * @throws ServiceException on failure or a missing array.
      */
     suspend fun fetchForecast(latitude: Double, longitude: Double, zone: ZoneId = ZoneId.systemDefault()): AQIForecast {
         val (times, values) = hourly(get(latitude, longitude, listOf("hourly" to "us_aqi", "forecast_days" to "7", "timezone" to "UTC")))
@@ -50,8 +64,11 @@ class AirQualityClient(private val http: OkHttpClient = Http.client, private val
 
     /**
      * Hourly AQI history for the Air Quality chart.
+     * @param latitude degrees.
+     * @param longitude degrees.
      * @param range how far back.
      * @return points oldest first, within the range and not in the future.
+     * @throws ServiceException on failure or a missing array.
      */
     suspend fun fetchHistory(latitude: Double, longitude: Double, range: HistoryRange): List<HistoryPoint> {
         val pastDays = when (range) {
@@ -74,6 +91,12 @@ class AirQualityClient(private val http: OkHttpClient = Http.client, private val
         return points.sortedBy { it.date }
     }
 
+    /**
+     * Extracts the `hourly.time` and `hourly.us_aqi` arrays.
+     * @param root the response object.
+     * @return (times, values).
+     * @throws ServiceException.Malformed when either is missing.
+     */
     /** The `hourly.time` and `hourly.us_aqi` arrays, or Malformed. */
     private fun hourly(root: org.json.JSONObject): Pair<org.json.JSONArray, org.json.JSONArray> {
         val hourly = root.optJSONObject("hourly") ?: throw ServiceException.Malformed()
@@ -82,6 +105,14 @@ class AirQualityClient(private val http: OkHttpClient = Http.client, private val
         return times to values
     }
 
+    /**
+     * GETs the endpoint for a position with extra parameters.
+     * @param latitude degrees.
+     * @param longitude degrees.
+     * @param extra further query parameters.
+     * @return the parsed response object.
+     * @throws ServiceException on failure.
+     */
     /** GETs the endpoint for a position with extra parameters. */
     private suspend fun get(latitude: Double, longitude: Double, extra: List<Pair<String, String>>): org.json.JSONObject {
         val url = urlWithQuery(baseUrl, listOf("latitude" to "$latitude", "longitude" to "$longitude") + extra)

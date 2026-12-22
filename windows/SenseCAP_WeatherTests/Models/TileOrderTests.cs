@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/TileOrderTests.cs
+//
+// Purpose:
+//   Tests for dashboard tile ordering and hiding.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/mqtt/src/config.py
+#
+# Purpose:
+#   Loads and validates the MQTT publisher's .ini file: broker connection, Home
+#   Assistant discovery settings and check interval.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Configuration loading for the SenseCAP MQTT Publisher.
 
 Same ``configparser``-based ``.ini`` file and single ``ConfigError`` as
@@ -155,6 +163,7 @@ def load_config(path=None):
     Raises:
         ConfigError: If the file or a section is missing, or any value is
             out of range.
+        configparser.Error: If the file is not valid INI syntax.
     """
     resolved_path = path or config_path()
 

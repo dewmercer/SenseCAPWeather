@@ -1,5 +1,12 @@
-// Gradle settings for the SenseCAP Weather Android app: where plugins and
-// libraries come from, and the one module (`:app`) this build contains.
+// android/settings.gradle.kts
+//
+// Purpose:
+//   Gradle settings for the SenseCAP Weather Android app: where plugins and libraries come from, and the
+//   one module (`:app`) this build contains.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 pluginManagement {
     repositories {
         google()

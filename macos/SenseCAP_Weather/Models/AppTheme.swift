@@ -1,3 +1,11 @@
+// macos/SenseCAP_Weather/Models/AppTheme.swift
+//
+// Purpose:
+//   AppTheme, the user's choice of system, light or dark appearance.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The user's chosen display theme — persisted via `@AppStorage("appTheme")`

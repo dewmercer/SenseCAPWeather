@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/SettingsScreens.kt
+//
+// Purpose:
+//   The Settings screens: appearance, units, forecast source, wind arrows, tile order, about and third-
+//   party licences.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.clickable
@@ -85,6 +94,12 @@ private const val SMOOT_URL = "https://en.wiktionary.org/wiki/smoot"
 /** The project's source code. */
 const val REPOSITORY_URL = "https://github.com/dewmercer/SenseCAPWeather"
 
+/**
+ * Shows the Settings page for [route].
+ * @param route the page; HOME shows nothing.
+ * @param state dashboard state, for the Tile Order page.
+ * @param onNavigate goes to another page.
+ */
 /** Shows the Settings page for [route]. */
 @Composable
 fun SettingsNavigation(route: Route, state: DashboardState, onNavigate: (Route) -> Unit) {
@@ -103,6 +118,12 @@ fun SettingsNavigation(route: Route, state: DashboardState, onNavigate: (Route) 
     }
 }
 
+/**
+ * A page with a back arrow.
+ * @param title top bar title.
+ * @param onBack handles the arrow.
+ * @param content the body, given a modifier that fills the space below the bar.
+ */
 /** A page with a back arrow. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,6 +136,13 @@ fun SubPage(title: String, onBack: () -> Unit, content: @Composable (Modifier) -
     }) { padding -> content(Modifier.padding(padding).fillMaxSize()) }
 }
 
+/**
+ * A navigation row.
+ * @param icon leading icon.
+ * @param title row text.
+ * @param supporting second line, or null.
+ * @param onClick handles a tap.
+ */
 /** A navigation row. */
 @Composable
 private fun NavRow(icon: ImageVector, title: String, supporting: String? = null, onClick: () -> Unit) {
@@ -126,6 +154,11 @@ private fun NavRow(icon: ImageVector, title: String, supporting: String? = null,
     )
 }
 
+/**
+ * Settings (SettingsView.swift).
+ * @param onNavigate opens a sub-page.
+ * @param onBack leaves Settings.
+ */
 /** Settings (SettingsView.swift). */
 @Composable
 private fun SettingsRoot(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
@@ -169,6 +202,12 @@ private fun SettingsRoot(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
     }
 }
 
+/**
+ * A radio-button row.
+ * @param label row text.
+ * @param selected whether it's chosen.
+ * @param onClick selects it.
+ */
 /** A radio-button row. */
 @Composable
 private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
@@ -181,11 +220,19 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * A section heading.
+ * @param text the heading.
+ */
 /** A section heading. */
 @Composable
 private fun SectionHeader(text: String) =
     Text(text, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
 
+/**
+ * Settings → Appearance.
+ * @param onBack goes back.
+ */
 /** Settings → Appearance. */
 @Composable
 private fun AppearanceScreen(onBack: () -> Unit) {
@@ -200,6 +247,10 @@ private fun AppearanceScreen(onBack: () -> Unit) {
     }
 }
 
+/**
+ * Settings → Units: each picker sorted by its translated label, as on iOS (rain keeps declaration order).
+ * @param onBack goes back.
+ */
 /** Settings → Units: each picker sorted by its translated label, as on iOS. */
 @Composable
 private fun UnitsScreen(onBack: () -> Unit) {
@@ -246,6 +297,11 @@ private fun SmootNote() {
     )
 }
 
+/**
+ * Settings → Forecast Source: Automatic (NWS, then Open-Meteo) or one Open-Meteo weather model. Alerts always come
+ * from NWS.
+ * @param onBack goes back.
+ */
 /** Settings → Forecast Source: Automatic (NWS, then Open-Meteo) or one Open-Meteo weather model. Alerts always come from NWS. */
 @Composable
 private fun ForecastSourceScreen(onBack: () -> Unit) {
@@ -266,6 +322,11 @@ private fun ForecastSourceScreen(onBack: () -> Unit) {
     }
 }
 
+/**
+ * Settings → Wind Arrows: whether the Wind Direction chart's arrows (and compass needle) point to where the wind is
+ * coming from (default) or going.
+ * @param onBack goes back.
+ */
 /** Settings → Wind Arrows: whether the Wind Direction chart's arrows (and compass needle) point to where the wind is coming from (default) or going. */
 @Composable
 private fun WindArrowsScreen(onBack: () -> Unit) {
@@ -286,8 +347,10 @@ private fun WindArrowsScreen(onBack: () -> Unit) {
 }
 
 /**
- * Settings → Tile Order: move tiles up/down and switch them on/off. (iOS drags rows in edit mode;
- * here the arrow buttons do the same moves and work with TalkBack.)
+ * Settings → Tile Order: move tiles up/down and switch them on/off. (iOS drags rows in edit mode; here the arrow
+ * buttons do the same moves and work with TalkBack.)
+ * @param state dashboard state, which decides the tiles listed.
+ * @param onBack goes back.
  */
 @Composable
 private fun TileOrderScreen(state: DashboardState, onBack: () -> Unit) {
@@ -296,6 +359,11 @@ private fun TileOrderScreen(state: DashboardState, onBack: () -> Unit) {
     val saved by app.settings.tileOrder.collectAsStateWithLifecycle()
     val hidden by app.settings.hiddenTiles.collectAsStateWithLifecycle()
     val items = dashboardTileIDs(state, saved)
+    /**
+     * Moves a tile and saves the order.
+     * @param from its current index.
+     * @param to its new index, within the list.
+     */
     fun move(from: Int, to: Int) {
         val list = items.toMutableList()
         list.add(to, list.removeAt(from))
@@ -338,6 +406,11 @@ private fun TileOrderScreen(state: DashboardState, onBack: () -> Unit) {
     }
 }
 
+/**
+ * Settings → About (AboutView.swift), plus the Android-only third-party licences link.
+ * @param onBack goes back.
+ * @param onLicenses opens the licences page.
+ */
 /** Settings → About (AboutView.swift), plus the Android-only third-party licences link. */
 @Composable
 private fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
@@ -370,6 +443,10 @@ private fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
     }
 }
 
+/**
+ * About → Third-party licences: every component, its copyright and licence, with the licence text.
+ * @param onBack goes back.
+ */
 /** About → Third-party licences: every component, its copyright and licence, with the licence text. */
 @Composable
 private fun LicensesScreen(onBack: () -> Unit) {

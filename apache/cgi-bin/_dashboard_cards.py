@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_dashboard_cards.py
+#
+# Purpose:
+#   HTML fragments for the dashboard's Sun & Moon, Derived, Records, Wind Rose
+#   and Radar cards.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """HTML for current_weather.py's extra cards: Sun & Moon, Derived, Records, Wind Rose and Radar.
 
 Each `render_*` function returns one self-contained HTML fragment (a
@@ -24,6 +32,7 @@ from _weather_readings import SPEED_CONVERTERS, format_rain, format_reading
 # frame index the page's script fetches, and the deepest zoom its free
 # tiles serve. Beyond that zoom, Leaflet upscales the zoom-7 tiles.
 RAINVIEWER_MAPS_URL = "https://api.rainviewer.com/public/weather-maps.json"
+# Deepest RainViewer tile zoom level (a Leaflet zoom level, 0 or more).
 RAINVIEWER_MAX_ZOOM = 7
 
 # Leaflet, loaded from unpkg only on pages that show the radar card. Pinned
@@ -32,6 +41,7 @@ LEAFLET_CSS = (
     '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" '
     'integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">'
 )
+# Leaflet's script tag, pinned to 1.9.4 with its integrity hash.
 LEAFLET_JS = (
     '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" '
     'integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>'
@@ -39,7 +49,14 @@ LEAFLET_JS = (
 
 
 def _zone(tz_name):
-    """ZoneInfo for a name, UTC if it's unknown."""
+    """ZoneInfo for a name, UTC if it's unknown.
+
+    Args:
+        tz_name: IANA time zone name.
+
+    Returns:
+        The tzinfo for that name, or UTC.
+    """
     try:
         return ZoneInfo(tz_name)
     except Exception:
@@ -126,7 +143,15 @@ def _card(title, body, extra_class=""):
 
 
 def _unavailable(title, reason):
-    """A card that just explains why it has nothing to show (both in English; translated here)."""
+    """A card that just explains why it has nothing to show (both in English; translated here).
+
+    Args:
+        title: the card's heading, in English.
+        reason: why there is no content, in English.
+
+    Returns:
+        The card's HTML.
+    """
     return _card(title, f'<p class="card-note">{html.escape(i18n.t(reason))}</p>')
 
 
@@ -182,7 +207,17 @@ def render_sun_moon_card(lat, lon, tz_name, now_s=None):
     sun, moon, phase = s["sun"], s["moon"], s["phase"]
 
     def event(body, key, stuck_up, stuck_down):
-        """A rise/set time, or why there isn't one today."""
+        """A rise/set time, or why there isn't one today.
+
+        Args:
+            body: a `rise_set` dict for the Sun or Moon.
+            key: "rise" or "set".
+            stuck_up: English text for a body that is up all day.
+            stuck_down: English text for a body that is down all day.
+
+        Returns:
+            The HTML-escaped time or explanation.
+        """
         if body[key] is not None:
             return html.escape(format_clock(body[key], tz_name))
         if body["up_all_day"]:
@@ -212,7 +247,15 @@ def render_sun_moon_card(lat, lon, tz_name, now_s=None):
 
 
 def _temperature(value_c, units):
-    """A °C value in the visitor's temperature unit."""
+    """A °C value in the visitor's temperature unit.
+
+    Args:
+        value_c: temperature, °C.
+        units: the visitor's display units.
+
+    Returns:
+        The HTML-escaped formatted temperature.
+    """
     return html.escape(format_reading("4097", value_c, "°C", units))
 
 
@@ -289,7 +332,15 @@ def render_records_card(records, units):
         return _unavailable(title, "Building history from SenseCAP — check back after a few page views.")
 
     def line(key, formatter):
-        """One record's value and date, or a dash."""
+        """One record's value and date, or a dash.
+
+        Args:
+            key: record name: "high", "low", "gust" or "wettest".
+            formatter: callable turning the record's value into HTML.
+
+        Returns:
+            The row's value HTML, or a dash when there is no such record.
+        """
         entry = records.get(key)
         if not entry:
             return "—"
@@ -320,7 +371,14 @@ def speed_band_labels(units):
     edges = [convert(v) for v in wind_rose.SPEED_BANDS_MPS]
 
     def fmt(v):
-        """Whole numbers, except for tiny values."""
+        """Whole numbers, except for tiny values.
+
+        Args:
+            v: a band edge speed, 0 or more, in the visitor's unit.
+
+        Returns:
+            The formatted number.
+        """
         return f"{v:.0f}" if v >= 10 or float(v).is_integer() else f"{v:.1f}"
 
     labels = [f"{fmt(a)}–{fmt(b)} {suffix}" for a, b in zip(edges, edges[1:])]

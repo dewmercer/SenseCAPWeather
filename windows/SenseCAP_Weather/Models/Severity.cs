@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Models/Severity.cs
+//
+// Purpose:
+//   The four severity levels used by the risk badges.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 namespace SenseCAP_Weather.Models;
 
 /// <summary>

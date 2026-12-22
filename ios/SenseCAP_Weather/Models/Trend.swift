@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Models/Trend.swift
+//
+// Purpose:
+//   The 3-hour trend shown on tiles (ValueTrend, Trend) and the DailySummary
+//   derived from the last 24 hours of history.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// How a measurement has changed over the last `Trend.windowSeconds`, in

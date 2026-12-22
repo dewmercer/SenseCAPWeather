@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/MeasurementInfoTests.swift
+//
+// Purpose:
+//   XCTest cases for MeasurementInfo lookup, ordering, compass labels and UV risk.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

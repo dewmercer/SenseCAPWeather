@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/windy/src/unit_conversion.py
+#
+# Purpose:
+#   Converts SenseCAP measurements into the field names and units the Windy
+#   upload takes, including computed values.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP-to-Windy field mapping for the Windy Publisher.
 
 Windy's observation-upload endpoint (Stations API v2,
@@ -66,6 +74,14 @@ def rounded(digits):
         value, rounded to `digits` places, or ``None`` if unparseable.
     """
     def convert(value):
+        """Parses `value` and rounds it to the enclosing `digits` places.
+
+        Args:
+            value: Anything :func:`as_float` accepts.
+
+        Returns:
+            float | None: The rounded number, or ``None`` if unparseable.
+        """
         number = as_float(value)
         return None if number is None else round(number, digits)
     return convert
@@ -95,6 +111,14 @@ def non_negative(digits):
         at least 0 and rounded to `digits` places, or ``None``.
     """
     def convert(value):
+        """Parses `value`, clamps it to at least 0 and rounds to `digits` places.
+
+        Args:
+            value: Anything :func:`as_float` accepts.
+
+        Returns:
+            float | None: The clamped, rounded number, or ``None`` if unparseable.
+        """
         number = as_float(value)
         return None if number is None else round(max(0.0, number), digits)
     return convert
@@ -167,6 +191,9 @@ def convert_readings_to_windy_fields(data):
         temperature and humidity are present. Unmapped or unparseable
         measurements are left out (degrade by omission, like the other
         publishers). If a channel repeats a measurement, the last wins.
+
+    Raises:
+        AttributeError: If a channel or point in `data` is not a dict.
     """
     fields = {}
     temp_c = None

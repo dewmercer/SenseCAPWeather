@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/Reading.kt
+//
+// Purpose:
+//   Reading and history data types: the latest value, value ranges, history points and the chart range
+//   choices.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import androidx.annotation.StringRes
@@ -21,6 +30,7 @@ data class Reading(val measurementID: String, val unit: String, val value: Doubl
 data class ValueRange(val min: Double, val max: Double) {
     companion object {
         /**
+         * Finds the lowest and highest values.
          * @param values any values.
          * @return their range, or null when there are none.
          */
@@ -57,6 +67,7 @@ enum class HistoryRange(val storageValue: String, @StringRes val labelRes: Int, 
 
     companion object {
         /**
+         * Looks a stored range back up.
          * @param value a stored [storageValue], or null/unknown.
          * @return the matching range, else [DAY].
          */

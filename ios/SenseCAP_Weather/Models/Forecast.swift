@@ -1,9 +1,19 @@
+// ios/SenseCAP_Weather/Models/Forecast.swift
+//
+// Purpose:
+//   The forecast models: hourly and daily forecast periods, the weather icon
+//   keys, and conversion of forecast temperatures and wind text to the user's units.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// shortForecast keyword -> icon key — mirrors _ICON_KEYWORDS/_condition_icon()
 /// in apache/cgi-bin/_forecast.py, mapped onto SF Symbols instead of the web
 /// version's hand-drawn SVGs (same approach as MeasurementInfo/_measurements.py).
 enum WeatherIconKey {
+    /// Conditions, from most to least specific; the Sun/Moon variants are day/night.
     case storm, snow, rain, fog, cloud, cloudMoon, cloudSun, sun, moon
 
     /// SF Symbol name rendered for this icon key.
@@ -33,6 +43,9 @@ enum WeatherIconKey {
     /// - Returns: The matching `WeatherIconKey`.
     static func forCondition(_ shortForecast: String, isDaytime: Bool) -> WeatherIconKey {
         let text = shortForecast.lowercased()
+        /// Whether the lowercased forecast text contains any keyword.
+        /// - Parameter keywords: Lowercase words or fragments to look for.
+        /// - Returns: True if at least one is present.
         func matches(_ keywords: [String]) -> Bool { keywords.contains { text.contains($0) } }
 
         if matches(["thunderstorm", "tstorm"]) { return .storm }

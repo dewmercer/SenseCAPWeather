@@ -1,3 +1,9 @@
+// indicator/main/format/station_health.c
+// Purpose:
+//   Implementation of format/station_health.h: stale, offline and low-battery warnings.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "station_health.h"
 
 #include <stdio.h>

@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/AppThemeTests.cs
+//
+// Purpose:
+//   Tests for the theme labels and cases.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/weathercloud/src/daily_rain_tracker.py
+#
+# Purpose:
+#   Turns SenseCAP's since-reset Rain Accumulation counter into rain since local
+#   midnight for the Weathercloud publisher, persisting the total across restarts.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Derives Weathercloud's daily rain field from SenseCAP's Rain
 Accumulation measurement (``4213``).
 
@@ -77,6 +85,10 @@ def _local_date_for(timestamp_ms):
         codebase's existing preference (e.g. ``poller.py`` always builds
         UTC-aware datetimes explicitly rather than relying on naive
         local-time conversions).
+
+    Raises:
+        ValueError, OverflowError, OSError: If `timestamp_ms` is outside the
+            range the platform can represent.
     """
     utc_dt = datetime.datetime.fromtimestamp(timestamp_ms / 1000, tz=datetime.timezone.utc)
     return utc_dt.astimezone().date()
@@ -143,6 +155,9 @@ class DailyRainTracker:
         ``publisher.py``'s ``_write_last_published_timestamp_ms`` — so a
         concurrent reader (in practice, just this daemon's own next
         startup) never sees a partial write.
+
+        Raises:
+            OSError: If the temporary file can't be created, written or renamed.
         """
         directory = os.path.dirname(self.state_path)
         fd, tmp_path = tempfile.mkstemp(
@@ -182,6 +197,9 @@ class DailyRainTracker:
             always >= 0.0 regardless of how the underlying raw counter
             has behaved (day rollover, mid-day station reset, or a
             completely fresh tracker with no prior state).
+
+        Raises:
+            OSError: If the state file can't be saved.
         """
         reading_local_date = _local_date_for(reading_timestamp_ms).isoformat()
 

@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/StationStatus.cs
+//
+// Purpose:
+//   The station's reported health and the rules that turn it into dashboard warning
+//   messages.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using SenseCAP_Weather.Support;
 
 namespace SenseCAP_Weather.Models;

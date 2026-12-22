@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/LocationProvider.kt
+//
+// Purpose:
+//   One-shot coarse location for the Local Forecast page.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import android.annotation.SuppressLint
@@ -19,16 +27,27 @@ object LocationProvider {
     /** Give up after this long, milliseconds. */
     private const val TIMEOUT_MS = 20_000L
 
+    /**
+     * A location failure.
+     * @param message user-facing text.
+     */
     /** A location failure with a user-facing message. */
     class LocationException(message: String) : Exception(message)
 
+    /**
+     * Whether coarse location has been granted.
+     * @param context any context.
+     * @return true when granted.
+     */
     /** Whether coarse location has been granted. */
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
 
     /**
-     * @return the device's current position (a recent last-known fix when a fresh one times out).
+     * Gets the device's position.
+     * @param context any context.
+     * @return the current position (a recent last-known fix when a fresh one times out).
      * @throws LocationException when permission is missing or no fix is available.
      */
     @SuppressLint("MissingPermission")

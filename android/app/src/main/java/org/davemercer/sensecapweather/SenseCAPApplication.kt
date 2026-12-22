@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/SenseCAPApplication.kt
+//
+// Purpose:
+//   The Application subclass that creates the app-wide credential and settings stores.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather
 
 import android.app.Application

@@ -1,3 +1,9 @@
+// indicator/main/format/trend.c
+// Purpose:
+//   Implementation of format/trend.h: computing and formatting the trend.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "trend.h"
 
 #include <math.h>

@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Views/DayHourlyForecastWindow.xaml.cs
+//
+// Purpose:
+//   Code-behind for the sheet showing one forecast day hour by hour.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Windows;
 using SenseCAP_Weather.Models;
@@ -8,6 +16,7 @@ namespace SenseCAP_Weather.Views;
 /// <summary>The 24-hour breakdown sheet for one day — see DayHourlyForecastWindow.xaml's doc comment.</summary>
 public partial class DayHourlyForecastWindow : Window
 {
+    /// <summary>Builds the sheet with one card per hour.</summary>
     /// <param name="day">The day this window is showing an hourly breakdown for.</param>
     /// <param name="hours">The hourly periods that fall on <paramref name="day"/>'s calendar date.</param>
     /// <param name="aqiForecast">AQI figures used to annotate each hour card, when available.</param>
@@ -32,5 +41,8 @@ public partial class DayHourlyForecastWindow : Window
         }
     }
 
+    /// <summary>Closes the sheet.</summary>
+    /// <param name="sender">The Done button.</param>
+    /// <param name="e">Event data.</param>
     private void DoneButton_Click(object sender, RoutedEventArgs e) => Close();
 }

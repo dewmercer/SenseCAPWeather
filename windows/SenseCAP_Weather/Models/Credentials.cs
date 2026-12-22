@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/Credentials.cs
+//
+// Purpose:
+//   The onboarding credentials (device EUI, API ID and key) and the store that
+//   saves, loads and clears them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.ComponentModel;
 
 namespace SenseCAP_Weather.Models;
@@ -22,13 +31,16 @@ public sealed class CredentialsStore : INotifyPropertyChanged
     /// <summary>Credential Manager account names, namespaced here so they can't be mistyped inline at each call site below.</summary>
     private static class Key
     {
+        /// <summary>Account name of the API ID entry.</summary>
         public const string ApiID = "apiID";
+        /// <summary>Account name of the API key entry.</summary>
         public const string ApiKey = "apiKey";
     }
 
     /// <inheritdoc/>
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>Backing field for <see cref="Current"/>; null when not onboarded.</summary>
     private Credentials? _credentials;
 
     /// <summary>The currently-saved credentials, or null if onboarding hasn't completed yet (or <see cref="Clear"/> was called). Settable only from within this class.</summary>

@@ -1,3 +1,9 @@
+// indicator/main/net/air_quality_client.c
+// Purpose:
+//   Implementation of net/air_quality_client.h: HTTPS requests and JSON parsing.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "air_quality_client.h"
 
 #include <stdio.h>

@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Views/HistoryChartView.swift
+//
+// Purpose:
+//   The history chart sheet for a tile: line and area chart with zoom, crosshair and
+//   min/max, rain totals, and the wind-direction arrow strip and compass.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Charts
 import SwiftUI
 
@@ -59,8 +68,11 @@ struct HistoryChartView: View {
     /// this chart updates immediately if a preference changes while it's
     /// already open, with no re-fetch.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The chosen pressure unit.
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
+    /// The chosen wind-speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    /// The chosen rain unit.
     @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
     /// Wind Direction only: which way the strip's arrows and the compass needle point — Settings → Wind Arrows.
     @AppStorage(WindArrowConvention.storageKey) private var windArrowConventionRaw = WindArrowConvention.defaultStorageValue
@@ -131,6 +143,7 @@ struct HistoryChartView: View {
         }
     }
 
+    /// The sheet: range picker, then the chart, a spinner, an error or "no data".
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
@@ -638,6 +651,9 @@ struct HistoryChartView: View {
     }
 
     /// The speed reading (m/s) taken closest to `date`, if one was taken within ten minutes of it.
+    ///
+    /// - Parameter date: The time to match.
+    /// - Returns: The speed in m/s, or nil if none is close enough.
     private func windSpeedMPS(near date: Date) -> Double? {
         guard let nearest = WindArrows.nearest(in: windSpeedPoints, to: date),
               abs(nearest.date.timeIntervalSince(date)) <= 10 * 60 else { return nil }

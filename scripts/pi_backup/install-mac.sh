@@ -22,6 +22,15 @@
 #
 # Options:
 #   --host NAME   SSH host of the Pi (default: dmercer-server-rpi-1)
+# scripts/pi_backup/install-mac.sh
+#
+# Purpose:
+#   Installs the Pi backup: the archive script on the Pi, the pull script and
+#   its launchd job on this Mac. Exits 0 on success, non-zero on failure.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 #: SSH host of the Pi; overridden with --host.

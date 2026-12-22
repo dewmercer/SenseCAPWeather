@@ -1,3 +1,13 @@
+# apache/tests/test_view_latest_telemetry_data.py
+#
+# Purpose:
+#   Tests for the view_latest_telemetry_data endpoint: device_eui handling and
+#   end-to-end responses.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/view_latest_telemetry_data.py.
 
 Covers build_request()'s device_eui fallback/override behavior and optional

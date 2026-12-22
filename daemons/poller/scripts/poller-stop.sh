@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
-# poller-stop.sh — stop the sensecap-poller systemd service.
+# daemons/poller/scripts/poller-stop.sh
+#
+# Purpose:
+#   Stop the sensecap-poller systemd service. Takes no arguments; the exit
+#   status is systemctl's.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # See poller-start.sh for why this is a thin systemctl wrapper. Stopping
 # sends SIGTERM, which poller.py's signal handler turns into a prompt,

@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/RainAccumulationTests.swift
+//
+// Purpose:
+//   XCTest cases for RainAccumulation's rolling and trailing totals.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

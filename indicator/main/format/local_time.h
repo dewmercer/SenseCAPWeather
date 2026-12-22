@@ -1,3 +1,8 @@
+// indicator/main/format/local_time.h
+// Purpose:
+//   Interface for the station's UTC offset and the local wall-clock time shown on screen.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <time.h>

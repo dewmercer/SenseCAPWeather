@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/weather_underground/src/unit_conversion.py
+#
+# Purpose:
+#   Converts SenseCAP measurements into the field names and units the
+#   Weather Underground upload takes, including computed values.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP-to-PWS unit conversion for the Weather Underground Publisher.
 
 Weather Underground's `PWS Upload Protocol
@@ -82,6 +90,14 @@ def celsius_to_fahrenheit(value):
 
     Used for ``4097`` (Air Temperature) -> ``tempf``, and internally by
     :func:`dewpoint_fahrenheit` to convert its own Celsius result.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in °C; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        float | None: °F rounded to 0.1, or ``None`` if `value` is missing or
+            not numeric.
     """
     celsius = as_float(value)
     return None if celsius is None else round(celsius * 9 / 5 + 32, 1)
@@ -92,13 +108,30 @@ def mps_to_mph(value):
 
     Used for both ``4105`` (Wind Speed) -> ``windspeedmph`` and ``4191``
     (Peak Wind Gust) -> ``windgustmph``.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in m/s; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        float | None: mph rounded to 0.1, or ``None`` if `value` is missing or
+            not numeric.
     """
     mps = as_float(value)
     return None if mps is None else round(mps * 2.236936, 1)
 
 
 def pascals_to_inhg(value):
-    """Converts SenseCAP's Pascal barometric pressure reading to inHg."""
+    """Converts SenseCAP's Pascal barometric pressure reading to inHg.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in Pa; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        float | None: inHg rounded to 0.01, or ``None`` if `value` is missing or
+            not numeric.
+    """
     pascals = as_float(value)
     return None if pascals is None else round(pascals * 0.0002953, 2)
 
@@ -113,6 +146,14 @@ def mm_to_inches(value):
     (Rain Accumulation) -> ``dailyrainin`` — see the module docstring for
     why ``4213`` needs that extra step rather than a straight per-value
     conversion.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in mm; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        float | None: Inches rounded to 0.01, or ``None`` if `value` is missing or
+            not numeric.
     """
     mm = as_float(value)
     return None if mm is None else round(mm * 0.0393701, 2)
@@ -123,6 +164,14 @@ def bearing_passthrough(value):
 
     Both sides already use the same unit (degrees, 0-360) — this only
     normalizes the range and rounds, it doesn't convert anything.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in degrees; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        float | None: Bearing modulo 360, rounded to 0.1, or ``None`` if `value` is missing or
+            not numeric.
     """
     degrees = as_float(value)
     return None if degrees is None else round(degrees % 360, 1)
@@ -134,6 +183,14 @@ def numeric_passthrough(value):
     Used for measurements where SenseCAP and PWS already agree on units:
     ``4098`` (Air Humidity, %) -> ``humidity`` and ``4190`` (UV Index) ->
     ``UV``.
+
+    Args:
+        value: SenseCAP ``measurement_value`` in any unit; anything
+            :func:`as_float` accepts.
+
+    Returns:
+        float | None: The value as a float, unchanged, or ``None`` if `value` is missing or
+            not numeric.
     """
     return as_float(value)
 
@@ -290,6 +347,10 @@ def convert_readings_to_pws_fields(data, timestamp_ms=None, daily_rain_tracker=N
         degrade-by-omission approach elsewhere in this codebase). If a
         channel reports more than one point (unexpected for "latest
         telemetry", but not disallowed by the shape), the last one wins.
+
+    Raises:
+        AttributeError: If a channel or point in `data` is not a dict.
+        OSError: If the tracker cannot persist its state.
     """
     fields = {}
     temp_c = None

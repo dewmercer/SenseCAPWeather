@@ -1,3 +1,11 @@
+# daemons/publishers/openweathermap/tests/test_publisher.py
+#
+# Purpose:
+#   Unit tests for the OpenWeatherMap publisher daemon: data file, state files,
+#   scheduling, registration, rate and age limits, and main().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/openweathermap/src/publisher.py.
 
 Covers _read_data_file()'s missing/corrupt/incomplete-file handling,
@@ -111,7 +119,12 @@ class RunOneCheckTests(unittest.TestCase):
         self.now = 600.0
 
     def _write_data(self, timestamp_ms, data):
-        """Write a minimal SenseCAP.data-shaped file with the given timestamp/data."""
+        """Write a minimal SenseCAP.data-shaped file with the given timestamp/data.
+
+        Args:
+            timestamp_ms (int): Reading time, epoch milliseconds.
+            data (list): SenseCAP channel list.
+        """
         with open(self._data_path, "w") as f:
             json.dump({"timestamp_ms": timestamp_ms, "data": data}, f)
 

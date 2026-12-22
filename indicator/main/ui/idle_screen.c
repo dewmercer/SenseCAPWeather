@@ -1,3 +1,9 @@
+// indicator/main/ui/idle_screen.c
+// Purpose:
+//   Implementation of ui/idle_screen.h: the idle screen and its inactivity timer.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "idle_screen.h"
 #include "night_dim.h"
 

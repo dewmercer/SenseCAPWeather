@@ -1,3 +1,13 @@
+// ios/SenseCAP_Weather Watch App/Formatting/UnitConversion.swift
+//
+// Purpose:
+//   UnitConversion, the raw temperature, pressure and speed conversion maths, and
+//   ReadingFormatter, which turns a raw measurement into display text or a
+//   converted value in the user's units.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Human-facing unit conversions — mirrors the conversion math in

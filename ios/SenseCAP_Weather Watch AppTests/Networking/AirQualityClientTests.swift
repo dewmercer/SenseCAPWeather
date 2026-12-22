@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Networking/AirQualityClientTests.swift
+//
+// Purpose:
+//   XCTest cases for AirQualityClient against a mocked URLSession.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -23,6 +31,8 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// A successful "current" response must parse into an AirQualityReading with matching aqi/pm2_5/pm10.
+    ///
+    /// - Throws: If the fetch fails.
     func testFetchCurrentParsesReading() async throws {
         let body = """
         {"current": {"us_aqi": 42, "pm2_5": 5.5, "pm10": 10.1, "time": "2024-01-01T00:00"}}
@@ -36,6 +46,8 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// A 200 response with no `us_aqi` value must throw AirQualityError.malformedResponse.
+    ///
+    /// - Throws: Any error other than `AirQualityError`, failing the test.
     func testFetchCurrentMalformedResponseThrows() async throws {
         MockURLProtocol.requestHandler = { _ in (200, #"{"current": {}}"#.data(using: .utf8)!, [:]) }
 
@@ -52,6 +64,8 @@ final class AirQualityClientTests: XCTestCase {
     }
 
     /// A non-200 HTTP response must throw AirQualityError.http carrying that status code.
+    ///
+    /// - Throws: Any error other than `AirQualityError`, failing the test.
     func testFetchCurrentHTTPErrorThrows() async throws {
         MockURLProtocol.requestHandler = { _ in (500, Data(), [:]) }
 
@@ -69,6 +83,8 @@ final class AirQualityClientTests: XCTestCase {
 
     /// `parseHourlyAQIRange(from:start:end:)` keeps only in-window hours
     /// and skips null values.
+    ///
+    /// - Throws: If parsing fails.
     func testParseHourlyAQIRangeKeepsWindow() throws {
         let json = """
         {"hourly":{"time":["2026-01-01T00:00","2026-01-01T01:00","2026-01-01T02:00","2026-01-01T03:00"],

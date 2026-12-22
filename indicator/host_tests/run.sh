@@ -1,9 +1,18 @@
 #!/bin/bash
-# Builds and runs the Indicator's host-side unit tests (pure-maths
-# modules only; no ESP-IDF required). Usage: bash indicator/host_tests/run.sh
+# indicator/host_tests/run.sh
+# Purpose:
+#   Builds and runs the Indicator's host-side unit tests (pure-maths
+#   modules only; no ESP-IDF required). Usage: bash indicator/host_tests/run.sh
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 set -euo pipefail
+# Arguments: none. Exit status: 0 if every test passes; non-zero if compilation
+# or a test fails.
+# This script's directory, absolute.
 here="$(cd "$(dirname "$0")" && pwd)"
+# The firmware sources under test.
 main="$here/../main"
+# Temporary build directory, removed on exit.
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 cc -Wall -Wextra -Werror -std=c11 -D_DEFAULT_SOURCE -I"$here/stub" -I"$main" -o "$out/test_format" \

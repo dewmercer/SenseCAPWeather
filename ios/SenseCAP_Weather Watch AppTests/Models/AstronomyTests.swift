@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/AstronomyTests.swift
+//
+// Purpose:
+//   XCTest cases for Astronomy: sunrise/sunset, polar day/night and moon phases.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -12,11 +20,23 @@ final class AstronomyTests: XCTestCase {
     }
 
     /// Local noon on a date in `calendar`.
+    ///
+    /// - Parameters:
+    ///   - y: Year.
+    ///   - m: Month, 1-12.
+    ///   - d: Day of month, 1-31.
+    ///   - calendar: Calendar whose time zone applies.
+    /// - Returns: The date at 12:00 local.
     private func noon(_ y: Int, _ m: Int, _ d: Int, _ calendar: Calendar) -> Date {
         calendar.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
     }
 
     /// Minutes past local midnight.
+    ///
+    /// - Parameters:
+    ///   - date: The moment; must not be nil (the test crashes if it is).
+    ///   - calendar: Calendar whose time zone applies.
+    /// - Returns: Minutes after local midnight, 0-1439.
     private func minutes(_ date: Date?, _ calendar: Calendar) -> Int {
         let c = calendar.dateComponents([.hour, .minute], from: date!)
         return c.hour! * 60 + c.minute!

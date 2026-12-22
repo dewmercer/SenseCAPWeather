@@ -47,19 +47,39 @@
 #   -h, --help                 Show this help
 set -euo pipefail
 
+# apache/scripts/install_pi.sh
+#
+# Purpose:
+#   Installs or updates the Apache implementation on a Debian/Ubuntu Raspberry
+#   Pi: packages, files, credentials, Apache config and firewall. Exits 0 on
+#   success, non-zero on failure.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
 # ---------------------------------------------------------------------------
 # Defaults / argument parsing
 # ---------------------------------------------------------------------------
+# Where the app is deployed (an absolute path).
 INSTALL_DIR="/opt/weatherstation"
+# Repo checkout to deploy from; empty means auto-detect.
 SOURCE_DIR=""
+# Git URL to clone instead of using a checkout; empty means none.
 REPO_URL=""
+# Branch cloned with --repo-url.
 BRANCH="main"
+# 1 to open port 80 in ufw, 0 to skip.
 MANAGE_FIREWALL=1
+# 1 to never prompt for credentials, 0 to prompt.
 NON_INTERACTIVE=0
+# SenseCAP device EUI; empty leaves the placeholder.
 DEVICE_EUI=""
+# SenseCAP API ID; empty leaves the placeholder.
 API_ID=""
+# SenseCAP API key; empty leaves the placeholder.
 API_KEY=""
 
+# Prints the header help. Takes no arguments; returns awk's status.
 usage() { awk '/^#!/{next} /^set -euo pipefail/{exit} {sub(/^# ?/,""); print}' "$0"; }
 
 while [[ $# -gt 0 ]]; do
@@ -78,8 +98,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# Prints a progress message. Arguments: $* = the message. Returns 0.
 log()  { echo -e "\033[1;32m==>\033[0m $*"; }
+# Prints a warning to stderr. Arguments: $* = the message. Returns 0.
 warn() { echo -e "\033[1;33m==> WARNING:\033[0m $*" >&2; }
+# Prints an error to stderr and exits with status 1. Arguments: $* = the message.
 die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -100,6 +123,7 @@ if [[ -r /etc/os-release ]]; then
     fi
 fi
 
+# Machine architecture, e.g. aarch64.
 ARCH="$(uname -m)"
 if [[ "$ARCH" != "aarch64" && "$ARCH" != "armv7l" ]]; then
     warn "Architecture is '$ARCH', not a Raspberry Pi arm arch — continuing anyway."
@@ -155,11 +179,15 @@ rsync -a --delete \
     --exclude 'data/' \
     "$SOURCE_DIR/apache/" "$INSTALL_DIR/apache/"
 
+# Deployed CGI script directory.
 CGI_DIR="$INSTALL_DIR/apache/cgi-bin"
+# Deployed config directory.
 CONFIG_DIR="$INSTALL_DIR/apache/config"
+# Deployed response cache directory.
 CACHE_DIR="$INSTALL_DIR/apache/cache"
 # Station records (_records.py): kept indefinitely, unlike the cache.
 DATA_DIR="$INSTALL_DIR/apache/data"
+# Deployed copy of the Apache site config.
 CONF_FILE="$INSTALL_DIR/apache/conf/weatherstation.conf"
 
 chmod +x "$CGI_DIR"/*.py
@@ -294,6 +322,7 @@ fi
 # ---------------------------------------------------------------------------
 # Done
 # ---------------------------------------------------------------------------
+# First address of this host, for the final message; may be empty.
 PI_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo
 log "Install complete."

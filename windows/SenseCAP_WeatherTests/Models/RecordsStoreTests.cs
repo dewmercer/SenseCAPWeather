@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/RecordsStoreTests.cs
+//
+// Purpose:
+//   Tests for day summaries, station records and missing-day bookkeeping.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
@@ -11,9 +19,11 @@ public class RecordsStoreTests
     /// <summary>The test's scratch directory.</summary>
     private string _directory = "";
 
+    /// <summary>Creates a fresh temporary directory for each test.</summary>
     [TestInitialize]
     public void SetUp() => _directory = Directory.CreateTempSubdirectory("records-tests").FullName;
 
+    /// <summary>Deletes the temporary directory.</summary>
     [TestCleanup]
     public void TearDown() => Directory.Delete(_directory, recursive: true);
 

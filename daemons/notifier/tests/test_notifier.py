@@ -1,3 +1,11 @@
+# daemons/notifier/tests/test_notifier.py
+#
+# Purpose:
+#   Unit tests for the notifier's check loop: data and state files, station
+#   and NWS checks, and main().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/notifier/src/notifier.py.
 
 Covers _read_data_file()'s tolerance of a missing/corrupt file, the
@@ -43,7 +51,12 @@ class _TempDirTestCase(unittest.TestCase):
         self.addCleanup(env_patch.stop)
 
     def write_data(self, timestamp_ms, station_status=None):
-        """Write a SenseCAP.data-shaped file."""
+        """Write a SenseCAP.data-shaped file.
+
+        Args:
+            timestamp_ms (int): Reading time, epoch milliseconds.
+            station_status (dict | None): Optional ``station_status`` object.
+        """
         envelope = {"timestamp_ms": timestamp_ms, "data": []}
         if station_status is not None:
             envelope["station_status"] = station_status
@@ -84,6 +97,7 @@ class StateFileTests(_TempDirTestCase):
 class RunOneCheckTests(_TempDirTestCase):
     """Unit tests for notifier._run_one_check()."""
 
+    #: Fixed "now", epoch seconds.
     NOW = 1_800_000_000.0
 
     def test_stale_reading_alerts_once_and_persists(self):
@@ -131,7 +145,17 @@ class RunNwsCheckTests(_TempDirTestCase):
              "starts": None, "ends": None, "area": "", "description": "", "instruction": "", "references": []}
 
     def run_check(self, state, fetched, send_error=None):
-        """Runs one NWS check; returns (new state, number of sends)."""
+        """Runs one NWS check; returns (new state, number of sends).
+
+        Args:
+            state (dict): NWS state from the previous check.
+            fetched (list[dict] | Exception): What the patched fetch returns, or
+                raises if it is an exception.
+            send_error (Exception | None): Raised by the patched send, if given.
+
+        Returns:
+            tuple[dict, int]: The new state and the number of send calls.
+        """
         logger = mock.Mock()
         with mock.patch("nws_watch.fetch") as fetch, mock.patch.object(ntfy_client, "send") as send:
             if isinstance(fetched, Exception):

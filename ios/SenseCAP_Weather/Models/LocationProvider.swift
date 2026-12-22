@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Models/LocationProvider.swift
+//
+// Purpose:
+//   LocationProvider, a one-shot device-location fetch (with permission prompt)
+//   for the local forecast.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CoreLocation
 import Foundation
 
@@ -17,6 +26,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         /// A location fix could not be obtained for some other reason.
         case unavailable
 
+        /// The user-facing message for this error, in the user's language.
         var errorDescription: String? {
             switch self {
             case .denied:
@@ -39,6 +49,8 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     /// views can observe it without holding a reference to `manager` itself.
     private(set) var authorizationStatus: CLAuthorizationStatus
 
+    /// Creates the provider: records the current authorization status, becomes the
+    /// location manager's delegate and asks for kilometre accuracy.
     override init() {
         authorizationStatus = manager.authorizationStatus
         super.init()

@@ -1,3 +1,12 @@
+// macos/SenseCAP_WeatherTests/Support/MockURLProtocol.swift
+//
+// Purpose:
+//   Test support: a stub URLProtocol that answers requests from a handler, and
+//   a box for capturing values inside it.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// A stub `URLProtocol` that intercepts every request made through a
@@ -26,9 +35,15 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     /// `URLProtocol` override: this protocol handles every request unconditionally.
+    ///
+    /// - Parameter request: The request offered.
+    /// - Returns: Always true.
     override class func canInit(with request: URLRequest) -> Bool { true }
 
     /// `URLProtocol` override: no canonicalization needed; the request is used as-is.
+    ///
+    /// - Parameter request: The request.
+    /// - Returns: `request` unchanged.
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     /// `URLProtocol` override: invokes `requestHandler` and reports its

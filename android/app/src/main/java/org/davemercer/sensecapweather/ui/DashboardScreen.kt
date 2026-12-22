@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/DashboardScreen.kt
+//
+// Purpose:
+//   The dashboard page: status lines, warnings, alerts, the tile grid and the station cards.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -57,14 +65,21 @@ import java.time.Instant
 private const val AUTO_REFRESH_MS = 300_000L
 
 /** Which tile's history sheet is open. */
+/** Which tile's history sheet is open. */
 private sealed class SelectedTile {
+    /**
+     * A measurement tile.
+     * @property measurementID its SenseCAP measurement_id.
+     */
     data class ReadingTile(val measurementID: String) : SelectedTile()
+    /** The Air Quality tile. */
     data object AirQuality : SelectedTile()
 }
 
 /**
- * Page 1: the dashboard (DashboardView.swift) — "As of", errors, station-health warnings, NWS alerts,
- * the tile grid in the saved order, then the station cards.
+ * Page 1: the dashboard (DashboardView.swift) — "As of", errors, station-health warnings, NWS alerts, the tile grid in
+ * the saved order, then the station cards.
+ * @param viewModel loads and holds the dashboard state.
  * @param onOpenSettings opens Settings.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -179,9 +194,19 @@ fun DashboardScreen(viewModel: DashboardViewModel, onOpenSettings: () -> Unit) {
     }
 }
 
+/**
+ * Adds a full-width grid item.
+ * @param content the item's composable.
+ */
 /** Adds a full-width grid item. */
 private fun LazyGridScope.fullWidth(content: @Composable () -> Unit) = item(span = { GridItemSpan(maxLineSpan) }) { content() }
 
+/**
+ * Every tile the dashboard could show, in the saved order (hidden ones included).
+ * @param state the dashboard state.
+ * @param savedOrder the stored tile order.
+ * @return the tile IDs.
+ */
 /** Every tile the dashboard could show, in the saved order (hidden ones included). */
 fun dashboardTileIDs(state: DashboardState, savedOrder: List<String>): List<String> {
     val ids = state.readings.map { it.measurementID } + listOfNotNull(TileOrder.AIR_QUALITY_TILE_ID.takeIf { state.airQuality != null && state.position != null })

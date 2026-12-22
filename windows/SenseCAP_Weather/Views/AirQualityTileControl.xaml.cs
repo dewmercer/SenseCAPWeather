@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Views/AirQualityTileControl.xaml.cs
+//
+// Purpose:
+//   Code-behind for the dashboard's Air Quality tile: AQI, risk badge, PM2.5 and the
+//   24-hour range.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,6 +21,7 @@ public partial class AirQualityTileControl : UserControl
     /// <summary>Raised when the tile is clicked (opens its history chart — see DashboardView.xaml.cs).</summary>
     public event EventHandler? Clicked;
 
+    /// <summary>Builds the tile and translates its text.</summary>
     public AirQualityTileControl()
     {
         InitializeComponent();
@@ -34,6 +44,7 @@ public partial class AirQualityTileControl : UserControl
     }
 
     /// <summary>Sets the reading this tile displays.</summary>
+    /// <param name="reading">The current air-quality reading.</param>
     public void SetReading(AirQualityReading reading)
     {
         AqiText.Text = reading.Aqi.ToString(CultureInfo.InvariantCulture);
@@ -51,5 +62,8 @@ public partial class AirQualityTileControl : UserControl
         }
     }
 
+    /// <summary>Raises <see cref="Clicked"/>.</summary>
+    /// <param name="sender">The tile button.</param>
+    /// <param name="e">Event data.</param>
     private void RootButton_Click(object sender, RoutedEventArgs e) => Clicked?.Invoke(this, EventArgs.Empty);
 }

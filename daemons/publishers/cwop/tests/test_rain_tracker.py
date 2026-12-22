@@ -1,3 +1,11 @@
+# daemons/publishers/cwop/tests/test_rain_tracker.py
+#
+# Purpose:
+#   Unit tests for the CWOP publisher's RainAccumulationTracker
+#   (src/rain_tracker.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/cwop/src/rain_tracker.py.
 
 Covers RainAccumulationTracker's first-run behavior, normal same-day
@@ -27,6 +35,7 @@ import rain_tracker as rt
 #: datetime so this test behaves the same regardless of the host's own
 #: timezone.
 _NOON_LOCAL = datetime.datetime(2026, 8, 26, 12, 0, 0).astimezone()
+#: _NOON_LOCAL as epoch milliseconds.
 _DAY1_MS = int(_NOON_LOCAL.timestamp() * 1000)
 #: Same time of day, one local calendar day later.
 _DAY2_MS = int((_NOON_LOCAL + datetime.timedelta(days=1)).timestamp() * 1000)
@@ -44,7 +53,11 @@ class RainAccumulationTrackerTests(unittest.TestCase):
         self._state_path = os.path.join(self._tmpdir.name, "rain.json")
 
     def _tracker(self):
-        """Builds a RainAccumulationTracker pointed at this test's state file."""
+        """Builds a RainAccumulationTracker pointed at this test's state file.
+
+        Returns:
+            rt.RainAccumulationTracker: A new tracker on ``self._state_path``.
+        """
         return rt.RainAccumulationTracker(self._state_path)
 
     def test_first_reading_ever_returns_zero_for_both(self):

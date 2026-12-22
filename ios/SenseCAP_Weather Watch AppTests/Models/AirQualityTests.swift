@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/AirQualityTests.swift
+//
+// Purpose:
+//   XCTest cases for AQIRisk tier boundaries and severity mapping.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

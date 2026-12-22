@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Models/Measurement.swift
+//
+// Purpose:
+//   MeasurementInfo: labels, units, icons and tile order for SenseCAP measurement
+//   IDs, compass-point naming for wind direction, and UV Index risk tiers.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Label/unit/icon metadata for SenseCAP measurement IDs — mirrors
@@ -122,9 +131,12 @@ enum MeasurementInfo {
 
     /// Severity + label per the standard UV Index risk scale.
     enum UVRisk: String {
+        /// Tiers from UV Index under 3 (low) up to 11 and above (extreme).
         case low = "Low", moderate = "Moderate", high = "High", veryHigh = "Very High", extreme = "Extreme"
 
         /// The badge color tier this UV Index category renders in.
+        ///
+        /// The badge colour tier.
         var severity: Severity {
             switch self {
             case .low: return .good

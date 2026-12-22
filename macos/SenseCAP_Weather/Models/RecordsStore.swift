@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Models/RecordsStore.swift
+//
+// Purpose:
+//   The Records card's data: per-day summaries, the station records computed from
+//   them, and the actor that backfills and persists the days.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// One local day's summary for the Records card: high, low, top gust and
@@ -23,6 +32,9 @@ struct DayRecord: Codable, Equatable {
     ///   - start: The day's local midnight.
     ///   - end: The next local midnight.
     init(series: [String: [TimedValue]], start: Date, end: Date) {
+        /// One measurement's values within the day.
+        /// - Parameter id: SenseCAP measurement_id.
+        /// - Returns: Its values dated in [start, end), in series order.
         func inDay(_ id: String) -> [Double] {
             (series[id] ?? []).filter { $0.date >= start && $0.date < end }.map(\.value)
         }
@@ -38,6 +50,12 @@ struct DayRecord: Codable, Equatable {
     }
 
     /// Memberwise initializer.
+    ///
+    /// - Parameters:
+    ///   - tmax: Highest temperature, °C, or nil.
+    ///   - tmin: Lowest temperature, °C, or nil.
+    ///   - gust: Highest gust, m/s, or nil.
+    ///   - rain: Rain, mm (>= 0), or nil.
     init(tmax: Double? = nil, tmin: Double? = nil, gust: Double? = nil, rain: Double? = nil) {
         self.tmax = tmax
         self.tmin = tmin
@@ -130,12 +148,17 @@ actor RecordsStore {
     }
 
     /// "yyyy-MM-dd" for a date, in `calendar`'s time zone.
+    ///
+    /// - Parameter date: Any moment.
+    /// - Returns: The local day's key.
     nonisolated func dayKey(_ date: Date) -> String {
         let c = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
     /// The stored days, loading the file on first use (empty if missing/corrupt).
+    ///
+    /// - Returns: Summaries keyed "yyyy-MM-dd".
     func storedDays() -> [String: DayRecord] {
         if let days { return days }
         let loaded = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode([String: DayRecord].self, from: $0) }
@@ -152,6 +175,9 @@ actor RecordsStore {
 
     /// The complete days still to fetch, newest first: yesterday back
     /// `historyDays`, minus those stored.
+    ///
+    /// - Parameter now: The current time.
+    /// - Returns: The local midnights of the days not yet stored.
     func missingDays(now: Date) -> [Date] {
         let stored = storedDays()
         let today = calendar.startOfDay(for: now)
@@ -182,6 +208,11 @@ actor RecordsStore {
     }
 
     /// The records from stored days plus today's running summary, without fetching.
+    ///
+    /// - Parameters:
+    ///   - todaySeries: The last 24 hours' readings, by measurement_id.
+    ///   - now: The current time.
+    /// - Returns: The records, with today's partial summary included.
     func records(todaySeries: [String: [TimedValue]], now: Date = Date()) -> StationRecords {
         var merged = storedDays()
         let start = calendar.startOfDay(for: now)

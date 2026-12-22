@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch AppTests/Models/CredentialsTests.swift
+//
+// Purpose:
+//   XCTest cases for CredentialsStore against the real Keychain and UserDefaults.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

@@ -1,3 +1,8 @@
+// indicator/main/ui/station_cards.h
+// Purpose:
+//   Data type and entry point for the Sun & Moon, Derived, Records and Wind Rose card pages.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>

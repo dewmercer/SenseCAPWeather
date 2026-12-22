@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Networking/ForecastServiceTests.swift
+//
+// Purpose:
+//   Unit tests for ForecastService's NWS/Open-Meteo source selection and fallback.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -21,6 +29,8 @@ final class ForecastServiceTests: XCTestCase {
     }
 
     /// When NWS's /points and hourly-forecast requests both succeed, the service must return NWS's data without falling back.
+    ///
+    /// - Throws: If the client call fails.
     func testUsesNWSWhenItSucceeds() async throws {
         let pointsBody = """
         {"properties": {"forecast": "https://api.weather.gov/gridpoints/X/1,2/forecast",
@@ -44,6 +54,8 @@ final class ForecastServiceTests: XCTestCase {
     }
 
     /// When the NWS request fails (e.g. 503), the service must fall back to Open-Meteo's hourly forecast.
+    ///
+    /// - Throws: If the client call fails.
     func testFallsBackToOpenMeteoWhenNWSFails() async throws {
         let openMeteoBody = """
         {"hourly": {"time": ["2024-01-01T00:00"], "temperature_2m": [55], "weather_code": [3], "is_day": [1]}}
@@ -63,6 +75,8 @@ final class ForecastServiceTests: XCTestCase {
     }
 
     /// When the NWS request fails, the service must also fall back to Open-Meteo for the daily forecast.
+    ///
+    /// - Throws: If the client call fails.
     func testFallsBackForDailyForecastToo() async throws {
         let openMeteoBody = """
         {"daily": {"time": ["2024-01-01"], "temperature_2m_max": [80], "temperature_2m_min": [60], "weather_code": [0]}}
@@ -81,6 +95,8 @@ final class ForecastServiceTests: XCTestCase {
     }
 
     /// A named model must go straight to Open-Meteo for a US location: zero requests may reach NWS.
+    ///
+    /// - Throws: If the client call fails.
     func testNamedModelSkipsNWS() async throws {
         let seen = ForecastRequestLog()
         MockURLProtocol.requestHandler = { request in
@@ -112,6 +128,8 @@ final class ForecastServiceTests: XCTestCase {
     }
 
     /// Automatic (the default) keeps today's NWS-first behaviour.
+    ///
+    /// - Throws: If the client call fails.
     func testAutomaticStillTriesNWSFirst() async throws {
         let seen = ForecastRequestLog()
         MockURLProtocol.requestHandler = { request in

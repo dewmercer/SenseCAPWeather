@@ -1,3 +1,10 @@
+// indicator/main/format/unit_preferences.c
+// Purpose:
+//   Implementation of format/unit_preferences.h: the in-memory choices, unit symbols and per-
+//   measurement conversion.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "unit_preferences.h"
 
 #include <string.h>

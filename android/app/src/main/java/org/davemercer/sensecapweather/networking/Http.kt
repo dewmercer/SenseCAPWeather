@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/networking/Http.kt
+//
+// Purpose:
+//   Shared HTTP plumbing: the OkHttp client, coroutine-friendly calls, the service exception type and
+//   small URL and JSON helpers.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.networking
 
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -33,7 +42,17 @@ object Http {
 suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(object : Callback {
+        /**
+         * Resumes the coroutine with the response.
+         * @param call the finished call.
+         * @param response its response.
+         */
         override fun onResponse(call: Call, response: Response) = continuation.resume(response)
+        /**
+         * Resumes the coroutine with the failure, unless it was cancelled.
+         * @param call the failed call.
+         * @param e the failure.
+         */
         override fun onFailure(call: Call, e: IOException) {
             if (!continuation.isCancelled) continuation.resumeWithException(e)
         }
@@ -46,11 +65,24 @@ suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation 
  */
 const val NWS_USER_AGENT = "SenseCAPWeather-Android/1.0 (self-hosted personal weather dashboard)"
 
+/**
+ * Why an NWS, Open-Meteo or RainViewer request failed.
+ * @param message description of the failure.
+ * @param cause the underlying exception, if any.
+ */
 /** Why an NWS, Open-Meteo or RainViewer request failed. */
 sealed class ServiceException(message: String?, cause: Throwable? = null) : Exception(message, cause) {
+    /**
+     * A non-200 status.
+     * @property code the HTTP status.
+     */
     /** A non-200 status. */
     class Http(val code: Int) : ServiceException("HTTP $code")
 
+    /**
+     * No response (offline, DNS, timeout).
+     * @param cause the underlying exception.
+     */
     /** No response (offline, DNS, timeout). */
     class Network(cause: Throwable) : ServiceException(cause.message, cause)
 
@@ -68,7 +100,8 @@ sealed class ServiceException(message: String?, cause: Throwable? = null) : Exce
  * @param headers extra request headers.
  * @param acceptStatuses non-200 statuses to return as (status, body) rather than throw.
  * @return (status, body text).
- * @throws ServiceException.Network / Http.
+ * @throws ServiceException.Network on a network failure.
+ * @throws ServiceException.Http on an unaccepted status.
  */
 suspend fun fetchText(
     http: OkHttpClient,
@@ -90,6 +123,7 @@ suspend fun fetchText(
 
 /**
  * Parses a JSON object body.
+ * @param body the response text.
  * @return the object.
  * @throws ServiceException.Malformed when it isn't one.
  */
@@ -104,6 +138,7 @@ fun parseObject(body: String): org.json.JSONObject = try {
  * @param base the URL without a query.
  * @param query the parameters, in order.
  * @return the full URL.
+ * @throws ServiceException.Malformed if [base] isn't a valid HTTP URL.
  */
 fun urlWithQuery(base: String, query: List<Pair<String, String>>): String {
     val builder = (base.toHttpUrlOrNull() ?: throw ServiceException.Malformed()).newBuilder()
@@ -113,10 +148,16 @@ fun urlWithQuery(base: String, query: List<Pair<String, String>>): String {
 
 /**
  * Parses Open-Meteo's local-less "yyyy-MM-ddTHH:mm" times, requested in UTC.
+ * @param text the time text.
  * @return the instant, or null.
  */
 fun parseOpenMeteoTime(text: String): java.time.Instant? =
     runCatching { java.time.Instant.parse("$text:00Z") }.getOrNull()
 
+/**
+ * Safe index into a JSON array.
+ * @param index zero-based position.
+ * @return the element, or null when out of range, JSON null or the array is null.
+ */
 /** Safe index into a JSON array: the element, or null when out of range or JSON null. */
 fun org.json.JSONArray?.at(index: Int): Any? = this?.opt(index)?.takeIf { it != org.json.JSONObject.NULL }

@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather/Views/LocalForecastView.swift
+//
+// Purpose:
+//   The forecast page for the device's own current location.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// Third page of HomeView's swipeable pager — the same 7-day National
@@ -43,6 +51,7 @@ struct LocalForecastView: View {
     /// Fetches Open-Meteo air-quality data.
     private let airQualityClient = AirQualityClient()
 
+    /// The page: forecast grid, spinner or error, with refresh, sheet and alert.
     var body: some View {
         NavigationStack {
             ScrollView {

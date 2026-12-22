@@ -40,14 +40,21 @@ GROUND_Y = 1380
 # Palette, as SVG colour strings. Sky and accent blues match the captioned
 # screenshots' gradient (caption.py) so the product page reads as one set.
 SKY_TOP, SKY_HORIZON = "#8fbbea", "#e4effb"
+# Far hill, near hill and ground fills.
 HILL_FAR, HILL_NEAR, GROUND = "#bfe0b3", "#9fd08f", "#86c077"
 LINK = "#2f6fd6"           # the dotted data links and radio waves
 NAVY = "#12264a"           # darkest outline/detail colour (caption text colour)
+# The person's skin and hair.
 SKIN, HAIR = "#f1c7a5", "#3b2a20"
+# Jacket fill and its shaded side.
 JACKET, JACKET_SHADE = "#f08a3c", "#d9722a"
+# Trousers and shoes.
 JEANS, SHOES = "#2b4066", "#1d2a42"
+# Device and cloud white, its shading and outlines.
 WHITE, SHADE, LINE = "#fbfcfe", "#dfe7f0", "#b9c5d3"
+# House roof, wall and door.
 ROOF, WALL, DOOR = "#c75a4a", "#f5efe4", "#8a5a3c"
+# The weather station's pole and mounts.
 POLE = "#8e9aa8"
 
 # The phone screenshot drawn on the phone in the person's hand, relative to

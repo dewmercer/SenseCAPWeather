@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/NWSAlert.cs
+//
+// Purpose:
+//   The National Weather Service alert record, its severity levels, and the parsing
+//   of an /alerts/active response into display-ready alerts.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Text.Json;
 
@@ -180,13 +189,25 @@ public sealed record NWSAlert(
     }
 
     /// <summary>A string property's value, or null if missing or not a string.</summary>
+    /// <param name="element">A JSON object.</param>
+    /// <param name="property">Property name.</param>
+    /// <returns>The string, or null.</returns>
+    /// <exception cref="InvalidOperationException">When <paramref name="element"/> is not a JSON object.</exception>
     private static string? GetString(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     /// <summary>A string property's value trimmed, or "" if missing or not a string.</summary>
+    /// <param name="element">A JSON object.</param>
+    /// <param name="property">Property name.</param>
+    /// <returns>The trimmed string; never null.</returns>
+    /// <exception cref="InvalidOperationException">When <paramref name="element"/> is not a JSON object.</exception>
     private static string Text(JsonElement element, string property) => GetString(element, property)?.Trim() ?? "";
 
     /// <summary>An ISO-8601 time property, or null if missing or unparseable.</summary>
+    /// <param name="element">A JSON object.</param>
+    /// <param name="property">Property name.</param>
+    /// <returns>The parsed time, or null.</returns>
+    /// <exception cref="InvalidOperationException">When <paramref name="element"/> is not a JSON object.</exception>
     private static DateTimeOffset? GetTime(JsonElement element, string property) =>
         DateTimeOffset.TryParse(GetString(element, property), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time)
             ? time

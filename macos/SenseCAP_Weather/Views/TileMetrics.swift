@@ -1,3 +1,11 @@
+// macos/SenseCAP_Weather/Views/TileMetrics.swift
+//
+// Purpose:
+//   Shared minimum heights for the tiles and forecast cards.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// Shared sizing so every tile/card in a given grid is the same size

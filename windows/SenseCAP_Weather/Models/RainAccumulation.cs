@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/RainAccumulation.cs
+//
+// Purpose:
+//   Turns the station's since-reset Rain Accumulation counter into trailing-window
+//   and period rainfall totals.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 namespace SenseCAP_Weather.Models;
 
 /// <summary>

@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/networking/ForecastClientsTest.kt
+//
+// Purpose:
+//   Tests for the air quality, NWS, alerts and Open-Meteo clients and the forecast service.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.networking
 
 import kotlinx.coroutines.test.runTest
@@ -24,21 +32,34 @@ import java.time.format.DateTimeFormatter
  * OpenMeteoForecastClient,ForecastService}Tests.swift.
  */
 class ForecastClientsTest {
+    /** The mock server for each test. */
     private val mock = MockServer()
 
+    /** Shuts the mock server down. */
     @After fun tearDown() = mock.close()
 
+    /** @return an air quality client pointed at the mock. */
     private val airQuality get() = AirQualityClient(baseUrl = "${mock.base}/v1/air-quality")
+    /** @return an NWS forecast client pointed at the mock. */
     private val nws get() = NWSClient(baseUrl = mock.base)
+    /** @return an NWS alerts client pointed at the mock. */
     private val alerts get() = NWSAlertsClient(baseUrl = mock.base)
+    /** @return an Open-Meteo forecast client pointed at the mock. */
     private val openMeteo get() = OpenMeteoForecastClient(baseUrl = "${mock.base}/v1/forecast")
+    /** @return the forecast service built on both forecast clients. */
     private val service get() = ForecastService(NWSClient(baseUrl = "${mock.base}/nws"), OpenMeteoForecastClient(baseUrl = "${mock.base}/om"))
 
+    /**
+     * An NWS /points response linking to forecast URLs on the mock.
+     * @param prefix path prefix for those URLs.
+     * @return the JSON text.
+     */
     private fun pointsBody(prefix: String = "") =
         """{"properties": {"forecast": "${mock.base}$prefix/gridpoints/X/1,2/forecast", "forecastHourly": "${mock.base}$prefix/gridpoints/X/1,2/forecast/hourly"}}"""
 
     // AirQualityClient
 
+    /** The current air quality reading parses. */
     @Test fun fetchCurrentParsesReading() = runTest {
         mock.respond { 200 to """{"current": {"us_aqi": 42, "pm2_5": 5.5, "pm10": 10.1, "time": "2024-01-01T00:00"}}""" }
         val reading = airQuality.fetchCurrent(0.0, 0.0)
@@ -48,6 +69,7 @@ class ForecastClientsTest {
         assertEquals(Instant.parse("2024-01-01T00:00:00Z"), reading.time)
     }
 
+    /** A malformed response throws. */
     @Test fun fetchCurrentMalformedResponseThrows() = runTest {
         mock.respond { 200 to """{"current": {}}""" }
         try {
@@ -56,6 +78,7 @@ class ForecastClientsTest {
         }
     }
 
+    /** An HTTP error throws. */
     @Test fun fetchCurrentHTTPErrorThrows() = runTest {
         mock.respond { 500 to "" }
         try {
@@ -65,6 +88,7 @@ class ForecastClientsTest {
         }
     }
 
+    /** The forecast has hourly and daily values. */
     @Test fun fetchForecastBucketsHourlyAndDaily() = runTest {
         mock.respond { 200 to """{"hourly": {"time": ["2024-01-01T05:00", "2024-01-01T10:00"], "us_aqi": [30, 60]}}""" }
         val forecast = airQuality.fetchForecast(0.0, 0.0, ZoneOffset.UTC)
@@ -72,6 +96,7 @@ class ForecastClientsTest {
         assertEquals(60, forecast.daily["2024-01-01"])
     }
 
+    /** History keeps only readings inside the range. */
     @Test fun fetchHistoryFiltersToWindow() = runTest {
         val format = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm").withZone(ZoneOffset.UTC)
         val now = Instant.now()
@@ -84,6 +109,7 @@ class ForecastClientsTest {
 
     // NWSClient
 
+    /** NWS hourly periods parse and are limited. */
     @Test fun fetchHourlyParsesPeriodsAndTruncates() = runTest {
         val periods = (0 until 30).joinToString(",") { hour ->
             """{"startTime": "2024-01-01T${"%02d".format(hour)}:00:00+00:00", "temperature": 50, "temperatureUnit": "F",
@@ -102,6 +128,7 @@ class ForecastClientsTest {
         assertEquals("/points/47.6,-122.3", mock.requests[0].url.encodedPath)
     }
 
+    /** NWS day and night periods pair into a day. */
     @Test fun fetchDailyPairsDayAndNightPeriods() = runTest {
         val periods = """[
             {"startTime": "2024-01-01T06:00:00+00:00", "temperature": 70, "temperatureUnit": "F", "shortForecast": "Sunny", "isDaytime": true,
@@ -117,6 +144,7 @@ class ForecastClientsTest {
         assertEquals("20 mph", day.windGust)
     }
 
+    /** A location without grid URLs throws "no forecast". */
     @Test fun missingGridURLsThrowsNoForecastForLocation() = runTest {
         mock.respond { 200 to """{"properties": {}}""" }
         try {
@@ -125,6 +153,7 @@ class ForecastClientsTest {
         }
     }
 
+    /** An NWS HTTP error throws. */
     @Test fun nwsHTTPErrorStatusThrows() = runTest {
         mock.respond { 503 to "" }
         try {
@@ -134,6 +163,7 @@ class ForecastClientsTest {
         }
     }
 
+    /** NWS requests carry the Android User-Agent. */
     @Test fun requestIncludesAndroidUserAgent() = runTest {
         mock.respond { 200 to pointsBody() }
         runCatching { nws.fetchHourly(0.0, 0.0) }
@@ -143,15 +173,18 @@ class ForecastClientsTest {
 
     // NWSAlertsClient
 
+    /** The alerts URL rounds coordinates to four places. */
     @Test fun alertsURLRoundsToFourPlaces() =
         assertEquals(
             "https://api.weather.gov/alerts/active?point=47.1235,-122.9877&status=actual",
             NWSAlertsClient().alertsURL(47.123456, -122.987654),
         )
 
+    /** The alerts URL trims trailing zeros. */
     @Test fun alertsURLTrimsTrailingZeros() =
         assertEquals("https://api.weather.gov/alerts/active?point=47.5,-122&status=actual", NWSAlertsClient().alertsURL(47.5, -122.0))
 
+    /** Alerts are parsed and the request headers sent. */
     @Test fun fetchActiveParsesAlertsAndSendsHeaders() = runTest {
         mock.respond {
             200 to """{"features": [{"properties": {"event": "Wind Advisory", "headline": "h", "severity": "Severe", "ends": "2099-01-01T00:00:00+00:00"}}]}"""
@@ -163,11 +196,13 @@ class ForecastClientsTest {
         assertEquals("application/geo+json", mock.requests[0].headers["Accept"])
     }
 
+    /** A location outside NWS coverage gives no alerts. */
     @Test fun outOfCoverageReturnsNoAlerts() = runTest {
         mock.respond { 400 to """{"detail": "out of bounds"}""" }
         assertTrue(alerts.fetchActive(51.5, -0.1).isEmpty())
     }
 
+    /** An alerts server error throws. */
     @Test fun alertsServerErrorThrows() = runTest {
         mock.respond { 503 to "" }
         try {
@@ -179,6 +214,7 @@ class ForecastClientsTest {
 
     // OpenMeteoForecastClient
 
+    /** Open-Meteo hourly WMO codes parse and are limited. */
     @Test fun openMeteoHourlyParsesWMOCodesAndTruncates() = runTest {
         mock.respond {
             200 to """{"hourly": {"time": ["2024-01-01T00:00", "2024-01-01T01:00"], "temperature_2m": [50, 52],
@@ -190,6 +226,7 @@ class ForecastClientsTest {
         assertEquals(50, periods[0].temperature)
     }
 
+    /** Open-Meteo daily high, low and code parse. */
     @Test fun openMeteoDailyParsesHighLowAndCode() = runTest {
         mock.respond { 200 to """{"daily": {"time": ["2024-01-01"], "temperature_2m_max": [75], "temperature_2m_min": [55], "weather_code": [61]}}""" }
         val day = openMeteo.fetchDaily(0.0, 0.0, 7).single()
@@ -200,6 +237,7 @@ class ForecastClientsTest {
         assertEquals(Instant.parse("2024-01-01T12:00:00Z"), day.date)
     }
 
+    /** A gust well above the wind is shown. */
     @Test fun openMeteoWindAndGustAboveThreshold() = runTest {
         mock.respond {
             200 to """{"hourly": {"time": ["2024-01-01T00:00"], "temperature_2m": [50], "weather_code": [0], "is_day": [1],
@@ -211,6 +249,7 @@ class ForecastClientsTest {
         assertEquals("25 mph", p.windGust)
     }
 
+    /** A small gust is omitted. */
     @Test fun openMeteoOmitsGustBelowThreshold() = runTest {
         mock.respond {
             200 to """{"hourly": {"time": ["2024-01-01T00:00"], "temperature_2m": [50], "weather_code": [0], "is_day": [1],
@@ -219,6 +258,7 @@ class ForecastClientsTest {
         assertNull(openMeteo.fetchHourly(0.0, 0.0, 1)[0].windGust)
     }
 
+    /** Open-Meteo daily wind parses. */
     @Test fun openMeteoDailyParsesWind() = runTest {
         mock.respond {
             200 to """{"daily": {"time": ["2024-01-01"], "temperature_2m_max": [75], "temperature_2m_min": [55], "weather_code": [61],
@@ -230,6 +270,7 @@ class ForecastClientsTest {
         assertEquals("30 mph", day.windGust)
     }
 
+    /** A malformed Open-Meteo response throws. */
     @Test fun openMeteoMalformedResponseThrows() = runTest {
         mock.respond { 200 to "not json" }
         try {
@@ -238,6 +279,7 @@ class ForecastClientsTest {
         }
     }
 
+    /** Arrays of different lengths don't fail. */
     @Test fun openMeteoMismatchedArrayLengthsAreTolerated() = runTest {
         mock.respond {
             200 to """{"hourly": {"time": ["2024-01-01T00:00", "2024-01-01T01:00"], "temperature_2m": [50, 52], "weather_code": [61], "is_day": [1, 1]}}"""
@@ -249,6 +291,7 @@ class ForecastClientsTest {
 
     // ForecastService
 
+    /** NWS is used when it works. */
     @Test fun usesNWSWhenItSucceeds() = runTest {
         mock.respond { r ->
             200 to when {
@@ -259,6 +302,7 @@ class ForecastClientsTest {
         assertEquals(70, service.fetchHourly(47.6, -122.3, 1).single().temperature)
     }
 
+    /** Open-Meteo is used when NWS fails. */
     @Test fun fallsBackToOpenMeteoWhenNWSFails() = runTest {
         mock.respond { r ->
             if (r.url.encodedPath.startsWith("/nws")) 503 to ""
@@ -269,6 +313,7 @@ class ForecastClientsTest {
         assertEquals("F", p.unit)
     }
 
+    /** The daily forecast falls back too. */
     @Test fun fallsBackForDailyForecastToo() = runTest {
         mock.respond { r ->
             if (r.url.encodedPath.startsWith("/nws")) 503 to ""
@@ -279,6 +324,7 @@ class ForecastClientsTest {
 
     // Forecast source (named model)
 
+    /** A one-hour Open-Meteo hourly forecast response. */
     private val omHourly = """{"hourly": {"time": ["2024-01-01T00:00"], "temperature_2m": [55], "weather_code": [3], "is_day": [1]}}"""
 
     /** A given model id must be sent as the `models` query parameter; none by default. */

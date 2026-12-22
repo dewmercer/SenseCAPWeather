@@ -1,3 +1,9 @@
+// indicator/main/board/backlight.c
+// Purpose:
+//   LEDC PWM implementation of board/backlight.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "backlight.h"
 
 #include <stdbool.h>

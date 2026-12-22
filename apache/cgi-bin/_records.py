@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_records.py
+#
+# Purpose:
+#   Station records (high, low, top gust, wettest day) built from per-day
+#   summaries of SenseCAP history persisted to disk.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Station records (record high/low, top gust, wettest day), from SenseCAP history.
 
 SenseCAP keeps only about three months of raw readings, and has no
@@ -50,7 +58,9 @@ DAY_FETCH_LIMIT = 4000
 
 # The measurements a day summary uses.
 AIR_TEMPERATURE_ID = "4097"
+# Measurement ID of wind gust speed.
 GUST_ID = "4191"
+# Measurement ID of the since-reset rain accumulation counter.
 RAIN_ACCUMULATION_ID = "4213"
 
 # Summary keys, and the measurement each one comes from.
@@ -109,7 +119,14 @@ def summarize_day(series, start_ms, end_ms):
         for a day with no data at all.
     """
     def in_day(measurement_id):
-        """Values of one measurement inside the day, ascending by time."""
+        """Values of one measurement inside the day, ascending by time.
+
+        Args:
+            measurement_id: SenseCAP measurement ID string.
+
+        Returns:
+            List of values; empty if there are none.
+        """
         return [v for t, v in series.get(measurement_id, []) if start_ms <= t < end_ms]
 
     summary = {}
@@ -126,7 +143,14 @@ def summarize_day(series, start_ms, end_ms):
 
 
 def _zone(tz_name):
-    """ZoneInfo for a name, UTC if it's unknown."""
+    """ZoneInfo for a name, UTC if it's unknown.
+
+    Args:
+        tz_name: IANA time zone name.
+
+    Returns:
+        The tzinfo for that name, or UTC.
+    """
     try:
         return ZoneInfo(tz_name)
     except Exception:

@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/AlertViews.kt
+//
+// Purpose:
+//   The dashboard's NWS alert banners and the bottom sheet with an alert's full text.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.background
@@ -37,6 +45,11 @@ import androidx.compose.ui.unit.dp
 import org.davemercer.sensecapweather.R
 import org.davemercer.sensecapweather.models.NWSAlert
 
+/**
+ * One alert's banner (NWSAlertBanner): severity bar, event, "Until …".
+ * @param alert the alert to show.
+ * @param onClick opens its details.
+ */
 /** One alert's banner (NWSAlertBanner): severity bar, event, "Until …". */
 @Composable
 private fun AlertBanner(alert: NWSAlert, onClick: () -> Unit) {
@@ -58,6 +71,7 @@ private fun AlertBanner(alert: NWSAlert, onClick: () -> Unit) {
 
 /**
  * The active NWS alerts above the tiles (NWSAlertsSection); a tap opens the full text.
+ * @param alerts the alerts to show.
  * @param error the last check's failure, shown as a quiet line under any alerts.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +93,10 @@ fun AlertsSection(alerts: List<NWSAlert>, error: String?) {
     }
 }
 
+/**
+ * An alert's full text (NWSAlertDetailView).
+ * @param alert the alert.
+ */
 /** An alert's full text (NWSAlertDetailView). */
 @Composable
 private fun AlertDetail(alert: NWSAlert) {
@@ -106,6 +124,10 @@ private fun AlertDetail(alert: NWSAlert) {
     }
 }
 
+/**
+ * Text split on blank lines.
+ * @param text paragraphs separated by blank lines.
+ */
 /** Text split on blank lines. */
 @Composable
 private fun Paragraphs(text: String) {

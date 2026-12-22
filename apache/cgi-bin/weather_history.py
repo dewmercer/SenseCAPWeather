@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/weather_history.py
+#
+# Purpose:
+#   CGI endpoint returning one measurement's unit-converted history as chart
+#   JSON.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """CGI endpoint: GET /weather_history
 
 Backs the history chart on current_weather.py. Wraps SenseCAP's

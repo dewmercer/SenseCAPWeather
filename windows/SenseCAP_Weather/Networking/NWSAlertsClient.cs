@@ -1,3 +1,11 @@
+// windows/SenseCAP_Weather/Networking/NWSAlertsClient.cs
+//
+// Purpose:
+//   Client for the National Weather Service's active alerts at a coordinate.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Net;
 using System.Net.Http;
@@ -21,6 +29,7 @@ public sealed class NWSAlertsClient
     /// <summary>The HttpClient requests go through — the shared one for real callers; tests inject one built on a stub handler.</summary>
     private readonly HttpClient _httpClient;
 
+    /// <summary>Creates the client.</summary>
     /// <param name="httpClient">Client to perform requests on. Defaults to the shared instance.</param>
     public NWSAlertsClient(HttpClient? httpClient = null)
     {
@@ -33,6 +42,7 @@ public sealed class NWSAlertsClient
     /// <returns><c>.../alerts/active?point=&lt;lat&gt;,&lt;lon&gt;&amp;status=actual</c>, the point rounded to 4 decimal places (the most NWS accepts).</returns>
     public static string AlertsUrl(double latitude, double longitude)
     {
+        // Formats a coordinate to at most 4 decimal places, invariant culture.
         static string Rounded(double value) => Math.Round(value, 4, MidpointRounding.AwayFromZero).ToString("0.####", CultureInfo.InvariantCulture);
         return $"{Host}/alerts/active?point={Rounded(latitude)},{Rounded(longitude)}&status=actual";
     }

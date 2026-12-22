@@ -1,3 +1,9 @@
+// indicator/main/net/http_time.c
+// Purpose:
+//   Implementation of net/http_time.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "http_time.h"
 
 #include <stdio.h>

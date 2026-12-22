@@ -1,3 +1,12 @@
+// macos/SenseCAP_Weather/Views/HomeView.swift
+//
+// Purpose:
+//   The signed-in app's three tabs (dashboard, station forecast, local forecast) and
+//   the screenshot window sizing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The credentialed app's root. Mirrors ios/SenseCAP_Weather/Views/HomeView.swift's
@@ -13,6 +22,7 @@ struct HomeView: View {
     /// forecast); ScreenshotMode can pick the first one (Debug builds only).
     @State private var selectedTab = ScreenshotMode.page ?? 0
 
+    /// The three tabs; sizes the window for screenshots when it appears.
     var body: some View {
         TabView(selection: $selectedTab) {
             DashboardView()

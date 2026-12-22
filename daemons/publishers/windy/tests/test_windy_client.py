@@ -1,3 +1,10 @@
+# daemons/publishers/windy/tests/test_windy_client.py
+#
+# Purpose:
+#   Unit tests for the Windy upload client (src/windy_client.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/windy/src/windy_client.py.
 
 Covers build_request()'s URL, timestamp, and Bearer-header construction,
@@ -65,7 +72,19 @@ class PublishTests(unittest.TestCase):
         self.status_tracker = daemon_status.StatusTracker("testd", status_dir=self._tmpdir.name)
 
     def _publish(self, response=None, side_effect=None):
-        """Runs publish() with http_client.logged_request mocked to `response` / `side_effect`."""
+        """Runs publish() with http_client.logged_request mocked to `response` / `side_effect`.
+
+        Args:
+            response (tuple[int, bytes] | None): (status, body) the mock returns.
+            side_effect (Exception | None): Raised by the mock instead, if given.
+
+        Returns:
+            str: What publish() returned.
+
+        Raises:
+            windy.WindyPublishError: As publish() does for the mocked outcome
+                (including its WindyRateLimited subclass).
+        """
         with mock.patch.object(http_client, "logged_request", return_value=response, side_effect=side_effect):
             return windy.publish(CONFIG, self.logger, self.status_tracker, 1704067200000, {"temp": 20.0})
 

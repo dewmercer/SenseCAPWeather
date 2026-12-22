@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Support/ThemeManager.cs
+//
+// Purpose:
+//   Applies the light or dark theme by replacing the app's brush resources, and
+//   follows setting and Windows theme changes.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -30,6 +39,7 @@ namespace SenseCAP_Weather.Support;
 /// </summary>
 public static class ThemeManager
 {
+    /// <summary>Whether the change subscriptions have been made.</summary>
     private static bool _initialized;
 
     /// <summary>Every brush key this app themes, and its light/dark color pair — the single source of truth both palettes are built from.</summary>
@@ -97,6 +107,7 @@ public static class ThemeManager
         }
     }
 
+    /// <summary>Replaces every <see cref="Palette"/> brush resource with the current theme's color. Must run on the UI thread.</summary>
     private static void Apply()
     {
         var isDark = AppSettings.Instance.Theme switch
@@ -114,6 +125,7 @@ public static class ThemeManager
     }
 
     /// <summary>Reads Windows' own "Choose your color" > app-mode setting from the registry — the same value Windows' own Settings app and every theme-aware Win32 app reads.</summary>
+    /// <returns>True for dark; false for light or if the setting can't be read.</returns>
     private static bool IsWindowsAppsUsingDarkTheme()
     {
         try

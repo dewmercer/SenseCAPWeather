@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/DashboardViewModel.kt
+//
+// Purpose:
+//   The dashboard's state and the ViewModel that refreshes it from SenseCAP, NWS and Open-Meteo.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import android.app.Application
@@ -33,10 +41,21 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Everything the dashboard shows.
+ * @property readings latest reading per measurement.
+ * @property extremes 24h low/high by measurement_id.
+ * @property trends 3-hour trends by measurement_id.
  * @property dailySeries today's readings by measurement (null until first loaded).
  * @property dailySeriesFailed the first daily-summary fetch failed (Wind Rose shows the failure).
- * @property position the station's SenseCAP position, set only once Air Quality has loaded for it
- *   (exactly as on iOS: AQ tile and Radar card come and go together).
+ * @property records the station records, or null until loaded.
+ * @property status online/battery status, or null.
+ * @property airQuality the current AQI, or null.
+ * @property airQualityExtremes the AQI's 24h low/high, or null.
+ * @property position the station's SenseCAP position, set only once Air Quality has loaded for it (exactly as on iOS:
+ *     AQ tile and Radar card come and go together).
+ * @property deviceName the station's name, or null.
+ * @property alerts active NWS alerts.
+ * @property alertsError the alert check's failure text, or null.
+ * @property isLoading whether the readings request is running.
  * @property error the readings request's failure text — the app-level error line.
  */
 data class DashboardState(
@@ -66,12 +85,15 @@ data class DashboardState(
 }
 
 /**
- * Loads the dashboard — a port of DashboardView.swift's refresh functions. Each refresh runs the
- * readings, daily summary (+ Records backfill), station status and position-dependent fetches in
- * parallel; a newer refresh cancels an older one still running.
+ * Loads the dashboard — a port of DashboardView.swift's refresh functions. Each refresh runs the readings, daily
+ * summary (+ Records backfill), station status and position-dependent fetches in parallel; a newer refresh cancels an
+ * older one still running.
+ * @param application the SenseCAPApplication.
  */
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
+    /** The application, for its stores. */
     private val app = application as SenseCAPApplication
+    /** Backing state of [state]. */
     private val _state = MutableStateFlow(DashboardState())
 
     /** The dashboard's state. */
@@ -80,6 +102,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     /** The refresh in progress, if any. */
     private var refreshJob: Job? = null
 
+    /** Watches for credential changes. */
     init {
         // New or cleared credentials mean a different station (or none): drop everything shown for
         // the old one, and stop a refresh still fetching with the old credentials.
@@ -94,6 +117,10 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     /** A client for the saved credentials, or null after a reset. */
     private fun client(): SenseCAPClient? = app.credentials.credentials.value?.let { SenseCAPClient(it) }
 
+    /**
+     * Starts a refresh, superseding any in progress.
+     * @return the refresh job.
+     */
     /** Starts a refresh, superseding any in progress. */
     fun refresh(): Job {
         refreshJob?.cancel()

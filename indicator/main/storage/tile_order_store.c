@@ -1,3 +1,10 @@
+// indicator/main/storage/tile_order_store.c
+// Purpose:
+//   NVS persistence of the dashboard tile order and hidden tiles; see
+//   storage/tile_order_store.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "tile_order_store.h"
 
 #include <string.h>

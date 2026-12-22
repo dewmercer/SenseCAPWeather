@@ -1,3 +1,12 @@
+<!--
+  windows/SenseCAP_Weather/Views/DayHourlyForecastWindow.xaml
+
+  Purpose:
+    Layout of the sheet showing one forecast day hour by hour.
+
+  Copyright (c) 2026 David Mercer
+  SPDX-License-Identifier: MIT
+-->
 <Window x:Class="SenseCAP_Weather.Views.DayHourlyForecastWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

@@ -1,11 +1,20 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/networking/RainViewerClient.kt
+//
+// Purpose:
+//   Client for RainViewer's radar frame list, and the tile URL constants.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.networking
 
 import okhttp3.OkHttpClient
 
 /**
- * RainViewer's free, keyless public radar API — a port of
- * ios/SenseCAP_Weather/Networking/RainViewerClient.swift. Attribution ("Weather data by RainViewer")
- * is required wherever frames are shown.
+ * RainViewer's free, keyless public radar API — a port of ios/SenseCAP_Weather/Networking/RainViewerClient.swift.
+ * Attribution ("Weather data by RainViewer") is required wherever frames are shown.
+ * @param http the OkHttp client.
+ * @param mapsUrl the frame-list endpoint (tests override it).
  */
 class RainViewerClient(private val http: OkHttpClient = Http.client, private val mapsUrl: String = MAPS_URL) {
     /**
@@ -23,6 +32,7 @@ class RainViewerClient(private val http: OkHttpClient = Http.client, private val
     data class Maps(val host: String, val past: List<Frame>)
 
     /**
+     * Fetches the radar frame list.
      * @return the current frame list.
      * @throws ServiceException on failure.
      */
@@ -49,6 +59,12 @@ class RainViewerClient(private val http: OkHttpClient = Http.client, private val
         /** Tile options: colour scheme 2, smoothed, with snow. */
         const val TILE_OPTIONS = "2/1_1"
 
+        /**
+         * Builds a frame's tile URL template.
+         * @param host the tile host.
+         * @param frame the radar frame.
+         * @return the template with {z}/{x}/{y} placeholders, 256-px tiles.
+         */
         /** @return the frame's tile URL template with {z}/{x}/{y} placeholders, 256-px tiles. */
         fun tileTemplate(host: String, frame: Frame): String = "$host${frame.path}/256/{z}/{x}/{y}/$TILE_OPTIONS.png"
     }

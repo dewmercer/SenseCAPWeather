@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_wind_rose.py
+#
+# Purpose:
+#   Bins wind direction and speed history into a wind rose and renders it as
+#   SVG.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Wind rose: how often the wind blew from each direction, and how hard.
 
 Feeds current_weather.py's "Wind Rose" card. Bins paired Wind Direction
@@ -41,7 +49,9 @@ BAND_COLORS = ("#b9d4f5", "#86b5ec", "#4f93e0", "#2a6fc2", "#16488a")
 # count as the same report.
 PAIR_TOLERANCE_MS = 60 * 1000
 
+# Measurement ID of wind direction.
 DIRECTION_ID = "4104"
+# Measurement ID of wind speed.
 SPEED_ID = "4105"
 
 
@@ -148,7 +158,14 @@ def bin_pairs(pairs):
 
 
 def wind_rose_from_series(series):
-    """`bin_pairs(pair_readings(series))` — the whole pipeline."""
+    """`bin_pairs(pair_readings(series))` — the whole pipeline.
+
+    Args:
+        series: measurement readings by ID, as accepted by `pair_readings`.
+
+    Returns:
+        The `bin_pairs` result.
+    """
     return bin_pairs(pair_readings(series))
 
 
@@ -177,7 +194,15 @@ def _wedge(cx, cy, r0, r1, a0, a1):
         A closed path string.
     """
     def point(r, a):
-        """Point at radius r, bearing a."""
+        """Point at radius r, bearing a.
+
+        Args:
+            r: radius, SVG units, 0 or more.
+            a: bearing, degrees clockwise from north.
+
+        Returns:
+            The (x, y) tuple.
+        """
         rad = math.radians(a)
         return cx + r * math.sin(rad), cy - r * math.cos(rad)
 

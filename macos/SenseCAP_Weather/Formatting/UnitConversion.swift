@@ -1,3 +1,13 @@
+// macos/SenseCAP_Weather/Formatting/UnitConversion.swift
+//
+// Purpose:
+//   The unit conversion math (temperature, pressure, speed) and ReadingFormatter,
+//   which turns a raw SenseCAP value into the text or chart value shown in the
+//   user's chosen units.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Human-facing unit conversions — mirrors the conversion math in

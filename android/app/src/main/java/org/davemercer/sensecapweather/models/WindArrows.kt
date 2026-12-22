@@ -1,8 +1,10 @@
 // android/app/src/main/java/org/davemercer/sensecapweather/models/WindArrows.kt
+//
 // Purpose:
 //   The Wind Direction history chart's arrow strip and compass: the user's choice of which way the
 //   arrows point, and the maths that turns a long series of direction readings into a few arrows
 //   (circular averaging). Port of ios/SenseCAP_Weather/Models/WindArrows.swift.
+//
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -139,6 +141,11 @@ object WindArrows {
         val span = maxOf((end.toEpochMilli() - startMs) / 1000.0, 1.0)
         val width = span / buckets
 
+        /**
+         * Which bucket a date belongs to; the window's final instant belongs to the last bucket.
+         * @param date a time within [start, end].
+         * @return the bucket index, 0 until the bucket count.
+         */
         /** Which bucket a date belongs to; the window's final instant belongs to the last bucket. */
         fun indexOf(date: Instant): Int = min(((date.toEpochMilli() - startMs) / 1000.0 / width).toInt(), buckets - 1)
 

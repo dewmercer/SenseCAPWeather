@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/AppSettings.cs
+//
+// Purpose:
+//   The app's persisted non-secret preferences: a change-notifying singleton backed
+//   by a JSON file under %LOCALAPPDATA%.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -28,6 +37,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     // after Instance, Load() would run against FilePath's default value
     // (null) rather than the computed path, silently finding "no settings
     // file" every launch.
+    // Full path of settings.json, in the storage-scoped app folder under %LOCALAPPDATA%.
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         $"SenseCAP_Weather{StorageScope.Suffix}", "settings.json");
@@ -51,16 +61,27 @@ public sealed class AppSettings : INotifyPropertyChanged
     /// <inheritdoc/>
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>Backing field for <see cref="DeviceEUI"/>; null until onboarded.</summary>
     private string? _deviceEUI;
+    /// <summary>Backing field for <see cref="Theme"/>.</summary>
     private AppTheme _theme = AppTheme.System;
+    /// <summary>Backing field for <see cref="TemperatureUnit"/>.</summary>
     private TemperatureUnit _temperatureUnit = UnitPreferenceDefaults.Temperature;
+    /// <summary>Backing field for <see cref="PressureUnit"/>.</summary>
     private PressureUnit _pressureUnit = UnitPreferenceDefaults.Pressure;
+    /// <summary>Backing field for <see cref="SpeedUnit"/>.</summary>
     private SpeedUnit _speedUnit = UnitPreferenceDefaults.Speed;
+    /// <summary>Backing field for <see cref="RainUnit"/>.</summary>
     private RainUnit _rainUnit = UnitPreferenceDefaults.Rain;
+    /// <summary>Backing field for <see cref="TileOrderStorage"/>; never null, "" = default order.</summary>
     private string _tileOrderStorage = "";
+    /// <summary>Backing field for <see cref="HiddenTilesStorage"/>; never null, "" = none hidden.</summary>
     private string _hiddenTilesStorage = "";
+    /// <summary>Backing field for <see cref="WindRoseRange"/>.</summary>
     private HistoryRange _windRoseRange = HistoryRange.Day;
+    /// <summary>Backing field for <see cref="ForecastModel"/>.</summary>
     private ForecastModel _forecastModel = ForecastModel.Automatic;
+    /// <summary>Backing field for <see cref="WindArrowConvention"/>.</summary>
     private WindArrowConvention _windArrowConvention = WindArrowConvention.From;
 
     /// <summary>The SenseCAP device EUI, or null if onboarding hasn't completed yet.</summary>
@@ -153,11 +174,13 @@ public sealed class AppSettings : INotifyPropertyChanged
     /// <summary>The three unit choices bundled together, for <see cref="ReadingFormatter"/> call sites.</summary>
     public UnitPreferences UnitPreferences => new(TemperatureUnit, PressureUnit, SpeedUnit, RainUnit);
 
+    /// <summary>Creates an instance holding the default preferences; only <see cref="Load"/> calls this.</summary>
     private AppSettings()
     {
     }
 
     /// <summary>Loads settings from disk, or returns defaults if the file doesn't exist yet / can't be parsed.</summary>
+    /// <returns>A new instance; never null. Read and parse errors are swallowed.</returns>
     private static AppSettings Load()
     {
         var settings = new AppSettings();
@@ -195,6 +218,11 @@ public sealed class AppSettings : INotifyPropertyChanged
     /// <summary>Clears the device EUI (called alongside clearing the Credential Manager entries — see Credentials.cs's <c>CredentialsStore.Clear()</c>).</summary>
     public void ClearDeviceEUI() => DeviceEUI = null;
 
+    /// <summary>Stores a new property value and, only if it differs from the old one, raises <see cref="PropertyChanged"/> and saves to disk.</summary>
+    /// <typeparam name="T">The property's type.</typeparam>
+    /// <param name="field">The backing field to update.</param>
+    /// <param name="value">The new value.</param>
+    /// <param name="propertyName">Name reported to listeners; filled in by the compiler from the calling property.</param>
     private void SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value))
@@ -206,6 +234,7 @@ public sealed class AppSettings : INotifyPropertyChanged
         Save();
     }
 
+    /// <summary>Writes every preference to the settings file through a temp file and a rename. Write failures are swallowed.</summary>
     private void Save()
     {
         try
@@ -234,6 +263,17 @@ public sealed class AppSettings : INotifyPropertyChanged
     }
 
     /// <summary>The on-disk JSON shape. <c>TileOrder</c>/<c>HiddenTiles</c> are the custom tile order's and the hidden tiles' stored forms, and <c>WindRoseRange</c> the Wind Rose card's range, each null when absent (a file from before that feature existed).</summary>
+    /// <param name="DeviceEUI">SenseCAP device EUI, or null before onboarding.</param>
+    /// <param name="Theme">Display theme.</param>
+    /// <param name="TemperatureUnit">Temperature display unit.</param>
+    /// <param name="PressureUnit">Pressure display unit.</param>
+    /// <param name="SpeedUnit">Wind-speed display unit.</param>
+    /// <param name="TileOrder">Custom tile order's stored form, or null.</param>
+    /// <param name="HiddenTiles">Hidden tiles' stored form, or null.</param>
+    /// <param name="WindRoseRange">Wind Rose range, or null.</param>
+    /// <param name="ForecastModel">Forecast model's storage string, or null.</param>
+    /// <param name="WindArrowConvention">Wind arrow convention's storage string, or null.</param>
+    /// <param name="RainUnit">Rain display unit; millimetres when absent.</param>
     private sealed record StoredSettings(
         string? DeviceEUI, AppTheme Theme, TemperatureUnit TemperatureUnit, PressureUnit PressureUnit, SpeedUnit SpeedUnit,
         string? TileOrder = null, string? HiddenTiles = null, HistoryRange? WindRoseRange = null,

@@ -1,3 +1,8 @@
+// indicator/main/format/unit_preferences.h
+// Purpose:
+//   Interface for the cached display-unit choices and applying them to a reading.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include "../storage/unit_preferences_store.h"

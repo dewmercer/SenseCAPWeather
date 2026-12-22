@@ -1,3 +1,8 @@
+// indicator/main/ui/settings_screen.h
+// Purpose:
+//   Interface to the Settings page.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 // Full-screen "Settings" page — on iOS this app's SettingsView.swift

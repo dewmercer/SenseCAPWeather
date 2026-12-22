@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
-# notifier-status.sh — report the sensecap-notifier daemon's status.
+# daemons/notifier/scripts/notifier-status.sh
+#
+# Purpose:
+#   Report the sensecap-notifier daemon's status: the systemd service state
+#   followed by the daemon's own recorded metrics. Takes no arguments; exits
+#   with status_report.py's status (0 status recorded, 1 none yet).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # Combines two views, both required by daemons/REQUIREMENTS.md's "Status
 # Reporting" section — see daemons/poller/scripts/poller-status.sh for the
@@ -16,7 +24,9 @@
 #                                        world-readable)
 set -euo pipefail
 
+# Directory holding this script.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The daemon's source directory, holding status_report.py.
 SRC_DIR="$(cd "$SCRIPT_DIR/../src" && pwd)"
 
 echo "== systemd service status =="

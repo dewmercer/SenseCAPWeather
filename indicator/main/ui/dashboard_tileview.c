@@ -1,3 +1,10 @@
+// indicator/main/ui/dashboard_tileview.c
+// Purpose:
+//   Implementation of ui/dashboard_tileview.h: cached data, tile layout and ordering,
+//   date/time label and warning banner.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "dashboard_tileview.h"
 
 #include <stdio.h>
@@ -104,6 +111,7 @@ typedef struct {
     // Whether it's switched off (storage/tile_order_store.h).
     bool hidden;
 } listed_tile_t;
+// The rows described above: entries [0, s_listed_tile_count) are valid.
 static listed_tile_t s_listed_tiles[MAX_TILE_CARDS];
 static size_t s_listed_tile_count = 0;
 

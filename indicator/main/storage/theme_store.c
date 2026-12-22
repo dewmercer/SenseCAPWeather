@@ -1,3 +1,9 @@
+// indicator/main/storage/theme_store.c
+// Purpose:
+//   NVS persistence of the Light/Dark theme; see storage/theme_store.h.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "theme_store.h"
 
 #include "nvs.h"

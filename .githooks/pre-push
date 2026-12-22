@@ -13,6 +13,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# Exit status: 0 if every test suite passes, non-zero otherwise.
 echo "pre-push: Apache tests"
 python3 -m unittest discover -s apache/tests
 

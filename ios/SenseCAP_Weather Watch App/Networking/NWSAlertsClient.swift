@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Networking/NWSAlertsClient.swift
+//
+// Purpose:
+//   NWSAlertsClient, which fetches the National Weather Service's active alerts for
+//   a coordinate, and its NWSError.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Failure modes `NWSAlertsClient.fetchActive` can throw. The watch app has
@@ -11,6 +20,7 @@ enum NWSError: LocalizedError {
     /// The response wasn't an HTTP response.
     case malformedResponse
 
+    /// A user-facing message for this error, in English.
     var errorDescription: String? {
         switch self {
         case .http(let code):
@@ -81,6 +91,7 @@ actor NWSAlertsClient {
     ///   returns [], since there's nothing NWS could warn about there.
     /// - Throws: `NWSError.network` if NWS couldn't be reached, or
     ///   `NWSError.http` for any other non-200 status.
+    ///   `NWSError.malformedResponse` if the response isn't HTTP.
     func fetchActive(latitude: Double, longitude: Double, now: Date = Date()) async throws -> [NWSAlert] {
         var request = URLRequest(url: alertsURL(latitude: latitude, longitude: longitude))
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")

@@ -1,3 +1,10 @@
+# daemons/publishers/mqtt/tests/test_ha_discovery.py
+#
+# Purpose:
+#   Unit tests for the Home Assistant state, topic and discovery message builders.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/mqtt/src/ha_discovery.py.
 
 Covers build_state()'s unit conversions, omissions, computed dew point and
@@ -34,6 +41,7 @@ CFG = {"discovery_prefix": "homeassistant", "topic_prefix": "sensecap",
 #: 2026-12-08T23:15:53.672Z in epoch milliseconds.
 TIMESTAMP_MS = 1796771753672
 
+#: A sample SenseCAP device EUI (16 hex digits).
 EUI = "2CF7F1C072300173"
 
 
@@ -119,7 +127,18 @@ class BuildMessagesTests(unittest.TestCase):
         self.configs = {topic: json.loads(payload) for topic, payload, _ in self.messages[:-1]}
 
     def _config(self, component, key):
-        """Returns the decoded discovery config for one entity."""
+        """Returns the decoded discovery config for one entity.
+
+        Args:
+            component (str): ``sensor`` or ``binary_sensor``.
+            key (str): The entity's object id.
+
+        Returns:
+            dict: The decoded config payload.
+
+        Raises:
+            KeyError: If no config was built for that entity.
+        """
         return self.configs[ha_discovery.discovery_topic(CFG, EUI, component, key)]
 
     def test_state_message_is_last_and_matches_state(self):

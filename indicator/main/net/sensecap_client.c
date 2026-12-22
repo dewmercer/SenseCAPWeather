@@ -1,3 +1,9 @@
+// indicator/main/net/sensecap_client.c
+// Purpose:
+//   Implementation of net/sensecap_client.h: authorization, HTTPS requests and JSON parsing.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "sensecap_client.h"
 
 #include <stdio.h>

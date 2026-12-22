@@ -1,3 +1,11 @@
+# daemons/publishers/weather_underground/tests/test_daily_rain_tracker.py
+#
+# Purpose:
+#   Unit tests for the Weather Underground publisher's DailyRainTracker
+#   (src/daily_rain_tracker.py).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/weather_underground/src/daily_rain_tracker.py.
 
 Covers DailyRainTracker's first-run behavior, normal same-day
@@ -22,6 +30,7 @@ import daily_rain_tracker as drt
 #: datetime so this test behaves the same regardless of the host's own
 #: timezone.
 _NOON_LOCAL = datetime.datetime(2026, 8, 26, 12, 0, 0).astimezone()
+#: _NOON_LOCAL as epoch milliseconds.
 _DAY1_MS = int(_NOON_LOCAL.timestamp() * 1000)
 #: Same time of day, one local calendar day later.
 _DAY2_MS = int((_NOON_LOCAL + datetime.timedelta(days=1)).timestamp() * 1000)
@@ -37,7 +46,11 @@ class DailyRainTrackerTests(unittest.TestCase):
         self._state_path = os.path.join(self._tmpdir.name, "dailyrain.json")
 
     def _tracker(self):
-        """Builds a DailyRainTracker pointed at this test's state file."""
+        """Builds a DailyRainTracker pointed at this test's state file.
+
+        Returns:
+            drt.DailyRainTracker: A new tracker on ``self._state_path``.
+        """
         return drt.DailyRainTracker(self._state_path)
 
     def test_first_reading_ever_returns_zero(self):

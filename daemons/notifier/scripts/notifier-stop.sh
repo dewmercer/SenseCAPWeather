@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
-# notifier-stop.sh — stop the sensecap-notifier systemd service.
+# daemons/notifier/scripts/notifier-stop.sh
+#
+# Purpose:
+#   Stop the sensecap-notifier systemd service. Takes no arguments; the exit
+#   status is systemctl's.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # See notifier-start.sh for why this is a thin systemctl wrapper.
 # Stopping sends SIGTERM, which notifier.py's signal handler turns into a

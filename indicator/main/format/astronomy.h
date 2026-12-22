@@ -1,3 +1,8 @@
+// indicator/main/format/astronomy.h
+// Purpose:
+//   Interface for sunrise/sunset, moonrise/moonset and moon-phase calculations.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stdbool.h>
@@ -38,6 +43,7 @@ typedef struct {
 
 // Everything the Sun & Moon card shows.
 typedef struct {
+    // The Sun's and Moon's rise and set within the local day.
     astronomy_rise_set_t sun;
     astronomy_rise_set_t moon;
     // Seconds of daylight: 86400 for polar day, 0 for polar night; only
@@ -45,6 +51,7 @@ typedef struct {
     // sunrise/sunset happens).
     long day_length_s;
     bool has_day_length;
+    // The Moon's phase at `now`.
     astronomy_moon_phase_t phase;
     // Real Unix timestamps of the next full and new moon after `now`.
     time_t next_full;

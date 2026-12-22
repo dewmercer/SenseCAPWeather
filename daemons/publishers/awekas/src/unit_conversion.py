@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/awekas/src/unit_conversion.py
+#
+# Purpose:
+#   Converts SenseCAP measurements to the formatted strings AWEKAS expects,
+#   including rain since local midnight.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP-to-AWEKAS value mapping for the AWEKAS Publisher.
 
 AWEKAS takes one reading as a single semicolon-separated ``val`` string
@@ -60,6 +68,14 @@ def formatted(fmt, scale=1.0, minimum=None, modulo=None):
         callable: ``f(value) -> str | None``.
     """
     def convert(value):
+        """Converts one raw value as configured by :func:`formatted`.
+
+        Args:
+            value: Any value :func:`as_float` can parse.
+
+        Returns:
+            str | None: The converted value, or ``None`` if it can't be parsed.
+        """
         number = as_float(value)
         if number is None:
             return None
@@ -105,6 +121,9 @@ def convert_readings_to_awekas_values(data, timestamp_ms=None, daily_rain_tracke
     Returns:
         dict[str, str]: Value name -> formatted value, for each mapped
         measurement that parsed, plus ``dailyrain``.
+
+    Raises:
+        OSError: If `daily_rain_tracker` can't save its state.
     """
     values = {}
     rain_raw = None

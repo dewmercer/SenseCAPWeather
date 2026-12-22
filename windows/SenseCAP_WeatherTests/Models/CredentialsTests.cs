@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Models/CredentialsTests.cs
+//
+// Purpose:
+//   Tests for saving, reloading and clearing credentials.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Models;
 

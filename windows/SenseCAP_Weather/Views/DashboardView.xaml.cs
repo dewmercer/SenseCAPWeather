@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Views/DashboardView.xaml.cs
+//
+// Purpose:
+//   Code-behind for the dashboard: refreshes readings, station status, alerts and
+//   air quality, and lays out the tiles and station cards.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.ComponentModel;
 using System.Windows;
@@ -51,6 +60,7 @@ public partial class DashboardView : UserControl
     /// <summary>Whether "Change Device / Credentials" was chosen in Settings — acted on after the Settings window closes, so the confirmation dialog appears over the dashboard, not a window that's already gone.</summary>
     private bool _pendingCredentialsReset;
 
+    /// <summary>Builds the view, wires loading and unloading, starts the timers and watches unit settings.</summary>
     public DashboardView()
     {
         InitializeComponent();
@@ -81,8 +91,11 @@ public partial class DashboardView : UserControl
     /// <summary>Each measurement's 24-hour low/high (raw units), keyed by measurement_id, for the tiles' low/high line. Empty until the first fetch succeeds; a failed refresh keeps the previous values rather than blanking them.</summary>
     private IReadOnlyDictionary<string, ValueRange> _dailyExtremes = new Dictionary<string, ValueRange>();
 
+    /// <summary>A SenseCAP client for the saved credentials (a new one on each read), or null without credentials.</summary>
     private SenseCAPClient? Client => App.CredentialsStore.Current is { } credentials ? new SenseCAPClient(credentials) : null;
 
+    /// <summary>Refreshes everything the dashboard shows, cancelling any refresh still running, then rebuilds the cards unless superseded.</summary>
+    /// <returns>A task that completes when this refresh ends.</returns>
     private async Task RefreshAllAsync()
     {
         // Only Cancel the superseded refresh here; disposing it is left to
@@ -124,6 +137,9 @@ public partial class DashboardView : UserControl
         }
     }
 
+    /// <summary>Fetches the latest readings and renders the tiles; a failure is shown in the error text.</summary>
+    /// <param name="cancellationToken">Cancelled when a newer refresh supersedes this one.</param>
+    /// <returns>A task for the fetch and render.</returns>
     private async Task RefreshReadingsAsync(CancellationToken cancellationToken)
     {
         if (Client is not { } client)
@@ -163,6 +179,8 @@ public partial class DashboardView : UserControl
     }
 
     /// <summary>Fetches every measurement's 24-hour low/high and the 3-hour trends, and applies them to the tiles already on screen (RenderReadings applies them to tiles built later). Never surfaces an error: the lines are supplementary, so on failure the tiles keep whatever they last showed. Mirrors DashboardView.swift's <c>refreshDailyExtremes()</c>.</summary>
+    /// <param name="cancellationToken">Cancelled when a newer refresh supersedes this one.</param>
+    /// <returns>A task for the fetch.</returns>
     private async Task RefreshDailyExtremesAsync(CancellationToken cancellationToken)
     {
         if (Client is not { } client)
@@ -192,6 +210,8 @@ public partial class DashboardView : UserControl
     }
 
     /// <summary>Fetches the station's SenseCAP health for the warning banner. Never surfaces an error of its own: on failure the previous status is kept (the readings-based staleness warning still works without it). Mirrors DashboardView.swift's <c>refreshStationStatus()</c>.</summary>
+    /// <param name="cancellationToken">Cancelled when a newer refresh supersedes this one.</param>
+    /// <returns>A task for the fetch.</returns>
     private async Task RefreshStationStatusAsync(CancellationToken cancellationToken)
     {
         if (Client is not { } client)
@@ -227,6 +247,7 @@ public partial class DashboardView : UserControl
     /// <returns>The feels-like °C, or null when it doesn't apply.</returns>
     private double? FeelsLikeC()
     {
+        // The latest value of one measurement_id, or null if it has no reading.
         double? Value(string id) => _readings.FirstOrDefault(reading => reading.MeasurementID == id)?.Value;
         return Value("4097") is { } air ? FeelsLike.TemperatureC(air, Value("4098"), Value("4105")) : null;
     }
@@ -239,6 +260,7 @@ public partial class DashboardView : UserControl
     /// the Air Quality tile is removed and the alerts are left as they were.
     /// </summary>
     /// <param name="cancellationToken">Cancelled when a newer refresh supersedes this one.</param>
+    /// <returns>A task for the fetches.</returns>
     private async Task RefreshPositionDependentsAsync(CancellationToken cancellationToken)
     {
         if (Client is not { } client)
@@ -281,6 +303,7 @@ public partial class DashboardView : UserControl
     /// </summary>
     /// <param name="position">The station's SenseCAP position.</param>
     /// <param name="cancellationToken">Cancelled when a newer refresh supersedes this one.</param>
+    /// <returns>A task for the fetch.</returns>
     private async Task RefreshAlertsAsync(DevicePosition position, CancellationToken cancellationToken)
     {
         string? error = null;
@@ -306,6 +329,7 @@ public partial class DashboardView : UserControl
     /// <summary>Never surfaces an error to the UI — mirrors render_air_quality_tile() on the web (no tile at all on any failure). A single missing tile is low-friction enough not to need its own error banner on top of the SenseCAP one.</summary>
     /// <param name="position">The station's SenseCAP position.</param>
     /// <param name="cancellationToken">Cancelled when a newer refresh supersedes this one.</param>
+    /// <returns>A task for the fetches.</returns>
     private async Task RefreshAirQualityAsync(DevicePosition position, CancellationToken cancellationToken)
     {
         try
@@ -349,6 +373,8 @@ public partial class DashboardView : UserControl
     }
 
     /// <summary>Backfills a few missing days into the records store and recomputes the records with today's readings. Never surfaces an error; on failure the previous records stay. Mirrors DashboardView.swift's <c>refreshRecords()</c>.</summary>
+    /// <param name="cancellationToken">Cancelled when a newer refresh supersedes this one.</param>
+    /// <returns>A task for the backfill.</returns>
     private async Task RefreshRecordsAsync(CancellationToken cancellationToken)
     {
         if (App.CredentialsStore.Current is not { } credentials)
@@ -374,6 +400,8 @@ public partial class DashboardView : UserControl
     private string? _recordsStoreEUI;
 
     /// <summary>The latest value of one measurement, or null.</summary>
+    /// <param name="measurementID">SenseCAP measurement_id.</param>
+    /// <returns>The value in SenseCAP's unit, or null.</returns>
     private double? LatestValue(string measurementID) => _readings.FirstOrDefault(r => r.MeasurementID == measurementID)?.Value;
 
     /// <summary>Rebuilds the station cards below the tiles from the current state (each card is skipped when it has nothing to show).</summary>
@@ -415,6 +443,7 @@ public partial class DashboardView : UserControl
     /// outright made the tile appear or vanish depending purely on which of the
     /// two fetches happened to finish first.
     /// </summary>
+    /// <param name="readings">The latest readings, in display order; may be empty.</param>
     private void RenderReadings(IReadOnlyList<Reading> readings)
     {
         _readings = readings;
@@ -454,6 +483,8 @@ public partial class DashboardView : UserControl
         UpdateWarnings();
     }
 
+    /// <summary>Replaces the Air Quality tile, if the station position is known.</summary>
+    /// <param name="reading">The current air-quality reading.</param>
     private void AddAirQualityTile(AirQualityReading reading)
     {
         RemoveAirQualityTile();
@@ -525,6 +556,7 @@ public partial class DashboardView : UserControl
         }).ToList();
     }
 
+    /// <summary>Removes the Air Quality tile, if present.</summary>
     private void RemoveAirQualityTile()
     {
         var existing = TilesPanel.Children.OfType<AirQualityTileControl>().FirstOrDefault();
@@ -534,12 +566,18 @@ public partial class DashboardView : UserControl
         }
     }
 
+    /// <summary>Opens a history chart as a modal dialog.</summary>
+    /// <param name="source">What to chart.</param>
+    /// <param name="label">Window title.</param>
     private void OpenHistoryChart(ChartSource source, string label)
     {
         var window = new HistoryChartWindow(source, label) { Owner = Window.GetWindow(this) };
         window.ShowDialog();
     }
 
+    /// <summary>Opens Settings, then re-applies the tile order and, if requested, confirms and clears the credentials.</summary>
+    /// <param name="sender">The Settings button.</param>
+    /// <param name="e">Event data.</param>
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
         var window = new SettingsWindow(CurrentTileOrderItems()) { Owner = Window.GetWindow(this) };

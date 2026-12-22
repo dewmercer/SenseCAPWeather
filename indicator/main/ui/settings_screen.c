@@ -1,3 +1,9 @@
+// indicator/main/ui/settings_screen.c
+// Purpose:
+//   Implementation of ui/settings_screen.h: option rows, their handlers and persistence.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "settings_screen.h"
 
 #include "lvgl.h"
@@ -231,6 +237,8 @@ static void temperature_btn_cb(lv_event_t *e)
 // LV_EVENT_CLICKED handler for one Pressure option button — see
 // temperature_btn_cb()'s doc comment for the full behavior; identical
 // except for which category/array it acts on.
+// e: the click event; its target is one of s_pressure_buttons. Must not be NULL.
+// Returns: nothing (void).
 static void pressure_btn_cb(lv_event_t *e)
 {
     int index = find_button_index(s_pressure_buttons, PRESSURE_OPTION_COUNT, lv_event_get_target(e));
@@ -248,6 +256,8 @@ static void pressure_btn_cb(lv_event_t *e)
 // LV_EVENT_CLICKED handler for one Wind Speed option button — see
 // temperature_btn_cb()'s doc comment for the full behavior; identical
 // except for which category/array it acts on.
+// e: the click event; its target is one of s_speed_buttons. Must not be NULL.
+// Returns: nothing (void).
 static void speed_btn_cb(lv_event_t *e)
 {
     int index = find_button_index(s_speed_buttons, SPEED_OPTION_COUNT, lv_event_get_target(e));
@@ -265,6 +275,8 @@ static void speed_btn_cb(lv_event_t *e)
 // LV_EVENT_CLICKED handler for one Rainfall option button — see
 // temperature_btn_cb()'s doc comment for the full behavior; identical
 // except for which category/array it acts on.
+// e: the click event; its target is one of s_rain_buttons. Must not be NULL.
+// Returns: nothing (void).
 static void rain_btn_cb(lv_event_t *e)
 {
     int index = find_button_index(s_rain_buttons, RAIN_OPTION_COUNT, lv_event_get_target(e));

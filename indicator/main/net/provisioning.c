@@ -1,3 +1,10 @@
+// indicator/main/net/provisioning.c
+// Purpose:
+//   Implementation of net/provisioning.h using ESP-IDF's wifi_provisioning component and a
+//   custom credentials endpoint.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "provisioning.h"
 
 #include <string.h>

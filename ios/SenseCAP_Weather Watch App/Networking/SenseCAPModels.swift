@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch App/Networking/SenseCAPModels.swift
+//
+// Purpose:
+//   Decodable types for the view_latest_telemetry_data response.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Raw decoding shape for GET view_latest_telemetry_data — identical to
@@ -22,8 +30,11 @@ struct ChannelData: Decodable {
     /// The latest data point(s) reported for this channel.
     let points: [TelemetryPoint]?
 
+    /// JSON key names for `ChannelData`.
     enum CodingKeys: String, CodingKey {
+        /// `channelIndex` is "channel_index" in the JSON.
         case channelIndex = "channel_index"
+        /// `points` uses its own name.
         case points
     }
 }
@@ -37,9 +48,13 @@ struct TelemetryPoint: Decodable {
     /// ISO-8601 timestamp the reading was taken at.
     let time: String
 
+    /// JSON key names for `TelemetryPoint`.
     enum CodingKeys: String, CodingKey {
+        /// `measurementValue` is "measurement_value" in the JSON.
         case measurementValue = "measurement_value"
+        /// `measurementId` is "measurement_id" in the JSON.
         case measurementId = "measurement_id"
+        /// `time` uses its own name.
         case time
     }
 }

@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch AppTests/Networking/SenseCAPClientTests.swift
+//
+// Purpose:
+//   XCTest cases for SenseCAPClient's fetching and parsing against a mocked
+//   URLSession.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
@@ -30,6 +39,8 @@ final class SenseCAPClientTests: XCTestCase {
     /// app's preferred display order, and kept in SenseCAP's own raw unit
     /// (unconverted — conversion now happens at render time, per the
     /// caller's UnitPreferences, not at fetch time; see ReadingRowView).
+    ///
+    /// - Throws: If the fetch fails.
     func testFetchLatestReadingsParsesAndSortsReadings() async throws {
         let body = """
         {"code": "0", "data": [
@@ -45,6 +56,8 @@ final class SenseCAPClientTests: XCTestCase {
     }
 
     /// The outgoing request must include the device EUI in its URL and a Basic-auth Authorization header.
+    ///
+    /// - Throws: If the fetch fails or nothing was captured.
     func testFetchLatestReadingsRequestIncludesBasicAuthAndDeviceEUI() async throws {
         let captured = Box<URLRequest>()
         MockURLProtocol.requestHandler = { request in
@@ -60,6 +73,8 @@ final class SenseCAPClientTests: XCTestCase {
     }
 
     /// A SenseCAP application-level error response (non-"0" code) must throw SenseCAPError.api carrying SenseCAP's own message.
+    ///
+    /// - Throws: Any error other than `SenseCAPError`, failing the test.
     func testFetchLatestReadingsApiErrorCode() async throws {
         let body = #"{"code": "1", "msg": "device not found"}"#.data(using: .utf8)!
         MockURLProtocol.requestHandler = { _ in (200, body, [:]) }
@@ -77,6 +92,8 @@ final class SenseCAPClientTests: XCTestCase {
     }
 
     /// A non-200 HTTP response must throw SenseCAPError.http carrying that status code.
+    ///
+    /// - Throws: Any error other than `SenseCAPError`, failing the test.
     func testFetchLatestReadingsHTTPErrorStatus() async throws {
         MockURLProtocol.requestHandler = { _ in (500, Data(), [:]) }
 
@@ -96,6 +113,8 @@ final class SenseCAPClientTests: XCTestCase {
     /// value replaced with the computed rolling 24-hour total, via one
     /// extra internal list_telemetry_data fetch
     /// (fetchRainAccumulationLast24hValues()) for that measurement.
+    ///
+    /// - Throws: If the fetch fails.
     func testFetchLatestReadingsReplacesRainAccumulationWithRollingTotal() async throws {
         let latestBody = """
         {"code": "0", "data": [
@@ -122,6 +141,8 @@ final class SenseCAPClientTests: XCTestCase {
     /// If the extra internal history fetch needed to compute the rolling
     /// total fails, the Rain Accumulation reading must be omitted entirely
     /// rather than showing the misleading raw since-reset value.
+    ///
+    /// - Throws: If the fetch fails.
     func testFetchLatestReadingsOmitsRainAccumulationWhenHistoryFetchFails() async throws {
         let latestBody = """
         {"code": "0", "data": [
@@ -140,6 +161,8 @@ final class SenseCAPClientTests: XCTestCase {
 
     /// When this cycle's reading has no Rain Accumulation measurement at
     /// all, the extra internal history fetch must never happen.
+    ///
+    /// - Throws: If the fetch fails.
     func testFetchLatestReadingsSkipsHistoryFetchWhenNoRainAccumulationPresent() async throws {
         let body = """
         {"code": "0", "data": [
@@ -163,6 +186,8 @@ final class SenseCAPClientTests: XCTestCase {
     // watchOS. parseDeviceInfo() is pure and covers all the same branches.
 
     /// A complete view_devices record must parse into a DeviceInfo with matching position and name.
+    ///
+    /// - Throws: If parsing fails.
     func testParseDeviceInfoParsesPositionAndName() throws {
         let body = """
         {"code": "0", "data": [
@@ -177,6 +202,8 @@ final class SenseCAPClientTests: XCTestCase {
     }
 
     /// A record with no device_name field must parse to a nil name (not an error).
+    ///
+    /// - Throws: If parsing fails.
     func testParseDeviceInfoMissingNameIsNil() throws {
         let body = #"{"code": "0", "data": [{"position": {"latitude": 1, "longitude": 2}}]}"#.data(using: .utf8)!
         let info = try SenseCAPClient.parseDeviceInfo(from: body, deviceEUI: "EUI123")
@@ -233,6 +260,8 @@ final class SenseCAPClientTests: XCTestCase {
     /// an all-measurements response, merges two channels of one
     /// measurement, and skips Wind Direction and Rain Accumulation (whose
     /// range is computed separately).
+    ///
+    /// - Throws: If parsing fails.
     func testParseExtremesComputesPerMeasurementRanges() throws {
         let json = """
         {"code":"0","data":{"list":[

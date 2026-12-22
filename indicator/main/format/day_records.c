@@ -1,3 +1,10 @@
+// indicator/main/format/day_records.c
+// Purpose:
+//   Implementation of format/day_records.h: local day numbers, folding readings into a day,
+//   computing records and formatting a day.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "day_records.h"
 
 #include <math.h>

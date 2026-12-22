@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather Watch App/Views/SunMoonRowView.swift
+//
+// Purpose:
+//   SunMoonRowView, the dashboard row with sunrise/sunset, moonrise/moonset and
+//   moon phase.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The watch's compact Sun & Moon row: sunrise/sunset, moonrise/moonset and
@@ -7,6 +16,7 @@ struct SunMoonRowView: View {
     /// The station's position.
     let position: DevicePosition
 
+    /// The row, recomputed every minute.
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let s = Astronomy.summary(latitude: position.latitude, longitude: position.longitude, now: context.date)
@@ -28,6 +38,11 @@ struct SunMoonRowView: View {
     }
 
     /// A rise/set time, or "up"/"down"/"—" when there isn't one today.
+    ///
+    /// - Parameters:
+    ///   - date: The rise or set time, or nil.
+    ///   - body: That body's rise/set record, for the all-day flags.
+    /// - Returns: The localized time, "up", "down" or a dash.
     static func clock(_ date: Date?, _ body: Astronomy.RiseSet) -> String {
         if let date { return date.formatted(date: .omitted, time: .shortened) }
         if body.upAllDay { return String(localized: "up", comment: "Sun/Moon: above the horizon all day") }

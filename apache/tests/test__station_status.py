@@ -1,3 +1,12 @@
+# apache/tests/test__station_status.py
+#
+# Purpose:
+#   Unit tests for _station_status: parsing, warnings and fetching.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Unit tests for cgi-bin/_station_status.py."""
 
 import json
@@ -16,6 +25,7 @@ LIVE_BODY = (
     b'{"code":"0","data":[{"device_eui":"X","latest_message_time":"2026-11-28T17:20:35.046Z",'
     b'"online_status":1,"battery_status":1,"battery_digit":100,"report_frequency":5}]}'
 )
+# One minute in milliseconds.
 MINUTE = 60 * 1000
 
 
@@ -47,6 +57,7 @@ class ParseStationStatusTests(unittest.TestCase):
 class StationWarningsTests(unittest.TestCase):
     """Unit tests for station_warnings() and warning_message()."""
 
+    # A status that should raise no warnings.
     HEALTHY = {"online": True, "battery_low": False, "battery_percent": 100, "report_interval_minutes": 5}
 
     def test_no_warnings_when_healthy(self):

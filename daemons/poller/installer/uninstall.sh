@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 #
-# uninstall.sh — remove a SenseCAP Weather Poller install created by
-# install.sh.
+# daemons/poller/installer/uninstall.sh
+#
+# Purpose:
+#   Remove a SenseCAP Weather Poller install created by install.sh. Exits 0
+#   on success, --help or an aborted confirmation, non-zero on any failure.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # What it does:
 #   1. Stops and disables the sensecap-poller systemd service, then
@@ -51,12 +57,20 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # Defaults / argument parsing
 # ---------------------------------------------------------------------------
+# Directory the app is deployed to (--install-dir).
 INSTALL_DIR="/opt/sensecap-weather"
+# System account the daemon runs as (--service-user).
 SERVICE_USER="sensecap"
+# Where to back up the .ini before deleting it (--keep-config); empty = no
+# backup.
 KEEP_CONFIG_PATH=""
+# 1 = keep the service account (--keep-service-user); 0 or 1.
 KEEP_SERVICE_USER=0
+# 1 = skip the confirmation prompt (-y/--yes); 0 or 1.
 ASSUME_YES=0
 
+# usage: print this script's header comment as help text on stdout.
+# Takes no arguments; returns awk's exit status.
 usage() { awk '/^#!/{next} /^set -euo pipefail/{exit} {sub(/^# ?/,""); print}' "$0"; }
 
 while [[ $# -gt 0 ]]; do
@@ -71,8 +85,12 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# log: print a progress message. $1..: message text. Returns 0.
 log()  { echo -e "\033[1;32m==>\033[0m $*"; }
+# warn: print a warning to stderr. $1..: message text. Returns 0.
 warn() { echo -e "\033[1;33m==> WARNING:\033[0m $*" >&2; }
+# die: print an error to stderr and exit the script with status 1.
+# $1..: message text.
 die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -82,12 +100,19 @@ if [[ $EUID -ne 0 ]]; then
     die "Must be run as root (try: sudo bash $0 ...)"
 fi
 
+# This daemon's systemd unit file.
 SERVICE_UNIT_PATH="/etc/systemd/system/sensecap-poller.service"
+# Configuration directory shared by all SenseCAP daemons.
 CONFIG_DIR="/etc/sensecap-weather"
+# This daemon's configuration file, deleted by this script.
 CONFIG_FILE="$CONFIG_DIR/poller.ini"
+# Log directory shared by all SenseCAP daemons.
 LOG_DIR_PATH="/var/log/sensecap-weather"
+# This daemon's own deployed code.
 DAEMON_SUBTREE="$INSTALL_DIR/daemons/poller"
+# The poller's output data file.
 DATA_FILE="/var/tmp/SenseCAP.data"
+# This daemon's status file.
 STATUS_FILE="/var/tmp/sensecap-poller.status.json"
 
 # ---------------------------------------------------------------------------
@@ -96,18 +121,24 @@ STATUS_FILE="/var/tmp/sensecap-poller.status.json"
 # installs a "sensecap-<name>.service" unit, so this check generalizes to
 # daemons added after this one without needing to name them here.
 # ---------------------------------------------------------------------------
+# File name of this daemon's unit, excluded from the sibling search.
 THIS_UNIT_NAME="$(basename "$SERVICE_UNIT_PATH")"
+# Unit file names of the other installed SenseCAP daemons.
 OTHER_UNITS=()
 if [[ -d /etc/systemd/system ]]; then
     while IFS= read -r -d '' unit; do
         OTHER_UNITS+=("$(basename "$unit")")
     done < <(find /etc/systemd/system -maxdepth 1 -name 'sensecap-*.service' ! -name "$THIS_UNIT_NAME" -print0 2>/dev/null)
 fi
+# 1 if no other SenseCAP daemon is installed, so shared resources go too; 0 or
+# 1.
 LAST_DAEMON=1
 [[ "${#OTHER_UNITS[@]}" -gt 0 ]] && LAST_DAEMON=0
 
+# 1 if INSTALL_DIR exists; 0 or 1.
 INSTALL_DIR_EXISTS=0
 [[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_EXISTS=1
+# 1 if this daemon's unit file exists; 0 or 1.
 SERVICE_UNIT_EXISTS=0
 [[ -e "$SERVICE_UNIT_PATH" ]] && SERVICE_UNIT_EXISTS=1
 

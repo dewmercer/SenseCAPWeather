@@ -1,3 +1,11 @@
+// android/app/src/test/java/org/davemercer/sensecapweather/models/WindRoseTest.kt
+//
+// Purpose:
+//   Tests for the wind rose pairing and binning.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import org.junit.Assert.assertEquals
@@ -8,8 +16,15 @@ import java.time.Instant
 
 /** Port of ios/SenseCAP_WeatherTests/Models/WindRoseTests.swift. */
 class WindRoseTest {
+    /**
+     * A history point.
+     * @param seconds Unix time.
+     * @param value the reading.
+     * @return the point.
+     */
     private fun at(seconds: Long, value: Double) = HistoryPoint(Instant.ofEpochSecond(seconds), value)
 
+    /** Speeds pair with directions within a minute. */
     @Test fun pairing() {
         val rose = WindRose.from(listOf(at(0, 90.0), at(300, 180.0)), listOf(at(1, 3.0), at(299, 5.0), at(900, 2.0)))
         assertEquals(2, rose.total)
@@ -17,6 +32,7 @@ class WindRoseTest {
         assertEquals(listOf(0, 0, 1, 0, 0), rose.sectors[8])
     }
 
+    /** Pairs bin into sectors, bands and calm. */
     @Test fun binning() {
         val rose = WindRose.fromPairs(listOf(359.0 to 1.0, 11.0 to 3.0, 12.0 to 9.0, 180.0 to 0.2))
         assertEquals(listOf(1, 1, 0, 0, 0), rose.sectors[0])
@@ -27,6 +43,7 @@ class WindRoseTest {
         assertNull(WindRose.fromPairs(listOf(0.0 to 0.1)).prevailingSector)
     }
 
+    /** The fetch limit covers each range. */
     @Test fun limitCoversTheRange() {
         assertEquals(HistoryRange.DAY.limit, WindRose.limit(HistoryRange.DAY))
         assertEquals(HistoryRange.WEEK.limit, WindRose.limit(HistoryRange.WEEK))

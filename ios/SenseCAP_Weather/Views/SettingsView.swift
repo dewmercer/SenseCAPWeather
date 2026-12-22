@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Views/SettingsView.swift
+//
+// Purpose:
+//   The Settings sheet and its pages: appearance, units, forecast source, wind arrows
+//   and tile order.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// The dashboard's Settings screen, opened from its ellipsis toolbar
@@ -26,6 +35,7 @@ struct SettingsView: View {
     /// — see AddIndicatorView.swift) is open.
     @State private var showingAddIndicator = false
 
+    /// The list of settings pages and actions.
     var body: some View {
         NavigationStack {
             List {
@@ -114,6 +124,7 @@ struct AppearanceSettingsView: View {
     /// The user's chosen display theme, persisted under the "appTheme" key.
     @AppStorage("appTheme") private var theme = AppTheme.system
 
+    /// The theme picker.
     var body: some View {
         List {
             // .labelsHidden() — see UnitsSettingsView's matching comment;
@@ -139,10 +150,14 @@ struct AppearanceSettingsView: View {
 struct UnitsSettingsView: View {
     /// The user's chosen display units — see UnitPreferences.swift.
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The chosen pressure unit.
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
+    /// The chosen wind-speed unit.
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    /// The chosen rain unit.
     @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
+    /// One picker section each for temperature, pressure, wind speed and rainfall.
     var body: some View {
         List {
             // Each Picker keeps its title (VoiceOver still needs one) but
@@ -202,6 +217,7 @@ struct ForecastSourceSettingsView: View {
     /// The stored choice — see ForecastModel.swift. Unknown values read as Automatic.
     @AppStorage(ForecastModel.storageKey) private var forecastModelRaw = ForecastModel.defaultStorageValue
 
+    /// The forecast source picker.
     var body: some View {
         List {
             Section {
@@ -232,6 +248,7 @@ struct WindArrowsSettingsView: View {
     /// The stored choice — see WindArrows.swift. Unknown values read as "from".
     @AppStorage(WindArrowConvention.storageKey) private var conventionRaw = WindArrowConvention.defaultStorageValue
 
+    /// The arrow direction picker.
     var body: some View {
         List {
             Section {
@@ -269,6 +286,7 @@ struct TileOrderSettingsView: View {
     /// The rows as currently arranged on this page.
     @State private var items: [TileOrderItem] = []
 
+    /// The reorderable list of tiles with switches and a reset button.
     var body: some View {
         List {
             if items.isEmpty {
@@ -347,6 +365,7 @@ struct TileOrderSettingsView: View {
 /// The note under the rainfall picker. A picker's rows can't hold links, so
 /// "smoot" is linked here instead.
 private struct SmootNote: View {
+    /// The linked smoot definition.
     var body: some View {
         Text((try? AttributedString(markdown: "1 [smoot](https://en.wiktionary.org/wiki/smoot) = 1.7018 m")) ?? "1 smoot = 1.7018 m")
     }

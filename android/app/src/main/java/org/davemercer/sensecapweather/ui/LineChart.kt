@@ -1,3 +1,11 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/ui/LineChart.kt
+//
+// Purpose:
+//   The Canvas history chart with zoom, scroll and tap inspection, and its axis tick maths.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.ui
 
 import androidx.compose.foundation.Canvas
@@ -56,7 +64,10 @@ private const val TICK_COUNT = 5
 
 /**
  * "Nice" axis ticks (1, 2, 5 × 10ⁿ steps) covering [low, high].
- * @return ascending tick values.
+ * @param low axis minimum.
+ * @param high axis maximum.
+ * @param count about how many steps (> 0).
+ * @return ascending tick values; just [low] when high ≤ low.
  */
 fun niceTicks(low: Double, high: Double, count: Int = TICK_COUNT): List<Double> {
     if (high <= low) return listOf(low)
@@ -157,6 +168,11 @@ fun LineChart(
     ) {
         val plot = Rect(Y_AXIS_DP.dp.toPx(), 8.dp.toPx(), size.width, size.height - X_AXIS_DP.dp.toPx())
         if (plot.width <= 0 || plot.height <= 0) return@Canvas
+        /**
+         * Maps a data point to canvas coordinates.
+         * @param p the point.
+         * @return its pixel position.
+         */
         fun px(p: HistoryPoint) = Offset(
             (plot.left + (p.date.epochSecond - x0) / (x1 - x0) * plot.width).toFloat(),
             (plot.bottom - (p.value - yLow) / (yHigh - yLow) * plot.height).toFloat(),

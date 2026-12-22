@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Networking/AirQualityClientTests.cs
+//
+// Purpose:
+//   Tests for the Open-Meteo air-quality client with a mocked HttpClient.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using System.Net;
 using System.Text;
@@ -16,9 +24,12 @@ namespace SenseCAP_WeatherTests.Networking;
 [TestClass]
 public sealed class AirQualityClientTests
 {
+    /// <summary>Stub handler behind the client under test.</summary>
     private MockHttpMessageHandler _handler = null!;
+    /// <summary>The client under test.</summary>
     private AirQualityClient _client = null!;
 
+    /// <summary>Creates a client on a mocked HttpClient for each test.</summary>
     [TestInitialize]
     public void Setup()
     {
@@ -27,15 +38,20 @@ public sealed class AirQualityClientTests
         _client = new AirQualityClient(httpClient);
     }
 
+    /// <summary>Builds a JSON response.</summary>
+    /// <param name="body">Response body.</param>
+    /// <returns>The response, status 200.</returns>
     private static HttpResponseMessage JsonResponse(string body) => new(HttpStatusCode.OK)
     {
         Content = new StringContent(body, Encoding.UTF8, "application/json"),
     };
 
     /// <summary>FetchCurrentAsync must parse the AQI/PM2.5/PM10/time fields from the "current" block.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchCurrentParsesReading()
     {
+        // Canned current-conditions response.
         const string body = """{"current": {"time": "2024-01-01T00:00", "us_aqi": 62, "pm2_5": 14.7, "pm10": 15.3}}""";
         _handler.Handler = _ => JsonResponse(body);
 
@@ -46,9 +62,11 @@ public sealed class AirQualityClientTests
     }
 
     /// <summary>FetchForecastAsync must bucket hourly values by epoch-ms and track each UTC calendar date's max AQI.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchForecastBucketsDailyMax()
     {
+        // Canned hourly AQI forecast: two readings on one day.
         const string body = """
         {"hourly": {"time": ["2024-01-01T00:00", "2024-01-01T12:00"], "us_aqi": [40, 90]}}
         """;
@@ -59,6 +77,7 @@ public sealed class AirQualityClientTests
     }
 
     /// <summary>FetchHistoryAsync must trim results to the requested range's window even when Open-Meteo returns extra padding days.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
     public async Task FetchHistoryTrimsToWindow()
     {

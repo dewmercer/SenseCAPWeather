@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Views/NWSAlertViews.cs
+//
+// Purpose:
+//   The National Weather Service alert banners and the alert detail dialog, built in
+//   code.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -115,6 +124,7 @@ public static class NWSAlertViews
 /// </summary>
 public sealed class NWSAlertWindow : Window
 {
+    /// <summary>Builds the dialog.</summary>
     /// <param name="alert">The alert to show.</param>
     public NWSAlertWindow(NWSAlert alert)
     {
@@ -175,10 +185,15 @@ public sealed class NWSAlertWindow : Window
     }
 
     /// <summary>A wrapped body paragraph.</summary>
+    /// <param name="text">The paragraph.</param>
+    /// <param name="weight">Font weight.</param>
+    /// <returns>The text block.</returns>
     private static TextBlock Paragraph(string text, FontWeight weight) =>
         new() { Text = text, FontSize = 13, FontWeight = weight, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
 
     /// <summary>A wrapped grey line (times, area, issuer).</summary>
+    /// <param name="text">The line.</param>
+    /// <returns>The text block.</returns>
     private static TextBlock Secondary(string text)
     {
         var block = new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
@@ -187,6 +202,8 @@ public sealed class NWSAlertWindow : Window
     }
 
     /// <summary>Adds one paragraph per "\n\n"-separated block of <see cref="NWSAlert.Reflow"/> output.</summary>
+    /// <param name="panel">Where to add them.</param>
+    /// <param name="text">The re-flowed text; "" adds nothing.</param>
     private static void AddParagraphs(Panel panel, string text)
     {
         if (text.Length == 0)

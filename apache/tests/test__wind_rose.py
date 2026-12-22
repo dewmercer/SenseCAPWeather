@@ -1,3 +1,12 @@
+# apache/tests/test__wind_rose.py
+#
+# Purpose:
+#   Unit tests for _wind_rose: pairing, binning and SVG rendering.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_wind_rose.py: pairing, binning and the SVG."""
 import unittest
 

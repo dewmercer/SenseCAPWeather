@@ -1,3 +1,11 @@
+# daemons/publishers/mqtt/tests/test_publisher.py
+#
+# Purpose:
+#   Unit tests for the MQTT publisher daemon: data file, marker file, check
+#   decisions and main().
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/mqtt/src/publisher.py.
 
 Covers _read_data_file()'s missing/corrupt/incomplete-file handling, the
@@ -42,13 +50,26 @@ class _TempDirTestCase(unittest.TestCase):
         self.addCleanup(env.stop)
 
     def write_data(self, envelope):
-        """Writes `envelope` as the data file's JSON."""
+        """Writes `envelope` as the data file's JSON.
+
+        Args:
+            envelope (dict): JSON-serializable data file contents.
+        """
         with open(self.data_path, "w", encoding="utf-8") as f:
             json.dump(envelope, f)
 
 
 def _envelope(timestamp_ms=2000, eui="2CF7F1C072300173", status=None):
-    """Returns a poller-shaped data file with one temperature point."""
+    """Returns a poller-shaped data file with one temperature point.
+
+    Args:
+        timestamp_ms (int): Reading time, epoch milliseconds.
+        eui (str): Device EUI.
+        status (dict | None): ``station_status`` to include, or None to omit it.
+
+    Returns:
+        dict: The data file contents.
+    """
     envelope = {"device_eui": eui, "timestamp_ms": timestamp_ms,
                 "data": [{"points": [{"measurement_id": "4097", "measurement_value": 20}]}]}
     if status is not None:

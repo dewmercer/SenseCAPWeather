@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/models/DerivedValues.kt
+//
+// Purpose:
+//   Weather values derived from readings: heat index, wind chill, degree days, solar radiation and
+//   evapotranspiration.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.models
 
 import org.davemercer.sensecapweather.formatting.roundHalfAwayFromZero
@@ -57,6 +66,8 @@ object DerivedValues {
 
     /**
      * NWS wind chill.
+     * @param airC air temperature °C, or null.
+     * @param windMetersPerSecond wind speed m/s, or null.
      * @return °C to 0.1, or null when missing input, above 50 °F, or under 3 mph.
      */
     fun windChillC(airC: Double?, windMetersPerSecond: Double?): Double? {
@@ -71,6 +82,8 @@ object DerivedValues {
 
     /**
      * Heating and cooling degree days from a day's low and high, 65 °F base.
+     * @param minC the day's low, °C.
+     * @param maxC the day's high, °C.
      * @return (heating, cooling), each ≥ 0, in °C-days.
      */
     fun degreeDays(minC: Double, maxC: Double): Pair<Double, Double> {
@@ -96,6 +109,10 @@ object DerivedValues {
 
     /**
      * FAO-56 Hargreaves reference evapotranspiration.
+     * @param minC the day's low, °C.
+     * @param maxC the day's high, °C.
+     * @param latitude degrees.
+     * @param dayOfYear 1…366.
      * @return ET₀ in mm/day to 0.1, ≥ 0.
      */
     fun hargreavesET0(minC: Double, maxC: Double, latitude: Double, dayOfYear: Int): Double {

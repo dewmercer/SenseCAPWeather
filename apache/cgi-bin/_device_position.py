@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/_device_position.py
+#
+# Purpose:
+#   The station's registered position and name, from SenseCAP's view_devices
+#   Device Management API, cached.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """SenseCAP Device Management API — view_devices (POST), used to look up
 the weather station's own registered position and display name.
 

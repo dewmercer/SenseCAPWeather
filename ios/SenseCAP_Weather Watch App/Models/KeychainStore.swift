@@ -1,3 +1,11 @@
+// ios/SenseCAP_Weather Watch App/Models/KeychainStore.swift
+//
+// Purpose:
+//   KeychainStore, a minimal wrapper over Keychain Services for string secrets.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import Security
 
@@ -15,6 +23,7 @@ enum KeychainStore {
     /// - Parameters:
     ///   - value: The UTF-8 string to store.
     ///   - key: The account name to store it under (see `baseQuery(forKey:)`).
+    /// - Returns: Nothing; Keychain failures are ignored.
     static func set(_ value: String, forKey key: String) {
         let data = Data(value.utf8)
         var query = baseQuery(forKey: key)
@@ -47,6 +56,7 @@ enum KeychainStore {
     /// Removes a stored secret, if any exists under `key`.
     ///
     /// - Parameter key: The account name to remove.
+    /// - Returns: Nothing; Keychain failures are ignored.
     static func delete(forKey key: String) {
         let query = baseQuery(forKey: key)
         SecItemDelete(query as CFDictionary)

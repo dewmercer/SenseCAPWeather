@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# daemons/publishers/awekas/src/awekas_client.py
+#
+# Purpose:
+#   Builds AWEKAS's semicolon-separated upload string, sends it, masks the
+#   password hash in logs and interprets the response.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """AWEKAS upload client.
 
 AWEKAS's upload is one ``GET <host>?val=<fields>`` (default host

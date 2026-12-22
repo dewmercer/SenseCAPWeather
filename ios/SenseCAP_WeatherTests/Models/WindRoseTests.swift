@@ -1,9 +1,22 @@
+// ios/SenseCAP_WeatherTests/Models/WindRoseTests.swift
+//
+// Purpose:
+//   Unit tests for wind rose pairing, binning and history limits.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 
 /// Tests for `WindRose` (the same cases as apache/tests/test__wind_rose.py).
 final class WindRoseTests: XCTestCase {
     /// A reading at `seconds` past the epoch.
+    ///
+    /// - Parameters:
+    ///   - seconds: Seconds since 1970.
+    ///   - value: The reading's value.
+    /// - Returns: The timed value.
     private func at(_ seconds: TimeInterval, _ value: Double) -> TimedValue {
         TimedValue(date: Date(timeIntervalSince1970: seconds), value: value)
     }

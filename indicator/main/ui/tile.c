@@ -1,3 +1,10 @@
+// indicator/main/ui/tile.c
+// Purpose:
+//   Implementation of ui/tile.h: tile layout, value formatting and the secondary low/high,
+//   trend and feels-like lines.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "tile.h"
 
 #include <stdio.h>

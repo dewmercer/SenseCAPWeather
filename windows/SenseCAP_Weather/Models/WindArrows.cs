@@ -34,6 +34,7 @@ public static class WindArrowConventionExtensions
     /// <summary>The string persisted for a convention.</summary>
     /// <param name="convention">The convention to persist.</param>
     /// <returns>"from" or "to".</returns>
+    /// <exception cref="KeyNotFoundException">When <paramref name="convention"/> is not a defined <see cref="WindArrowConvention"/> value.</exception>
     public static string ToStorage(this WindArrowConvention convention) => StorageValues[convention];
 
     /// <summary>Parses a persisted string.</summary>
@@ -138,6 +139,7 @@ public static class WindArrows
         var span = Math.Max((end - start).TotalSeconds, 1);
         var width = span / buckets;
 
+        // Index of the bucket holding a date; the window's end falls in the last bucket.
         int IndexOf(DateTimeOffset date) => Math.Min((int)((date - start).TotalSeconds / width), buckets - 1);
 
         var directionBuckets = Enumerable.Range(0, buckets).Select(_ => new List<double>()).ToArray();

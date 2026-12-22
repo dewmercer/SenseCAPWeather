@@ -1,3 +1,11 @@
+// macos/SenseCAP_WeatherTests/Models/CredentialsTests.swift
+//
+// Purpose:
+//   Unit tests for CredentialsStore's saving, reloading and clearing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 @testable import SenseCAP_Weather
 

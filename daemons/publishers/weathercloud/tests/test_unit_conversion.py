@@ -1,3 +1,10 @@
+# daemons/publishers/weathercloud/tests/test_unit_conversion.py
+#
+# Purpose:
+#   Unit tests for the SenseCAP-to-Weathercloud field conversions.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/weathercloud/src/unit_conversion.py.
 
 Covers the ×10 field conversions, the computed dew point / wind chill /
@@ -15,7 +22,14 @@ import unit_conversion as uc
 
 
 def reading(**values):
-    """A one-channel SenseCAP data array from measurement_id=value keyword args (ids prefixed 'm')."""
+    """A one-channel SenseCAP data array from measurement_id=value keyword args (ids prefixed 'm').
+
+    Args:
+        **values: ``m<measurement_id>=measurement_value`` pairs.
+
+    Returns:
+        list: One channel holding one point per keyword argument.
+    """
     return [{"points": [{"measurement_id": k[1:], "measurement_value": v} for k, v in values.items()]}]
 
 

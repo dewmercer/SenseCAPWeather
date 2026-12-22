@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/AirQuality.cs
+//
+// Purpose:
+//   The current air-quality reading and hourly/daily AQI forecast types, and the
+//   U.S. EPA AQI tiers with their labels and badge severities.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using SenseCAP_Weather.Support;
 
@@ -41,6 +50,9 @@ public enum AQIRisk
 public static class AQIRiskExtensions
 {
     /// <summary>Human-readable label for an <see cref="AQIRisk"/> tier.</summary>
+    /// <param name="risk">The tier to label.</param>
+    /// <returns>The localized tier name.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="risk"/> is not a defined <see cref="AQIRisk"/> value.</exception>
     public static string Label(this AQIRisk risk) => risk switch
     {
         AQIRisk.Good => Loc.T("Good"),
@@ -53,6 +65,9 @@ public static class AQIRiskExtensions
     };
 
     /// <summary>The badge color tier this AQI category renders in.</summary>
+    /// <param name="risk">The tier to color.</param>
+    /// <returns>The badge severity for the tier.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="risk"/> is not a defined <see cref="AQIRisk"/> value.</exception>
     public static Severity SeverityFor(this AQIRisk risk) => risk switch
     {
         AQIRisk.Good => Severity.Good,

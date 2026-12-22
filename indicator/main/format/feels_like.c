@@ -1,3 +1,9 @@
+// indicator/main/format/feels_like.c
+// Purpose:
+//   Implementation of format/feels_like.h: NWS wind chill and heat index.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #include "feels_like.h"
 
 #include <math.h>

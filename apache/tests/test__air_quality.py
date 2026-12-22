@@ -1,3 +1,13 @@
+# apache/tests/test__air_quality.py
+#
+# Purpose:
+#   Unit tests for _air_quality: AQI tiers, current, history and forecast
+#   fetching, hourly lookup and HTTP errors.
+#   Test methods take no arguments and return None; each raises AssertionError
+#   when an expectation is not met.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/_air_quality.py.
 
 Covers aqi_tier()'s EPA tier boundaries, get_air_quality()'s cache

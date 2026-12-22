@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 #
-# install.sh — install the SenseCAP Weather Poller daemon on Ubuntu 26
-# Server (or any systemd-based Debian/Ubuntu host).
+# daemons/poller/installer/install.sh
+#
+# Purpose:
+#   Install the SenseCAP Weather Poller daemon on Ubuntu 26 Server (or any
+#   systemd-based Debian/Ubuntu host). Exits 0 on success or --help,
+#   non-zero on any failure.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 #
 # What it does:
 #   1. Installs python3 (stdlib only — no pip packages needed, matching
@@ -50,19 +57,33 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # Defaults / argument parsing
 # ---------------------------------------------------------------------------
+# Directory the app is deployed to (--install-dir).
 INSTALL_DIR="/opt/sensecap-weather"
+# Repo checkout to deploy from (--source-dir); empty = auto-detect.
 SOURCE_DIR=""
+# Git URL to clone as the source (--repo-url); empty = none.
 REPO_URL=""
+# Branch cloned with --repo-url.
 BRANCH="main"
+# System account the daemon runs as (--service-user).
 SERVICE_USER="sensecap"
+# 1 = never prompt (--non-interactive); 0 or 1.
 NON_INTERACTIVE=0
+# SenseCAP device EUI (--device-eui).
 DEVICE_EUI=""
+# SenseCAP Application (API) ID (--api-id).
 API_ID=""
+# SenseCAP API key (--api-key).
 API_KEY=""
+# Polling interval in seconds (--poll-interval); at least
+# MIN_POLL_INTERVAL_SECONDS.
 POLL_INTERVAL=""
 
+# Smallest accepted polling interval, in seconds (6 minutes).
 MIN_POLL_INTERVAL_SECONDS=360
 
+# usage: print this script's header comment as help text on stdout.
+# Takes no arguments; returns awk's exit status.
 usage() { awk '/^#!/{next} /^set -euo pipefail/{exit} {sub(/^# ?/,""); print}' "$0"; }
 
 while [[ $# -gt 0 ]]; do
@@ -82,8 +103,12 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# log: print a progress message. $1..: message text. Returns 0.
 log()  { echo -e "\033[1;32m==>\033[0m $*"; }
+# warn: print a warning to stderr. $1..: message text. Returns 0.
 warn() { echo -e "\033[1;33m==> WARNING:\033[0m $*" >&2; }
+# die: print an error to stderr and exit the script with status 1.
+# $1..: message text.
 die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
@@ -92,19 +117,32 @@ die()  { echo -e "\033[1;31m==> ERROR:\033[0m $*" >&2; exit 1; }
 # these flags (or appends to ROLLBACK_PATHS) only once it has actually made
 # a change, so rollback() only undoes what this run really did.
 # ---------------------------------------------------------------------------
+# Rollback flag, 0 or 1: this run created the service account.
 CREATED_SERVICE_USER=0
+# Rollback flag, 0 or 1: INSTALL_DIR existed before this run.
 INSTALL_DIR_PREEXISTED=0
+# Rollback flag, 0 or 1: CONFIG_DIR existed before this run.
 CONFIG_DIR_PREEXISTED=0
+# Rollback flag, 0 or 1: LOG_DIR_PATH existed before this run.
 LOG_DIR_PREEXISTED=0
+# Rollback flag, 0 or 1: this run wrote the systemd unit.
 INSTALLED_SERVICE_UNIT=0
+# Rollback flag, 0 or 1: this run enabled the service.
 ENABLED_SERVICE=0
+# 1 once the install has finished, which disables rollback; 0 or 1.
 INSTALL_SUCCEEDED=0
 
+# Where this daemon's systemd unit is installed.
 SERVICE_UNIT_PATH="/etc/systemd/system/sensecap-poller.service"
+# Configuration directory shared by all SenseCAP daemons.
 CONFIG_DIR="/etc/sensecap-weather"
+# This daemon's configuration file.
 CONFIG_FILE="$CONFIG_DIR/poller.ini"
+# Log directory shared by all SenseCAP daemons.
 LOG_DIR_PATH="/var/log/sensecap-weather"
 
+# rollback: EXIT trap that undoes what this run changed, unless the install
+# succeeded. Reads the rollback flags above; takes no arguments; returns 0.
 rollback() {
     [[ "$INSTALL_SUCCEEDED" -eq 1 ]] && return
     warn "Install failed — undoing changes made so far ..."
@@ -164,12 +202,14 @@ fi
 if [[ -n "$REPO_URL" ]]; then
     [[ -n "$SOURCE_DIR" ]] && die "Use either --repo-url or --source-dir, not both."
     command -v git >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq git; }
+    # Temporary directory --repo-url is cloned into.
     CLONE_DIR="$(mktemp -d)"
     log "Cloning $REPO_URL (branch $BRANCH) into $CLONE_DIR ..."
     git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$CLONE_DIR"
     SOURCE_DIR="$CLONE_DIR"
 elif [[ -z "$SOURCE_DIR" ]]; then
     # Auto-detect: this script lives at <repo>/daemons/poller/installer/install.sh
+    # Directory holding this script.
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     SOURCE_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 fi

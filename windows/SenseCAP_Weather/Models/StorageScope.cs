@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Models/StorageScope.cs
+//
+// Purpose:
+//   The optional suffix that moves the app's settings and credentials to a separate
+//   location, for test runs.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 namespace SenseCAP_Weather.Models;
 
 /// <summary>
@@ -28,6 +37,8 @@ public static class StorageScope
     /// <summary>The suffix to append, including its leading separator — or an empty string when <see cref="EnvironmentVariable"/> is unset or blank.</summary>
     public static readonly string Suffix = Resolve();
 
+    /// <summary>Builds the suffix from the environment variable.</summary>
+    /// <returns>"." plus the trimmed value, or "" when unset or blank.</returns>
     private static string Resolve()
     {
         var value = Environment.GetEnvironmentVariable(EnvironmentVariable);

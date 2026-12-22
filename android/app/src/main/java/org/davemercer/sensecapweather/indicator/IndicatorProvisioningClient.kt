@@ -1,3 +1,12 @@
+// android/app/src/main/java/org/davemercer/sensecapweather/indicator/IndicatorProvisioningClient.kt
+//
+// Purpose:
+//   BLE scanning and provisioning of a SenseCAP Indicator, plus the language tag sent to it, the failure
+//   type and the discovered-device model.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 package org.davemercer.sensecapweather.indicator
 
 import android.Manifest
@@ -32,6 +41,7 @@ object IndicatorLanguage {
     private val SIMPLE = setOf("fr", "de", "es", "it", "nl")
 
     /**
+     * Maps a locale to the tag the firmware understands.
      * @param locale the app's current locale.
      * @return "fr"/"de"/"es"/"it"/"nl", "pt-BR" for Brazil, "pt-PT" for other Portuguese, else "en".
      */
@@ -42,24 +52,34 @@ object IndicatorLanguage {
     }
 }
 
+/**
+ * A pairing failure.
+ * @param message user-facing (translated) description.
+ */
 /** A pairing failure with a user-facing message. */
 class IndicatorProvisioningException(message: String) : Exception(message)
 
 /**
  * One Indicator advertising over BLE.
  * @property name its advertised name, e.g. "PROV_1A2B3C".
+ * @property device the Bluetooth device to connect to.
+ * @property serviceUuid the first service UUID it advertises, needed to connect.
  */
 data class DiscoveredIndicator(val name: String, val device: BluetoothDevice, val serviceUuid: String)
 
 /**
- * Pairs a SenseCAP Indicator over Espressif's BLE wifi_provisioning/protocomm protocol — the
- * Android counterpart of IndicatorProvisioningClient.swift, using Espressif's own Android library:
- * Security 1 with proof-of-possession "abcd1234", the SenseCAP credentials (and app language) sent
- * to the "sensecap-creds" custom endpoint first, then Wi-Fi.
+ * Pairs a SenseCAP Indicator over Espressif's BLE wifi_provisioning/protocomm protocol — the Android counterpart of
+ * IndicatorProvisioningClient.swift, using Espressif's own Android library: Security 1 with proof-of-possession
+ * "abcd1234", the SenseCAP credentials (and app language) sent to the "sensecap-creds" custom endpoint first, then
+ * Wi-Fi.
+ * @param context any context; used for permissions, strings and the library's manager.
  */
 class IndicatorProvisioningClient(private val context: Context) {
+    /** The Espressif library's provisioning manager. */
     private val manager = ESPProvisionManager.getInstance(context.applicationContext)
+    /** Backing state of [discovered]. */
     private val _discovered = MutableStateFlow<List<DiscoveredIndicator>>(emptyList())
+    /** Backing state of [scanning]. */
     private val _scanning = MutableStateFlow(false)
 
     /** Indicators found by the current/last scan. */
@@ -76,19 +96,31 @@ class IndicatorProvisioningClient(private val context: Context) {
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
 
+    /** Clears the device list and starts a BLE scan for devices named "PROV_…" (needs [requiredPermissions]). */
     /** Starts a BLE scan for devices named "PROV_…" (needs [requiredPermissions]). */
     @SuppressLint("MissingPermission")
     fun startScanning() {
         _discovered.value = emptyList()
         _scanning.value = true
         manager.searchBleEspDevices(DEVICE_PREFIX, object : BleScanListener {
+            /** Scan could not start: marks scanning as over. */
             override fun scanStartFailed() { _scanning.value = false }
+            /**
+             * Adds a newly seen device to [discovered]; ignores one without an advertised name or service UUID.
+             * @param device the Bluetooth device found.
+             * @param scanResult its advertisement data.
+             */
             override fun onPeripheralFound(device: BluetoothDevice, scanResult: ScanResult) {
                 val name = scanResult.scanRecord?.deviceName ?: return
                 val uuid = scanResult.scanRecord?.serviceUuids?.firstOrNull()?.toString() ?: return
                 if (_discovered.value.none { it.name == name }) _discovered.value = _discovered.value + DiscoveredIndicator(name, device, uuid)
             }
+            /** Scan finished: marks scanning as over. */
             override fun scanCompleted() { _scanning.value = false }
+            /**
+             * Scan failed: marks scanning as over.
+             * @param e the cause (ignored).
+             */
             override fun onFailure(e: Exception) { _scanning.value = false }
         })
     }
@@ -101,8 +133,13 @@ class IndicatorProvisioningClient(private val context: Context) {
     }
 
     /**
-     * Connects, sends the SenseCAP credentials, then the Wi-Fi network.
-     * @throws IndicatorProvisioningException with a translated message on any failure.
+     * Connects, sends the SenseCAP credentials, then the Wi-Fi network, and always disconnects afterwards.
+     * @param credentials the SenseCAP credentials to hand over.
+     * @param ssid Wi-Fi network name the Indicator should join.
+     * @param passPhrase that network's password.
+     * @param indicator the scanned device to pair.
+     * @throws IndicatorProvisioningException with a translated message when connecting, sending the credentials or
+     *     joining Wi-Fi fails.
      */
     suspend fun provision(credentials: Credentials, ssid: String, passPhrase: String, indicator: DiscoveredIndicator) {
         val device = manager.createESPDevice(ESPConstants.TransportType.TRANSPORT_BLE, ESPConstants.SecurityType.SECURITY_1)
@@ -116,10 +153,20 @@ class IndicatorProvisioningClient(private val context: Context) {
         }
     }
 
+    /**
+     * Connects and waits for the library's DeviceConnectionEvent.
+     * @param device the library's handle for the Indicator.
+     * @param indicator the scanned device and its service UUID.
+     * @throws IndicatorProvisioningException if the event reports anything but a successful connection.
+     */
     /** Waits for the library's DeviceConnectionEvent after connecting. */
     @SuppressLint("MissingPermission")
     private suspend fun connect(device: ESPDevice, indicator: DiscoveredIndicator) = suspendCancellableCoroutine { continuation ->
         val subscriber = object {
+            /**
+             * Resumes the waiting coroutine according to the connection event.
+             * @param event the library's connection event.
+             */
             @Subscribe(threadMode = ThreadMode.MAIN)
             fun onEvent(event: DeviceConnectionEvent) {
                 EventBus.getDefault().unregister(this)
@@ -140,6 +187,12 @@ class IndicatorProvisioningClient(private val context: Context) {
         device.connectBLEDevice(indicator.device, indicator.serviceUuid)
     }
 
+    /**
+     * Sends the credentials JSON to the custom endpoint; the firmware answers "SUCCESS".
+     * @param device a connected device.
+     * @param credentials the SenseCAP credentials to send.
+     * @throws IndicatorProvisioningException if sending fails or the reply isn't "SUCCESS".
+     */
     /** Sends the credentials JSON; the firmware answers "SUCCESS". */
     private suspend fun sendCredentials(device: ESPDevice, credentials: Credentials) = suspendCancellableCoroutine { continuation ->
         val payload = JSONObject()
@@ -149,6 +202,10 @@ class IndicatorProvisioningClient(private val context: Context) {
             .put("language", IndicatorLanguage.tag(context.resources.configuration.locales[0]))
             .toString().toByteArray(Charsets.UTF_8)
         device.sendDataToCustomEndPoint(CUSTOM_ENDPOINT, payload, object : ResponseListener {
+            /**
+             * Checks the firmware's reply.
+             * @param returnData the reply bytes, or null when there is none.
+             */
             override fun onSuccess(returnData: ByteArray?) {
                 val reply = returnData?.toString(Charsets.UTF_8)?.trim('\u0000').orEmpty()
                 if (!continuation.isActive) return
@@ -158,6 +215,10 @@ class IndicatorProvisioningClient(private val context: Context) {
                 ))
             }
 
+            /**
+             * The send itself failed.
+             * @param e the cause.
+             */
             override fun onFailure(e: Exception) {
                 if (continuation.isActive) continuation.resumeWithException(IndicatorProvisioningException(
                     context.getString(R.string.indicator_credentials_rejected, e.localizedMessage.orEmpty()),
@@ -166,21 +227,55 @@ class IndicatorProvisioningClient(private val context: Context) {
         })
     }
 
+    /**
+     * Sends the Wi-Fi network and waits for the Indicator to join it.
+     * @param device a connected device.
+     * @param ssid network name.
+     * @param passPhrase network password.
+     * @throws IndicatorProvisioningException if any provisioning step fails.
+     */
     /** Sends the Wi-Fi network and waits for the Indicator to join it. */
     private suspend fun provisionWiFi(device: ESPDevice, ssid: String, passPhrase: String) = suspendCancellableCoroutine { continuation ->
+        /**
+         * Fails the waiting coroutine, if still active.
+         * @param message the underlying error text, or null.
+         */
         fun fail(message: String?) {
             if (continuation.isActive) continuation.resumeWithException(IndicatorProvisioningException(
                 context.getString(R.string.indicator_wifi_failed, message.orEmpty()),
             ))
         }
         device.provision(ssid, passPhrase, object : ProvisionListener {
+            /**
+             * The secure session could not be created.
+             * @param e the cause.
+             */
             override fun createSessionFailed(e: Exception) = fail(e.localizedMessage)
+            /** Progress callback; nothing to do. */
             override fun wifiConfigSent() = Unit
+            /**
+             * Sending the Wi-Fi settings failed.
+             * @param e the cause.
+             */
             override fun wifiConfigFailed(e: Exception) = fail(e.localizedMessage)
+            /** Progress callback; nothing to do. */
             override fun wifiConfigApplied() = Unit
+            /**
+             * Applying the Wi-Fi settings failed.
+             * @param e the cause.
+             */
             override fun wifiConfigApplyFailed(e: Exception) = fail(e.localizedMessage)
+            /**
+             * The Indicator reported that it could not join.
+             * @param failureReason the device's reason.
+             */
             override fun provisioningFailedFromDevice(failureReason: ESPConstants.ProvisionFailureReason) = fail(failureReason.name)
+            /** The Indicator joined the network: resumes the coroutine. */
             override fun deviceProvisioningSuccess() { if (continuation.isActive) continuation.resume(Unit) }
+            /**
+             * Any other provisioning failure.
+             * @param e the cause.
+             */
             override fun onProvisioningFailed(e: Exception) = fail(e.localizedMessage)
         })
     }

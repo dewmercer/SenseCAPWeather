@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+# apache/cgi-bin/current_weather_txt.py
+#
+# Purpose:
+#   CGI endpoint rendering the latest readings and alerts as a plain HTML
+#   page.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """CGI endpoint: GET /current_weather_txt
 
 Fetches the latest telemetry from SenseCAP (like view_latest_telemetry_data)

@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Formatting/UnitConversionTests.cs
+//
+// Purpose:
+//   Tests for the unit conversions, the unit enums and ReadingFormatter.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Globalization;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Formatting;
@@ -199,7 +207,7 @@ public sealed class ReadingFormatterTests
         Assert.AreEqual("3.6 km/h", kph);
     }
 
-    /// <summary>Peak Wind Gust must render converted the same way as Wind Speed.</summary>
+    /// <summary>Rain must render in whichever RainUnit is selected.</summary>
     [TestMethod]
     public void RainRendersSelectedUnit()
     {
@@ -210,6 +218,7 @@ public sealed class ReadingFormatterTests
         Assert.AreEqual("0.00015 smoots", ReadingFormatter.DisplayString("4213", 0.254, "mm", smoots));
     }
 
+    /// <summary>Peak Wind Gust must render converted the same way as Wind Speed.</summary>
     [TestMethod]
     public void PeakWindGustRendersSelectedUnit()
     {

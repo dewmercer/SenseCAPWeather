@@ -1,3 +1,11 @@
+// windows/SenseCAP_WeatherTests/Networking/RainViewerClientTests.cs
+//
+// Purpose:
+//   Tests for RainViewer response parsing and tile maths.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SenseCAP_Weather.Networking;

@@ -1,3 +1,8 @@
+// indicator/main/storage/theme_store.h
+// Purpose:
+//   Interface for saving and loading the Light/Dark theme in NVS.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include "esp_err.h"

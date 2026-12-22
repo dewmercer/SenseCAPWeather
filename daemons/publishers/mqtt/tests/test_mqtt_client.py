@@ -1,3 +1,11 @@
+# daemons/publishers/mqtt/tests/test_mqtt_client.py
+#
+# Purpose:
+#   Unit tests for the MQTT packet encoders and batch publishing against a fake
+#   broker.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 """Tests for daemons/publishers/mqtt/src/mqtt_client.py.
 
 Covers the packet encoders against byte sequences worked out from the MQTT
@@ -81,7 +89,16 @@ class FakeBroker:
     """
 
     def __init__(self, connack_code=0, puback_offset=0):
-        """Opens the listening socket; call start() to begin serving."""
+        """Opens the listening socket; call start() to begin serving.
+
+        Args:
+            connack_code (int | None): CONNACK return code (0-255), or None to
+                hang up without answering CONNECT.
+            puback_offset (int): Added to every PUBACK's packet id.
+
+        Raises:
+            OSError: If the listening socket can't be opened.
+        """
         self.connack_code = connack_code
         self.puback_offset = puback_offset
         self.packets = []
@@ -132,7 +149,16 @@ class PublishBatchTests(unittest.TestCase):
     """End-to-end tests of publish_batch() against FakeBroker."""
 
     def _cfg(self, port, username="user", password="secret"):
-        """Returns a config dict pointing at a local broker on `port`."""
+        """Returns a config dict pointing at a local broker on `port`.
+
+        Args:
+            port (int): The broker's TCP port.
+            username (str): Broker user name.
+            password (str): Broker password.
+
+        Returns:
+            dict: The keys publish_batch() reads.
+        """
         return {"host": "127.0.0.1", "port": port, "tls": False, "username": username,
                 "password": password, "client_id": "test-client"}
 

@@ -1,3 +1,12 @@
+// windows/SenseCAP_Weather/Networking/NWSClient.cs
+//
+// Purpose:
+//   Client for the National Weather Service hourly and daily forecasts and the
+//   exception it throws.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 using System.Net.Http;
 using System.Globalization;
 using System.Net.Http.Headers;
@@ -23,9 +32,16 @@ public enum NWSErrorKind
 /// <summary>Thrown by <see cref="NWSClient"/>'s methods on any request/response failure.</summary>
 public sealed class NWSException : Exception
 {
+    /// <summary>Which failure mode this is.</summary>
     public NWSErrorKind Kind { get; }
+    /// <summary>HTTP status code for <see cref="NWSErrorKind.Http"/>; otherwise null.</summary>
     public int? HttpStatusCode { get; }
 
+    /// <summary>Creates the exception; use the static factories.</summary>
+    /// <param name="kind">Failure mode.</param>
+    /// <param name="message">Localized message.</param>
+    /// <param name="httpStatusCode">HTTP status, or null.</param>
+    /// <param name="inner">Underlying exception, or null.</param>
     private NWSException(NWSErrorKind kind, string message, int? httpStatusCode = null, Exception? inner = null)
         : base(message, inner)
     {
@@ -33,15 +49,25 @@ public sealed class NWSException : Exception
         HttpStatusCode = httpStatusCode;
     }
 
+    /// <summary>Builds the error for an unsuccessful status.</summary>
+    /// <param name="statusCode">The HTTP status code.</param>
+    /// <returns>The exception.</returns>
     public static NWSException Http(int statusCode) =>
         new(NWSErrorKind.Http, Loc.F("National Weather Service returned HTTP {0}.", statusCode), statusCode);
 
+    /// <summary>Builds the error for a transport failure.</summary>
+    /// <param name="inner">The underlying exception.</param>
+    /// <returns>The exception.</returns>
     public static NWSException Network(Exception inner) =>
         new(NWSErrorKind.Network, Loc.F("Could not reach the National Weather Service: {0}", inner.Message), inner: inner);
 
+    /// <summary>Builds the error for an unexpected response.</summary>
+    /// <returns>The exception.</returns>
     public static NWSException MalformedResponse() =>
         new(NWSErrorKind.MalformedResponse, Loc.T("National Weather Service returned an unexpected response shape."));
 
+    /// <summary>Builds the error for a location with no forecast URLs.</summary>
+    /// <returns>The exception.</returns>
     public static NWSException NoForecastForLocation() =>
         new(NWSErrorKind.NoForecastForLocation, Loc.T("National Weather Service did not return forecast URLs for this location."));
 }
@@ -67,6 +93,7 @@ public sealed class NWSClient
     /// <summary>The HttpClient used to perform requests — real callers use the shared default; tests inject one built on a stub <see cref="HttpMessageHandler"/>.</summary>
     private readonly HttpClient _httpClient;
 
+    /// <summary>Creates the client.</summary>
     /// <param name="httpClient">Client to perform requests on. Defaults to a shared instance.</param>
     public NWSClient(HttpClient? httpClient = null)
     {
@@ -81,6 +108,8 @@ public sealed class NWSClient
     /// <param name="hours">How many upcoming hourly periods to return. Defaults to 24.</param>
     /// <returns>Up to <paramref name="hours"/> hourly forecast periods, in chronological order.</returns>
     /// <exception cref="NWSException">On any request/response failure, including <see cref="NWSErrorKind.NoForecastForLocation"/> for out-of-coverage coordinates.</exception>
+    /// <param name="cancellationToken">Cancels the requests.</param>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     public async Task<IReadOnlyList<HourlyForecastPeriod>> FetchHourlyAsync(
         double latitude, double longitude, int hours = 24, CancellationToken cancellationToken = default)
     {
@@ -128,13 +157,21 @@ public sealed class NWSClient
     {
         /// <summary>Anchor timestamp for this calendar date (the day period's start time, or the night period's if no day period exists yet).</summary>
         public DateTimeOffset Date;
+        /// <summary>Day-period temperature, or null.</summary>
         public int? High;
+        /// <summary>Night-period temperature, or null.</summary>
         public int? Low;
+        /// <summary>Temperature unit, "F" or "C".</summary>
         public string Unit = "F";
+        /// <summary>Condition icon; null until a period supplies it.</summary>
         public WeatherIconKey? IconKey;
+        /// <summary>NWS condition summary.</summary>
         public string ShortForecast = "";
+        /// <summary>Wind speed text, or null.</summary>
         public string? WindSpeed;
+        /// <summary>Wind direction, or null.</summary>
         public string? WindDirection;
+        /// <summary>Wind gust text, or null.</summary>
         public string? WindGust;
     }
 
@@ -147,6 +184,8 @@ public sealed class NWSClient
     /// <param name="days">How many upcoming calendar dates to return. Defaults to 7.</param>
     /// <returns>Up to <paramref name="days"/> daily forecast entries, in chronological order.</returns>
     /// <exception cref="NWSException">On any request/response failure, including <see cref="NWSErrorKind.NoForecastForLocation"/> for out-of-coverage coordinates.</exception>
+    /// <param name="cancellationToken">Cancels the requests.</param>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     public async Task<IReadOnlyList<DailyForecastPeriod>> FetchDailyAsync(
         double latitude, double longitude, int days = 7, CancellationToken cancellationToken = default)
     {
@@ -235,6 +274,8 @@ public sealed class NWSClient
     /// <param name="url">The forecast or forecastHourly URL to fetch.</param>
     /// <returns>The raw period elements.</returns>
     /// <exception cref="NWSException"><see cref="NWSErrorKind.MalformedResponse"/> if the expected fields are missing.</exception>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     private async Task<List<JsonElement>> PeriodsAsync(string url, CancellationToken cancellationToken)
     {
         using var document = await FetchJsonAsync(url, cancellationToken).ConfigureAwait(false);
@@ -263,6 +304,8 @@ public sealed class NWSClient
     /// <param name="longitude">Location longitude, decimal degrees.</param>
     /// <returns>The daily (<c>forecast</c>) and hourly (<c>hourly</c>) grid URLs for this coordinate's grid cell.</returns>
     /// <exception cref="NWSException"><see cref="NWSErrorKind.NoForecastForLocation"/> if either URL is missing (out-of-coverage coordinate).</exception>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     private async Task<(string Forecast, string Hourly)> GridUrlsAsync(double latitude, double longitude, CancellationToken cancellationToken)
     {
         var pointsUrl = $"{Host}/points/{latitude.ToString(CultureInfo.InvariantCulture)},{longitude.ToString(CultureInfo.InvariantCulture)}";
@@ -284,6 +327,7 @@ public sealed class NWSClient
     /// <returns>The parsed top-level JSON document (caller disposes it).</returns>
     /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     /// <exception cref="NWSException"><see cref="NWSErrorKind.Network"/> for any other transport failure, <see cref="NWSErrorKind.MalformedResponse"/> if the response isn't parseable JSON, <see cref="NWSErrorKind.Http"/> for a non-200 status.</exception>
+    /// <param name="cancellationToken">Cancels the request.</param>
     private async Task<JsonDocument> FetchJsonAsync(string url, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -320,12 +364,28 @@ public sealed class NWSClient
         }
     }
 
+    /// <summary>Reads a string property.</summary>
+    /// <param name="element">A JSON object.</param>
+    /// <param name="property">Property name.</param>
+    /// <returns>The string, or null if missing or not a string.</returns>
+    /// <exception cref="InvalidOperationException">When <paramref name="element"/> is not a JSON object.</exception>
     private static string? GetString(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
+    /// <summary>Reads an integer property.</summary>
+    /// <param name="element">A JSON object.</param>
+    /// <param name="property">Property name.</param>
+    /// <returns>The number, or null if missing or not a number.</returns>
+    /// <exception cref="InvalidOperationException">When <paramref name="element"/> is not a JSON object.</exception>
+    /// <exception cref="FormatException">When the number is not a 32-bit integer.</exception>
     private static int? GetInt(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : null;
 
+    /// <summary>Reads a boolean property.</summary>
+    /// <param name="element">A JSON object.</param>
+    /// <param name="property">Property name.</param>
+    /// <returns>The value, or null if missing or not a boolean.</returns>
+    /// <exception cref="InvalidOperationException">When <paramref name="element"/> is not a JSON object.</exception>
     private static bool? GetBool(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && (value.ValueKind == JsonValueKind.True || value.ValueKind == JsonValueKind.False)
             ? value.GetBoolean()

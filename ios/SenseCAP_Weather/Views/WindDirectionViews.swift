@@ -70,6 +70,7 @@ struct WindCompassView: View {
         MeasurementInfo.localizedCompassPoint(MeasurementInfo.compassLabel(forDegrees: degrees))
     }
 
+    /// The dial: ticks, cardinal letters, trail dots and needle.
     var body: some View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)

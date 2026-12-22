@@ -1,3 +1,8 @@
+// indicator/main/net/history_cache.h
+// Purpose:
+//   Interface to the background cache of each tile's 24-hour history.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <stddef.h>

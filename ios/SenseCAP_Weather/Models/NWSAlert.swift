@@ -1,3 +1,12 @@
+// ios/SenseCAP_Weather/Models/NWSAlert.swift
+//
+// Purpose:
+//   The National Weather Service alert model, its severity levels, and the
+//   normalization of the /alerts/active response.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// How severe a National Weather Service alert is, per its CAP `severity`
@@ -42,6 +51,11 @@ enum NWSAlertSeverity: Int, Sendable, Comparable, CaseIterable {
         }
     }
 
+    /// Orders severities most severe first.
+    /// - Parameters:
+    ///   - lhs: Left-hand severity.
+    ///   - rhs: Right-hand severity.
+    /// - Returns: True if `lhs` is more severe than `rhs`.
     static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
@@ -117,7 +131,13 @@ struct NWSAlert: Identifiable, Equatable, Sendable {
 
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
+        /// Parses an ISO 8601 timestamp field.
+        /// - Parameter value: The JSON value, expected to be a String.
+        /// - Returns: The date, or nil if it's missing or unparseable.
         func date(_ value: Any?) -> Date? { (value as? String).flatMap { formatter.date(from: $0) } }
+        /// Reads a text field.
+        /// - Parameter value: The JSON value, expected to be a String.
+        /// - Returns: The string trimmed of whitespace, or "" if it isn't a String.
         func text(_ value: Any?) -> String { ((value as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
 
         var alerts: [NWSAlert] = []
