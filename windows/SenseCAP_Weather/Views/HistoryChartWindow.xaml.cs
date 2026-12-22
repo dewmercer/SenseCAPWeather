@@ -569,9 +569,17 @@ public partial class HistoryChartWindow : Window
     /// <returns>e.g. "12.3 °F", "0.0 mm", or "42 AQI"; just the number if <see cref="_unit"/> is empty.</returns>
     private string FormatExtreme(double value)
     {
-        var isRain = !_source.IsAirQuality && (_source.MeasurementID == "4113" || _source.MeasurementID == RainAccumulation.MeasurementID);
-        var number = isRain ? value.ToString("F1", CultureInfo.InvariantCulture) : ReadingFormatter.FormatValue(value);
+        var number = FormatNumber(value);
         return string.IsNullOrEmpty(_unit) ? number : $"{number} {_unit}";
+    }
+
+    /// <summary>One charted value without its unit: rain in its unit's fixed decimals, else <see cref="ReadingFormatter.FormatValue"/>.</summary>
+    /// <param name="value">A value already in the display unit.</param>
+    /// <returns>The number, for the Min/Max row, axis labels and tooltip.</returns>
+    private string FormatNumber(double value)
+    {
+        var isRain = !_source.IsAirQuality && (_source.MeasurementID == "4113" || _source.MeasurementID == RainAccumulation.MeasurementID);
+        return isRain ? AppSettings.Instance.RainUnit.Number(value) : ReadingFormatter.FormatValue(value);
     }
 
     private void DrawYAxis(double minY, double maxY, double plotLeft, double plotTop, double plotHeight)
@@ -588,7 +596,7 @@ public partial class HistoryChartWindow : Window
             var gridline = new Line { X1 = plotLeft, Y1 = y, X2 = ChartCanvas.ActualWidth - 12, Y2 = y, Stroke = border, StrokeThickness = 1, Opacity = 0.5 };
             ChartCanvas.Children.Add(gridline);
 
-            var label = new TextBlock { Text = ReadingFormatter.FormatValue(value), FontSize = 10, Foreground = secondaryText };
+            var label = new TextBlock { Text = FormatNumber(value), FontSize = 10, Foreground = secondaryText };
             Canvas.SetLeft(label, 0);
             Canvas.SetTop(label, y - 7);
             ChartCanvas.Children.Add(label);
@@ -688,7 +696,7 @@ public partial class HistoryChartWindow : Window
         });
         tooltipPanel.Children.Add(new TextBlock
         {
-            Text = IsWind ? WindDescription(nearest.Point) : $"{ReadingFormatter.FormatValue(nearest.Point.Value)} {_unit}",
+            Text = IsWind ? WindDescription(nearest.Point) : $"{FormatNumber(nearest.Point.Value)} {_unit}",
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
         });

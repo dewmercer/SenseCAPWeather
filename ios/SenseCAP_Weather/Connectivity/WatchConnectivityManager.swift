@@ -64,7 +64,7 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
     ///   - sentAt: When this push is made. Sent as `sentAt` (seconds since
     ///     1970) so that every push differs from the last one; the watch
     ///     ignores the key.
-    /// - Returns: `deviceEUI`/`apiID`/`apiKey` and the three unit keys when
+    /// - Returns: `deviceEUI`/`apiID`/`apiKey` and the four unit keys when
     ///   `credentials` is non-nil, plus `sentAt` in every case.
     static func context(credentials: Credentials?, units: UnitPreferences, sentAt: Date) -> [String: Any] {
         var context: [String: Any] = ["sentAt": sentAt.timeIntervalSince1970]
@@ -75,6 +75,7 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
         context["temperatureUnit"] = units.temperature.rawValue
         context["pressureUnit"] = units.pressure.rawValue
         context["speedUnit"] = units.speed.rawValue
+        context["rainUnit"] = units.rain.rawValue
         return context
     }
 

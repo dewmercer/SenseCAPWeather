@@ -206,6 +206,7 @@ struct RecordsCard: View {
 
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
     var body: some View {
         StationCard(title: "Records") {
@@ -215,7 +216,7 @@ struct RecordsCard: View {
                 row("Top gust", records.gust) {
                     "\(ReadingFormatter.formatValue((speedUnit.convert(metersPerSecond: $0) * 10).rounded() / 10)) \(speedUnit.symbol)"
                 }
-                row("Wettest day", records.wettest) { String(format: "%.1f mm", $0) }
+                row("Wettest day", records.wettest) { rainUnit.text(millimeters: $0) }
                 Text("Over \(records.dayCount) days since \(CardFormat.day(records.since ?? "")).",
                      comment: "Records card footer; the count is pluralised in Localizable.xcstrings")
                     .font(.caption).foregroundStyle(.secondary)

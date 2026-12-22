@@ -29,6 +29,7 @@ struct TileView: View {
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
     /// Display metadata (label/unit/icon) for `reading`'s measurement.
     private var info: MeasurementInfo.Info { MeasurementInfo.info(for: reading.measurementID) }
@@ -39,7 +40,7 @@ struct TileView: View {
     private var display: String {
         ReadingFormatter.displayString(
             measurementID: reading.measurementID, value: reading.value, unit: reading.unit,
-            preferences: UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit)
+            preferences: UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit, rain: rainUnit)
         )
     }
 
@@ -123,7 +124,7 @@ struct TileView: View {
 
     /// The user's current display units, as one value.
     private var preferences: UnitPreferences {
-        UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit)
+        UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit, rain: rainUnit)
     }
 
     /// Rotation applied to the tile's icon — only Wind Direction (4104)

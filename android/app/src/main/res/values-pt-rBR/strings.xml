@@ -248,6 +248,7 @@
     <string name="wind_rose_failed">Não foi possível carregar as últimas %1$s agora.</string>
     <string name="wind_rose_footer">%1$s · calmaria %2$d%%</string>
     <string name="wind_speed_section">Velocidade do vento</string>
+    <string name="rainfall_section">Chuva</string>
     <string name="zoom_in">Ampliar</string>
     <string name="zoom_out">Reduzir</string>
     <string name="widget_name">Estação meteorológica</string>

@@ -61,6 +61,7 @@ struct HistoryChartView: View {
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
     /// Wind Direction only: which way the strip's arrows and the compass needle point — Settings → Wind Arrows.
     @AppStorage(WindArrowConvention.storageKey) private var windArrowConventionRaw = WindArrowConvention.defaultStorageValue
     /// Wind Direction only: the Wind Speed ("4105") readings for the same range, in m/s, used to colour the
@@ -102,7 +103,7 @@ struct HistoryChartView: View {
 
     /// The currently-selected display units, bundled for `ReadingFormatter`.
     private var preferences: UnitPreferences {
-        UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit)
+        UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit, rain: rainUnit)
     }
 
     /// `points` converted to the currently-selected display unit — what
@@ -472,7 +473,7 @@ struct HistoryChartView: View {
 
     /// Formats one min/max figure with its unit — the same formatting the
     /// tooltip uses, except that the two rain measurements ("4113",
-    /// "4213") always get exactly one decimal place, matching how their
+    /// "4213") always get the rain unit's fixed decimal places, matching how their
     /// dashboard tiles show them (see ReadingFormatter.displayString).
     ///
     /// - Parameter value: A value already in the display unit (from
@@ -481,7 +482,7 @@ struct HistoryChartView: View {
     private func formatExtreme(_ value: Double) -> String {
         let number: String
         if case .sensecap(let measurementID) = source, measurementID == "4113" || measurementID == RainAccumulation.measurementID {
-            number = String(format: "%.1f", value)
+            number = rainUnit.number(value)
         } else {
             number = ReadingFormatter.formatValue(value)
         }
@@ -571,7 +572,7 @@ struct HistoryChartView: View {
             Text(point.date.formatted(date: .abbreviated, time: .shortened))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-            Text(isWindDirection ? windDescription(for: point) : "\(ReadingFormatter.formatValue(point.value)) \(unit)")
+            Text(isWindDirection ? windDescription(for: point) : formatExtreme(point.value))
                 .font(.caption.weight(.semibold))
         }
         .padding(8)

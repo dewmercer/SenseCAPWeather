@@ -152,8 +152,8 @@ object ReadingFormatter {
             "4097" -> "${formatValue(preferences.temperature.convert(value))} ${preferences.temperature.symbol}"
             "4101" -> "${formatValue(preferences.pressure.convert(value))} ${preferences.pressure.symbol}"
             "4105", "4191" -> "${formatValue(preferences.speed.convert(value))} ${preferences.speed.symbol}"
-            // Rain is a sum of 0.254 mm tipping-bucket steps: always exactly one decimal place.
-            "4113", "4213" -> String.format(Locale.ROOT, "%.1f", value) + suffix
+            // Rain is a sum of 0.254 mm tipping-bucket steps: fixed decimal places per unit.
+            "4113", "4213" -> chartValue(measurementID, value, unit, preferences).let { (rain, label) -> "${preferences.rain.number(rain)} $label" }
             else -> formatValue(value) + suffix
         }
     }
@@ -171,6 +171,8 @@ object ReadingFormatter {
             "4097" -> preferences.temperature.convert(rawValue) to preferences.temperature.symbol
             "4101" -> preferences.pressure.convert(rawValue) to preferences.pressure.symbol
             "4105", "4191" -> preferences.speed.convert(rawValue) to preferences.speed.symbol
+            "4113", "4213" -> preferences.rain.convert(rawValue) to
+                preferences.rain.symbol + if (fallbackUnit.endsWith("/hour")) "/hour" else ""
             else -> rawValue to fallbackUnit
         }
 

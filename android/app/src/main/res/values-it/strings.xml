@@ -248,6 +248,7 @@
     <string name="wind_rose_failed">Impossibile caricare le ultime %1$s in questo momento.</string>
     <string name="wind_rose_footer">%1$s · calma %2$d%%</string>
     <string name="wind_speed_section">Velocità del vento</string>
+    <string name="rainfall_section">Pioggia</string>
     <string name="zoom_in">Ingrandisci</string>
     <string name="zoom_out">Riduci</string>
     <string name="widget_name">Stazione meteo</string>

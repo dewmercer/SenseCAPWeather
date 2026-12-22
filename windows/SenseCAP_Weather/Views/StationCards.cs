@@ -75,8 +75,9 @@ public static class StationCards
     public static string Speed(double metersPerSecond, UnitPreferences units) =>
         $"{units.Speed.Convert(metersPerSecond).ToString("0.#", CultureInfo.InvariantCulture)} {units.Speed.Symbol()}";
 
-    /// <summary>Rain in millimetres, one decimal — the unit every rain figure in the app uses (SenseCAP's own).</summary>
-    public static string Rain(double millimetres) => $"{millimetres.ToString("0.0", CultureInfo.InvariantCulture)} mm";
+    /// <summary>Rain (given in mm) in the user's unit, e.g. "3.0 mm".</summary>
+    public static string Rain(double millimetres, UnitPreferences units) =>
+        $"{units.Rain.Number(units.Rain.Convert(millimetres))} {units.Rain.Symbol()}";
 
     /// <summary>Degree days in the user's temperature unit (°F·d use the 65 °F base; °C·d scale by 9/5 back).</summary>
     public static string DegreeDays(double celsiusDays, UnitPreferences units) =>
@@ -203,7 +204,7 @@ public static class StationCards
         if (records.High is { } high) Row(panel, Loc.F("Highest ({0})", Day(high.Day)), Temperature(high.Value, units));
         if (records.Low is { } low) Row(panel, Loc.F("Lowest ({0})", Day(low.Day)), Temperature(low.Value, units));
         if (records.Gust is { } gust) Row(panel, Loc.F("Strongest gust ({0})", Day(gust.Day)), Speed(gust.Value, units));
-        if (records.Wettest is { } wet) Row(panel, Loc.F("Wettest day ({0})", Day(wet.Day)), Rain(wet.Value));
+        if (records.Wettest is { } wet) Row(panel, Loc.F("Wettest day ({0})", Day(wet.Day)), Rain(wet.Value, units));
         Note(panel, records.Since is { } since
             ? Loc.F(records.DayCount == 1 ? "Across {0} day since {1}, kept on this PC." : "Across {0} days since {1}, kept on this PC.",
                     records.DayCount, Day(since))

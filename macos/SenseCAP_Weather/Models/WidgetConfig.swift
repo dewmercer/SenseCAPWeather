@@ -25,6 +25,8 @@ struct WidgetConfig: Codable, Equatable {
     var latitude: Double?
     /// Station longitude, or nil.
     var longitude: Double?
+    /// Rain unit raw value (see `RainUnit`); nil in a config saved before it existed.
+    var rainUnit: String? = nil
 
     /// The credentials, for a `SenseCAPClient`.
     var credentials: Credentials {
@@ -36,7 +38,8 @@ struct WidgetConfig: Codable, Equatable {
         UnitPreferences(
             temperature: TemperatureUnit(rawValue: temperatureUnit) ?? UnitPreferenceKeys.defaultTemperature,
             pressure: PressureUnit(rawValue: pressureUnit) ?? UnitPreferenceKeys.defaultPressure,
-            speed: SpeedUnit(rawValue: speedUnit) ?? UnitPreferenceKeys.defaultSpeed)
+            speed: SpeedUnit(rawValue: speedUnit) ?? UnitPreferenceKeys.defaultSpeed,
+            rain: rainUnit.flatMap(RainUnit.init(rawValue:)) ?? UnitPreferenceKeys.defaultRain)
     }
 }
 
@@ -113,7 +116,8 @@ enum WidgetConfigStore {
             pressureUnit: defaults.string(forKey: UnitPreferenceKeys.pressure) ?? UnitPreferenceKeys.defaultPressure.rawValue,
             speedUnit: defaults.string(forKey: UnitPreferenceKeys.speed) ?? UnitPreferenceKeys.defaultSpeed.rawValue,
             latitude: position?.latitude ?? previous?.latitude,
-            longitude: position?.longitude ?? previous?.longitude)
+            longitude: position?.longitude ?? previous?.longitude,
+            rainUnit: defaults.string(forKey: UnitPreferenceKeys.rain) ?? UnitPreferenceKeys.defaultRain.rawValue)
         guard config != previous, let data = try? JSONEncoder().encode(config),
               let json = String(data: data, encoding: .utf8) else { return false }
         write(json)

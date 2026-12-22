@@ -864,6 +864,15 @@ TRANSLATIONS = {
         'pt-BR': 'Pressão',
         'pt-PT': 'Pressão',
     },
+    'Rainfall': {
+        'fr': 'Précipitations',
+        'de': 'Niederschlag',
+        'es': 'Lluvia',
+        'it': 'Pioggia',
+        'nl': 'Neerslag',
+        'pt-BR': 'Chuva',
+        'pt-PT': 'Chuva',
+    },
     'Radar': {
         'fr': 'Radar',
         'de': 'Radar',

@@ -150,6 +150,53 @@ public static class UnitExtensions
         Enum.GetValues<SpeedUnit>().OrderBy(u => u.Label(), StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true)).ToList();
 }
 
+/// <summary>Display unit for rain ("4113"/"4213"). SenseCAP reports millimeters; a smoot is 1.7018 m.</summary>
+public enum RainUnit
+{
+    /// <summary>Millimeters, SenseCAP's own unit.</summary>
+    Mm,
+
+    /// <summary>Inches.</summary>
+    Inches,
+
+    /// <summary>Smoots.</summary>
+    Smoots,
+}
+
+/// <summary>Conversion and formatting for <see cref="RainUnit"/>.</summary>
+public static class RainUnitExtensions
+{
+    /// <summary>The suffix shown after a value and in the picker, the same in every language.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>"mm", "in" or "smoots".</returns>
+    public static string Symbol(this RainUnit unit) => unit switch
+    {
+        RainUnit.Mm => "mm",
+        RainUnit.Inches => "in",
+        RainUnit.Smoots => "smoots",
+        _ => throw new ArgumentOutOfRangeException(nameof(unit)),
+    };
+
+    /// <summary>Converts raw millimeters to this unit.</summary>
+    /// <param name="unit">The unit to convert to.</param>
+    /// <param name="millimeters">Rain in mm (or mm per hour).</param>
+    /// <returns>The unrounded value in <paramref name="unit"/>.</returns>
+    public static double Convert(this RainUnit unit, double millimeters) => unit switch
+    {
+        RainUnit.Mm => millimeters,
+        RainUnit.Inches => millimeters / 25.4,
+        RainUnit.Smoots => millimeters / 1701.8,
+        _ => throw new ArgumentOutOfRangeException(nameof(unit)),
+    };
+
+    /// <summary>Formats a value already in this unit, without the suffix, with enough decimals that one 0.254 mm bucket tip is visible.</summary>
+    /// <param name="unit">The value's unit.</param>
+    /// <param name="value">The converted value.</param>
+    /// <returns>The number, with a "." separator.</returns>
+    public static string Number(this RainUnit unit, double value) => value.ToString(
+        unit switch { RainUnit.Inches => "F2", RainUnit.Smoots => "F5", _ => "F1" }, CultureInfo.InvariantCulture);
+}
+
 /// <summary>
 /// The defaults every unit preference starts at — chosen to match this
 /// app's single-unit conversions from before per-user unit selection
@@ -163,6 +210,7 @@ public static class UnitPreferenceDefaults
     public const TemperatureUnit Temperature = TemperatureUnit.Fahrenheit;
     public const PressureUnit Pressure = PressureUnit.InHg;
     public const SpeedUnit Speed = SpeedUnit.Knots;
+    public const RainUnit Rain = RainUnit.Mm;
 }
 
 /// <summary>
@@ -173,7 +221,8 @@ public static class UnitPreferenceDefaults
 /// <param name="Temperature">The selected temperature unit.</param>
 /// <param name="Pressure">The selected pressure unit.</param>
 /// <param name="Speed">The selected wind-speed unit.</param>
-public sealed record UnitPreferences(TemperatureUnit Temperature, PressureUnit Pressure, SpeedUnit Speed)
+/// <param name="Rain">The selected rain unit.</param>
+public sealed record UnitPreferences(TemperatureUnit Temperature, PressureUnit Pressure, SpeedUnit Speed, RainUnit Rain = RainUnit.Mm)
 {
     /// <summary>The same defaults <see cref="UnitPreferenceDefaults"/> documents — used by tests that don't need a live, persisted value.</summary>
     public static readonly UnitPreferences Default = new(
@@ -201,14 +250,9 @@ public static class ReadingFormatter
         "4097" => $"{FormatValue(preferences.Temperature.Convert(value))} {preferences.Temperature.Symbol()}",
         "4101" => $"{FormatValue(preferences.Pressure.Convert(value))} {preferences.Pressure.Symbol()}",
         "4105" or "4191" => $"{FormatValue(preferences.Speed.Convert(value))} {preferences.Speed.Symbol()}",
-        // Rainfall (hourly) / Rain (Last 24h): always exactly one decimal
-        // place, rather than FormatValue's significant-digits behavior — a
-        // rain figure is a sum of tipping-bucket increments (0.254 mm
-        // apiece), so "g6" renders a long tail of digits that reads as
-        // precision the measurement doesn't have.
-        "4113" or "4213" => unit.Length == 0
-            ? value.ToString("F1", CultureInfo.InvariantCulture)
-            : $"{value.ToString("F1", CultureInfo.InvariantCulture)} {unit}",
+        // Rainfall (hourly) / Rain (Last 24h): fixed decimal places per unit,
+        // as "g6" would render a long tail of false precision.
+        "4113" or "4213" => $"{preferences.Rain.Number(preferences.Rain.Convert(value))} {ChartValue(measurementID, value, unit, preferences).Unit}",
         _ => unit.Length == 0 ? FormatValue(value) : $"{FormatValue(value)} {unit}",
     };
 
@@ -227,6 +271,8 @@ public static class ReadingFormatter
         "4097" => (preferences.Temperature.Convert(rawValue), preferences.Temperature.Symbol()),
         "4101" => (preferences.Pressure.Convert(rawValue), preferences.Pressure.Symbol()),
         "4105" or "4191" => (preferences.Speed.Convert(rawValue), preferences.Speed.Symbol()),
+        "4113" or "4213" => (preferences.Rain.Convert(rawValue),
+            preferences.Rain.Symbol() + (fallbackUnit.EndsWith("/hour", StringComparison.Ordinal) ? "/hour" : "")),
         _ => (rawValue, fallbackUnit),
     };
 

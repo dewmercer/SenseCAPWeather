@@ -1,6 +1,7 @@
 package org.davemercer.sensecapweather.widget
 
 import org.davemercer.sensecapweather.formatting.PressureUnit
+import org.davemercer.sensecapweather.formatting.RainUnit
 import org.davemercer.sensecapweather.formatting.ReadingFormatter
 import org.davemercer.sensecapweather.formatting.SpeedUnit
 import org.davemercer.sensecapweather.formatting.TemperatureUnit
@@ -58,6 +59,7 @@ data class WidgetEntry(
         .put("temperature", units.temperature.storageValue)
         .put("pressure", units.pressure.storageValue)
         .put("speed", units.speed.storageValue)
+        .put("rain", units.rain.storageValue)
         .put("problem", problem?.name ?: JSONObject.NULL)
         .toString()
 
@@ -91,6 +93,7 @@ data class WidgetEntry(
                     TemperatureUnit.fromStorage(o.optString("temperature")),
                     PressureUnit.fromStorage(o.optString("pressure")),
                     SpeedUnit.fromStorage(o.optString("speed")),
+                    RainUnit.fromStorage(o.optString("rain")),
                 ),
                 problem = if (o.isNull("problem")) null else Problem.valueOf(o.getString("problem")),
             )

@@ -201,6 +201,16 @@ public sealed class ReadingFormatterTests
 
     /// <summary>Peak Wind Gust must render converted the same way as Wind Speed.</summary>
     [TestMethod]
+    public void RainRendersSelectedUnit()
+    {
+        var inches = UnitPreferences.Default with { Rain = RainUnit.Inches };
+        Assert.AreEqual("1.00 in", ReadingFormatter.DisplayString("4213", 25.4, "mm", inches));
+        Assert.AreEqual("1.00 in/hour", ReadingFormatter.DisplayString("4113", 25.4, "mm/hour", inches));
+        var smoots = UnitPreferences.Default with { Rain = RainUnit.Smoots };
+        Assert.AreEqual("0.00015 smoots", ReadingFormatter.DisplayString("4213", 0.254, "mm", smoots));
+    }
+
+    [TestMethod]
     public void PeakWindGustRendersSelectedUnit()
     {
         var display = ReadingFormatter.DisplayString("4191", 1, "m/s", UnitPreferences.Default);

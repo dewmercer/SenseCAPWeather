@@ -154,4 +154,12 @@ class ReadingFormatterTest {
         assertEquals("0.0001", ReadingFormatter.formatValue(0.0001))
         assertEquals("1e-05", ReadingFormatter.formatValue(0.00001))
     }
+
+    @Test fun rainRendersSelectedUnit() {
+        val inches = UnitPreferences.DEFAULT.copy(rain = RainUnit.INCHES)
+        assertEquals("1.00 in", ReadingFormatter.displayString("4213", 25.4, "mm", inches))
+        assertEquals("1.00 in/hour", ReadingFormatter.displayString("4113", 25.4, "mm/hour", inches))
+        val smoots = UnitPreferences.DEFAULT.copy(rain = RainUnit.SMOOTS)
+        assertEquals("0.00015 smoots", ReadingFormatter.displayString("4213", 0.254, "mm", smoots))
+    }
 }

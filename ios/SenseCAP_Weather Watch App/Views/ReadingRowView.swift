@@ -29,6 +29,7 @@ struct ReadingRowView: View {
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
     /// Display metadata (label/unit/icon) for `reading`'s measurement.
     private var info: MeasurementInfo.Info { MeasurementInfo.info(for: reading.measurementID) }
@@ -47,7 +48,7 @@ struct ReadingRowView: View {
     private func format(_ value: Double) -> String {
         ReadingFormatter.displayString(
             measurementID: reading.measurementID, value: value, unit: reading.unit,
-            preferences: UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit)
+            preferences: UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit, rain: rainUnit)
         )
     }
 
@@ -87,7 +88,7 @@ struct ReadingRowView: View {
                 if let trend {
                     Label(Trend.displayString(of: trend, measurementID: reading.measurementID, unit: reading.unit,
                                               preferences: UnitPreferences(temperature: temperatureUnit,
-                                                                           pressure: pressureUnit, speed: speedUnit)),
+                                                                           pressure: pressureUnit, speed: speedUnit, rain: rainUnit)),
                           systemImage: Trend.direction(of: trend, measurementID: reading.measurementID).systemImage)
                         .labelStyle(CompactLabelStyle())
                         .font(.caption2)

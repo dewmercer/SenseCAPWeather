@@ -71,7 +71,7 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
     ///
     /// - Parameter context: The raw application-context dictionary, as sent
     ///   by the phone app (expected keys: "deviceEUI", "apiID", "apiKey",
-    ///   "temperatureUnit", "pressureUnit", "speedUnit").
+    ///   "temperatureUnit", "pressureUnit", "speedUnit", "rainUnit").
     nonisolated private func applyContext(_ context: [String: Any]) {
         if
             let deviceEUI = context["deviceEUI"] as? String, !deviceEUI.isEmpty,
@@ -93,6 +93,9 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
         }
         if let rawValue = context["speedUnit"] as? String, SpeedUnit(rawValue: rawValue) != nil {
             defaults.set(rawValue, forKey: UnitPreferenceKeys.speed)
+        }
+        if let rawValue = context["rainUnit"] as? String, RainUnit(rawValue: rawValue) != nil {
+            defaults.set(rawValue, forKey: UnitPreferenceKeys.rain)
         }
     }
 }

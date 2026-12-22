@@ -141,6 +141,7 @@ struct UnitsSettingsView: View {
     @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
     @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
     @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
 
     var body: some View {
         List {
@@ -174,6 +175,19 @@ struct UnitsSettingsView: View {
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
+            }
+            Section {
+                Picker("Rainfall", selection: $rainUnit) {
+                    ForEach(RainUnit.allCases) { unit in
+                        Text(unit.label).tag(unit)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text("Rainfall")
+            } footer: {
+                SmootNote()
             }
         }
         .navigationTitle("Units")
@@ -328,4 +342,12 @@ struct TileOrderSettingsView: View {
         TileOrderItem(id: "4097", label: "Temperature", systemImage: "thermometer"),
         TileOrderItem(id: TileOrder.airQualityTileID, label: "Air Quality", systemImage: "aqi.medium"),
     ])
+}
+
+/// The note under the rainfall picker. A picker's rows can't hold links, so
+/// "smoot" is linked here instead.
+private struct SmootNote: View {
+    var body: some View {
+        Text((try? AttributedString(markdown: "1 [smoot](https://en.wiktionary.org/wiki/smoot) = 1.7018 m")) ?? "1 smoot = 1.7018 m")
+    }
 }

@@ -2,6 +2,7 @@ package org.davemercer.sensecapweather.formatting
 
 import androidx.annotation.StringRes
 import org.davemercer.sensecapweather.R
+import java.util.Locale
 
 /**
  * The user-selectable display units — a port of ios/SenseCAP_Weather/Formatting/UnitPreferences.swift.
@@ -92,6 +93,44 @@ enum class SpeedUnit(val storageValue: String, @StringRes val labelRes: Int, val
 }
 
 /**
+ * Display unit for rain ("4113"/"4213"); SenseCAP reports millimeters.
+ * @property storageValue the stored string, also the symbol shown after a value and in the picker.
+ * @property millimetersPerUnit millimeters in one unit; a smoot is 1.7018 m.
+ * @property decimals places shown, enough that one 0.254 mm bucket tip is visible.
+ */
+enum class RainUnit(val storageValue: String, private val millimetersPerUnit: Double, val decimals: Int) {
+    MM("mm", 1.0, 1),
+    INCHES("in", 25.4, 2),
+    SMOOTS("smoots", 1701.8, 5);
+
+    /** The suffix shown after a value. */
+    val symbol: String get() = storageValue
+
+    /**
+     * Converts SenseCAP's raw millimeters to this unit.
+     * @param millimeters rain in mm (or mm per hour).
+     * @return the unrounded value in this unit.
+     */
+    fun convert(millimeters: Double): Double = millimeters / millimetersPerUnit
+
+    /**
+     * Formats a value already in this unit, without the suffix.
+     * @param value the converted value.
+     * @param locale the number format's locale.
+     * @return the value with [decimals] places.
+     */
+    fun number(value: Double, locale: Locale = Locale.ROOT): String = String.format(locale, "%.${decimals}f", value)
+
+    companion object {
+        /**
+         * @param value a [storageValue], or null/unknown.
+         * @return the matching unit, else the default (mm).
+         */
+        fun fromStorage(value: String?): RainUnit = entries.firstOrNull { it.storageValue == value } ?: MM
+    }
+}
+
+/**
  * Sorts unit options alphabetically by their (localised) label, case-insensitively — what the
  * Units settings page lists, independent of declaration order.
  * @param units the options to sort.
@@ -111,13 +150,17 @@ object UnitPreferenceKeys {
 
     /** Key of the wind-speed unit (a [SpeedUnit] storage value). */
     const val SPEED = "unitSpeed"
+
+    /** Key of the rain unit (a [RainUnit] storage value). */
+    const val RAIN = "unitRain"
 }
 
-/** The three unit choices bundled together. Defaults are °F / inHg / knots, as on every platform. */
+/** The unit choices bundled together. Defaults are °F / inHg / knots / mm, as on every platform. */
 data class UnitPreferences(
     val temperature: TemperatureUnit,
     val pressure: PressureUnit,
     val speed: SpeedUnit,
+    val rain: RainUnit = RainUnit.MM,
 ) {
     companion object {
         /** A fresh install's units. */

@@ -317,8 +317,8 @@ increase between consecutive history points so a station reset mid-window
 can't read as negative rainfall. The tile's label is "Rain (Last 24h)",
 not "Rain Accumulation" (see `MeasurementInfo.all`'s `"4213"` entry), so
 it reads correctly on its own. Both rain tiles — this one and Rainfall
-(hourly) — always render with exactly one decimal place (see
-`ReadingFormatter.displayString`'s `"4113", "4213"` case) rather than
+(hourly) — are shown in the chosen rain unit (`RainUnit`: mm, in or smoots,
+with 1, 2 or 5 decimals; see `ReadingFormatter.displayString`) rather than
 `formatValue`'s significant-digits treatment, since a rain figure is a sum
 of 0.254 mm tipping-bucket increments and would otherwise show a tail of
 digits ("3.048 mm") that reads as precision the measurement doesn't have. If that extra history fetch fails, the

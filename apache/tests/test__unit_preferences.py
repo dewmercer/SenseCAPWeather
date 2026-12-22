@@ -19,7 +19,7 @@ class CurrentUnitsTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(
                 up.current_units(),
-                {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots"},
+                {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots", "rain": "mm"},
             )
 
     def test_valid_cookies_are_respected(self):
@@ -28,7 +28,7 @@ class CurrentUnitsTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HTTP_COOKIE": cookie}):
             self.assertEqual(
                 up.current_units(),
-                {"temperature": "celsius", "pressure": "hPa", "speed": "kph"},
+                {"temperature": "celsius", "pressure": "hPa", "speed": "kph", "rain": "mm"},
             )
 
     def test_unrecognized_cookie_value_falls_back_to_default(self):
@@ -40,7 +40,7 @@ class CurrentUnitsTests(unittest.TestCase):
         """One category's cookie being absent must not affect the others."""
         with mock.patch.dict(os.environ, {"HTTP_COOKIE": "unit_pressure=mmHg"}):
             units = up.current_units()
-        self.assertEqual(units, {"temperature": "fahrenheit", "pressure": "mmHg", "speed": "knots"})
+        self.assertEqual(units, {"temperature": "fahrenheit", "pressure": "mmHg", "speed": "knots", "rain": "mm"})
 
     def test_smoots_per_fortnight_cookie_is_respected(self):
         """The whimsical "smootsPerFortnight" speed option must be accepted like any other valid choice."""
@@ -52,8 +52,14 @@ class CurrentUnitsTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HTTP_COOKIE": "not a cookie;;;==="}):
             self.assertEqual(
                 up.current_units(),
-                {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots"},
+                {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots", "rain": "mm"},
             )
+
+    def test_rain_unit_cookie(self):
+        """The rain cookie accepts mm, in and smoots, and defaults to mm."""
+        for value, expected in (("in", "in"), ("smoots", "smoots"), ("furlongs", "mm"), ("", "mm")):
+            with mock.patch.dict(os.environ, {"HTTP_COOKIE": f"unit_rain={value}"}):
+                self.assertEqual(up.current_units()["rain"], expected)
 
 
 class CurrentWindArrowsTests(unittest.TestCase):

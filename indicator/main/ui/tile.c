@@ -126,13 +126,6 @@ static void style_title_label(lv_obj_t *label)
     lv_obj_set_style_text_font(label, &sensecap_latin_14, 0);
 }
 
-// Number of decimal places the rain tiles always show — see
-// format_value_into()'s `decimals` argument, and the equivalent rule in
-// every other platform's tile formatter (e.g.
-// ios/SenseCAP_Weather/Formatting/UnitConversion.swift's
-// ReadingFormatter.displayString). Fixed at 1; not user-configurable.
-#define RAIN_DECIMAL_PLACES 1
-
 // Formats a reading value + unit into a compact display string.
 // out: caller-owned buffer the formatted, NUL-terminated string is
 // written into; must not be NULL, and must have room for at least
@@ -148,7 +141,7 @@ static void style_title_label(lv_obj_t *label)
 // decimals: number of decimal places to always show, or -1 for this
 // app's usual "whole numbers bare, otherwise up to two decimals with
 // trailing zeros trimmed" treatment. Valid range: [-1, 9]. Only the rain
-// tiles pass a fixed count (RAIN_DECIMAL_PLACES); every other caller
+// tiles pass the rain unit's decimal places; every other caller
 // passes -1.
 // Returns: nothing (void) — the formatted string is written into `out`.
 static void format_value_into(char *out, size_t out_size, double value, const char *unit, int decimals)
@@ -208,7 +201,7 @@ static void format_extreme_into(char *out, size_t out_size, const char *measurem
     unit_preferences_apply(measurement_id, raw_value, fallback_unit, &display_value, &display_unit);
     bool is_rain = strcmp(measurement_id, RAIN_ACCUMULATION_MEASUREMENT_ID) == 0 ||
                    strcmp(measurement_id, "4113") == 0;
-    int decimals = is_rain ? RAIN_DECIMAL_PLACES : (strcmp(measurement_id, AIR_QUALITY_ID) == 0 ? 0 : -1);
+    int decimals = is_rain ? unit_preferences_rain_decimals() : (strcmp(measurement_id, AIR_QUALITY_ID) == 0 ? 0 : -1);
     format_value_into(out, out_size, display_value, "", decimals);
     // format_value_into() always appends " <unit>"; with an empty unit
     // that leaves one trailing space to trim.
@@ -340,12 +333,12 @@ void tile_update(lv_obj_t *tile, const sensecap_reading_t *reading)
     // A rain figure is a sum of tipping-bucket increments (0.254 mm
     // apiece), so the trimming treatment below renders it as a long tail
     // of digits that reads as precision the measurement doesn't have —
-    // these two always show exactly one decimal place instead.
+    // these two always show their unit's fixed decimal places instead.
     bool is_rain = strcmp(reading->measurement_id, RAIN_ACCUMULATION_MEASUREMENT_ID) == 0 ||
                    strcmp(reading->measurement_id, "4113") == 0;
 
     char text[48];
-    format_value_into(text, sizeof(text), display_value, display_unit, is_rain ? RAIN_DECIMAL_PLACES : -1);
+    format_value_into(text, sizeof(text), display_value, display_unit, is_rain ? unit_preferences_rain_decimals() : -1);
     lv_label_set_text(data->label_value, text);
     tile_refresh_extremes(tile);
 }

@@ -208,7 +208,7 @@ fun RecordsCard(records: StationRecords?) {
         row(stringResource(R.string.highest), records.high) { CardFormat.temperature(it, units.temperature) }
         row(stringResource(R.string.lowest), records.low) { CardFormat.temperature(it, units.temperature) }
         row(stringResource(R.string.top_gust), records.gust) { CardFormat.speed(it, units.speed) }
-        row(stringResource(R.string.wettest_day), records.wettest) { String.format(Locale.getDefault(), "%.1f mm", it) }
+        row(stringResource(R.string.wettest_day), records.wettest) { "${units.rain.number(units.rain.convert(it), Locale.getDefault())} ${units.rain.symbol}" }
         Caption(pluralStringResource(R.plurals.records_footer, records.dayCount, records.dayCount, Format.recordDay(records.since.orEmpty())))
     }
 }

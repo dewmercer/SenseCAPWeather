@@ -191,6 +191,7 @@
   <data name="What to do" xml:space="preserve"><value>O que fazer</value></data>
   <data name="Wind Direction" xml:space="preserve"><value>Direção do vento</value></data>
   <data name="Wind Rose" xml:space="preserve"><value>Rosa dos ventos</value></data>
+  <data name="Rainfall" xml:space="preserve"><value>Chuva</value></data>
   <data name="Wind Speed" xml:space="preserve"><value>Velocidade do vento</value></data>
   <data name="Zoom in" xml:space="preserve"><value>Ampliar</value></data>
   <data name="Zoom out" xml:space="preserve"><value>Reduzir</value></data>

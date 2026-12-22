@@ -21,6 +21,9 @@ static const char *KEY_PRESSURE = "pressure";
 // NVS key under NVS_NAMESPACE that stores the speed field (an
 // unit_speed_t, as an int32). Fixed, never changes at runtime.
 static const char *KEY_SPEED = "speed";
+// NVS key under NVS_NAMESPACE that stores the rain field (a unit_rain_t, as
+// an int32). Fixed, never changes at runtime.
+static const char *KEY_RAIN = "rain";
 
 // This app's default display units — matches
 // UnitPreferenceKeys.defaultTemperature/defaultPressure/defaultSpeed in
@@ -32,6 +35,7 @@ static const unit_preferences_t kDefaultPreferences = {
     .temperature = UNIT_TEMPERATURE_FAHRENHEIT,
     .pressure = UNIT_PRESSURE_INHG,
     .speed = UNIT_SPEED_KNOTS,
+    .rain = UNIT_RAIN_MM,
 };
 
 // See unit_preferences_store.h for this function's full argument/
@@ -83,6 +87,7 @@ esp_err_t unit_preferences_store_load(unit_preferences_t *out)
     out->temperature = (unit_temperature_t)load_field(handle, KEY_TEMPERATURE, kDefaultPreferences.temperature);
     out->pressure = (unit_pressure_t)load_field(handle, KEY_PRESSURE, kDefaultPreferences.pressure);
     out->speed = (unit_speed_t)load_field(handle, KEY_SPEED, kDefaultPreferences.speed);
+    out->rain = (unit_rain_t)load_field(handle, KEY_RAIN, kDefaultPreferences.rain);
 
     nvs_close(handle);
     return ESP_OK;
@@ -102,14 +107,15 @@ esp_err_t unit_preferences_store_save(const unit_preferences_t *prefs)
     err = nvs_set_i32(handle, KEY_TEMPERATURE, (int32_t)prefs->temperature);
     if (err == ESP_OK) err = nvs_set_i32(handle, KEY_PRESSURE, (int32_t)prefs->pressure);
     if (err == ESP_OK) err = nvs_set_i32(handle, KEY_SPEED, (int32_t)prefs->speed);
+    if (err == ESP_OK) err = nvs_set_i32(handle, KEY_RAIN, (int32_t)prefs->rain);
     if (err == ESP_OK) err = nvs_commit(handle);
 
     nvs_close(handle);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "unit_preferences_store_save failed: %s", esp_err_to_name(err));
     } else {
-        ESP_LOGI(TAG, "unit preferences saved (temperature=%d, pressure=%d, speed=%d)",
-                 (int)prefs->temperature, (int)prefs->pressure, (int)prefs->speed);
+        ESP_LOGI(TAG, "unit preferences saved (temperature=%d, pressure=%d, speed=%d, rain=%d)",
+                 (int)prefs->temperature, (int)prefs->pressure, (int)prefs->speed, (int)prefs->rain);
     }
     return err;
 }

@@ -112,6 +112,16 @@ class FormatReadingTests(unittest.TestCase):
         self.assertEqual(wr.format_reading("4213", 3.048, "mm", DEFAULT_UNITS), "3.0 mm")
         self.assertEqual(wr.format_reading("4113", 0.762, "mm/hour", DEFAULT_UNITS), "0.8 mm/hour")
 
+    def test_format_reading_rain_in_chosen_unit(self):
+        """Rain converts to inches (2 decimals) or smoots (5 decimals)."""
+        inches = {**DEFAULT_UNITS, "rain": "in"}
+        smoots = {**DEFAULT_UNITS, "rain": "smoots"}
+        self.assertEqual(wr.format_reading("4213", 25.4, "mm", inches), "1.00 in")
+        self.assertEqual(wr.format_reading("4113", 25.4, "mm/hour", inches), "1.00 in/hour")
+        self.assertEqual(wr.format_reading("4213", 25.4, "mm", smoots), "0.01493 smoots")
+        self.assertEqual(wr.format_reading("4113", 0.254, "mm/hour", smoots), "0.00015 smoots/hour")
+        self.assertEqual(wr.convert_value("4213", 1701.8, "mm", smoots), (1.0, "smoots"))
+
     def test_whole_number_rain_keeps_its_decimal_place(self):
         """A whole-number rain figure must keep its decimal place rather than rendering bare."""
         self.assertEqual(wr.format_reading("4213", 0, "mm", DEFAULT_UNITS), "0.0 mm")
@@ -671,8 +681,8 @@ class RainLast24hMmTests(unittest.TestCase):
         """The first call must fetch and compute the total; a second call must reuse the cached value without fetching again."""
         body = self._history_body([10.0, 12.0, 15.0])
         with mock.patch.object(wr.common, "fetch_sensecap", return_value=(200, body)) as fetch_sensecap:
-            first = wr._rain_last_24h_mm(self._config(), "EUI", DEFAULT_UNITS)
-            second = wr._rain_last_24h_mm(self._config(), "EUI", DEFAULT_UNITS)
+            first = wr._rain_last_24h_mm(self._config(), "EUI")
+            second = wr._rain_last_24h_mm(self._config(), "EUI")
         self.assertEqual(first, 5.0)
         self.assertEqual(second, 5.0)
         fetch_sensecap.assert_called_once()
@@ -681,7 +691,7 @@ class RainLast24hMmTests(unittest.TestCase):
         """A SenseCAP failure must propagate as ApiError rather than being swallowed here — the caller (fetch_current_readings) decides how to degrade."""
         with mock.patch.object(wr.common, "fetch_sensecap", return_value=(502, b"{}")):
             with self.assertRaises(wr.common.ApiError):
-                wr._rain_last_24h_mm(self._config(), "EUI", DEFAULT_UNITS)
+                wr._rain_last_24h_mm(self._config(), "EUI")
 
 
 if __name__ == "__main__":
