@@ -219,7 +219,10 @@ fun HistoryChartSheet(source: ChartSource, label: String, onDismiss: () -> Unit)
                             val earlier = converted.filter { it.date.epochSecond >= trailFrom && it.date < shown.date }
                             val trail = if (earlier.size > 10) List(10) { earlier[Math.round(it * (earlier.size - 1) / 9.0).toInt()] } else earlier
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                WindCompass(shown.value, trail.map { it.value }, windSpeedColor(speedNear(shown.date)), convention)
+                                WindCompass(
+                                    shown.value, trail.map { it.value }, windSpeedColor(speedNear(shown.date)), convention,
+                                    needleScale = WindArrows.needleScale(speedNear(shown.date)).toFloat(),
+                                )
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(windDescription(shown), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                     Caption(Format.dateShortTime(shown.date))

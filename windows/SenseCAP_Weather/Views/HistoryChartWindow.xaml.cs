@@ -922,7 +922,8 @@ public partial class HistoryChartWindow : Window
             CompassCanvas.Children.Add(dot);
         }
 
-        var needle = ArrowShape(radius * 0.22, radius * 0.8, -radius * 0.2, brush);
+        var needleScale = WindArrows.NeedleScale(WindSpeedNear(current.Date));
+        var needle = ArrowShape(radius * 0.22 * needleScale, radius * 0.8 * needleScale, -radius * 0.2 * needleScale, brush);
         needle.RenderTransform = new RotateTransform(convention.Rotation(current.Value));
         Canvas.SetLeft(needle, center);
         Canvas.SetTop(needle, center);

@@ -172,9 +172,9 @@ static void compass_draw_cb(lv_event_t *e)
         lv_draw_rect(ctx, &dot, &box);
     }
 
-    // Needle: a long arrow through the centre, in the speed colour.
+    // Needle: an arrow through the centre, in the speed colour, longer the stronger the wind.
     draw_arrow(ctx, centre.x, centre.y, wind_arrows_rotation(s_convention, arrow->degrees),
-               COMPASS_RING_RADIUS * 1.5, 5, speed_color(arrow->has_speed, arrow->speed_mps), LV_OPA_COVER);
+               COMPASS_RING_RADIUS * 1.5 * wind_arrows_needle_scale(arrow->has_speed, arrow->speed_mps), 5, speed_color(arrow->has_speed, arrow->speed_mps), LV_OPA_COVER);
 }
 
 // The readout under/next to the compass for the selected arrow: e.g. "NNW 332°", the speed in

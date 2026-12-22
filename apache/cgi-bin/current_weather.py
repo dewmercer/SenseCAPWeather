@@ -58,6 +58,10 @@ from _weather_readings import (
 # moderate / strong) — the same edges every native app uses. Ascending.
 WIND_SPEED_BAND_EDGES_MPS = (1.5, 5.5, 10.8)
 
+# Wind Direction chart: the wind speed, in m/s, at which the compass needle reaches full size
+# (faster winds stay full size). Must be > 0; the same value every native app uses.
+WIND_NEEDLE_FULL_SIZE_MPS = 8.0
+
 # Full HTML document template for the dashboard: page chrome, CSS custom
 # properties (light palette on :root, dark overrides under
 # prefers-color-scheme), the stat-tile/forecast-card layout, the history
@@ -389,6 +393,8 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   // and unit in the visitor's display speed unit, and the translated 16 compass-point names.
   var WIND_ARROWS_TO = {wind_arrows_to_json};
   var WIND_EDGES = {wind_edges_json};
+  // The speed (display unit) at which the compass needle reaches full size.
+  var WIND_NEEDLE_FULL = {wind_needle_full_json};
   var WIND_UNIT = {wind_unit_json};
   // Wind Speed readings ([epoch_ms, value] pairs, display unit) for the open Wind Direction chart,
   // which colour its arrows; empty if unavailable.
@@ -563,6 +569,13 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   // The arrow colour for a speed (display unit), or gray when unknown (null).
   function windColor(v) {{ return v === null ? WIND_UNKNOWN_COLOR : WIND_COLORS[windBand(v)]; }}
 
+  // How big the compass needle is drawn, as a fraction of full size, for a speed in the display
+  // unit: 0.6 when calm rising linearly to 1 at WIND_NEEDLE_FULL; 0.8 when the speed is unknown (null).
+  function windNeedleScale(v) {{
+    if (v === null) return 0.8;
+    return 0.6 + 0.4 * Math.min(Math.max(v / WIND_NEEDLE_FULL, 0), 1);
+  }}
+
   // The mean of several bearings treated as angles (so 350 and 10 average to 0, not 180), in
   // [0, 360); null when empty or when they cancel out exactly.
   function circularMean(degs) {{
@@ -656,7 +669,8 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       for (var k = 0; k < 10; k++) picked.push(earlier[Math.round(k * step)]);
       earlier = picked;
     }}
-    var c = 46, r = 45, color = windColor(windSpeedNear(cur.t));
+    var curSpeed = windSpeedNear(cur.t);
+    var c = 46, r = 45, color = windColor(curSpeed), needle = windNeedleScale(curSpeed);
     var parts = ['<circle class="compass-rim" cx="' + c + '" cy="' + c + '" r="' + r + '"/>'];
     for (var tick = 0; tick < 16; tick++) {{
       var a = tick * 22.5 * Math.PI / 180, len = tick % 4 === 0 ? r * 0.14 : r * 0.07;
@@ -673,7 +687,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
       parts.push('<circle cx="' + (c + Math.sin(a) * r * 0.86) + '" cy="' + (c - Math.cos(a) * r * 0.86) +
         '" r="2.3" fill="' + color + '" opacity="' + (0.15 + 0.5 * (i + 1) / earlier.length) + '"/>');
     }});
-    parts.push('<path d="' + arrowPathD(r * 0.22, r * 0.8, -r * 0.2) + '" fill="' + color + '" transform="translate(' + c + ',' + c +
+    parts.push('<path d="' + arrowPathD(r * 0.22 * needle, r * 0.8 * needle, -r * 0.2 * needle) + '" fill="' + color + '" transform="translate(' + c + ',' + c +
       ') rotate(' + windRotation(cur.v) + ')"/>');
     document.getElementById('compassSvg').innerHTML = parts.join('');
     windReadoutText.textContent = windDescription(cur.t, cur.v);
@@ -1679,6 +1693,7 @@ def render_page(
     wind_arrows = current_wind_arrows()
     wind_edges = []
     wind_unit = ""
+    wind_needle_full, _ = convert_value("4105", WIND_NEEDLE_FULL_SIZE_MPS, "m/s", units)
     for edge_mps in WIND_SPEED_BAND_EDGES_MPS:
         converted, wind_unit = convert_value("4105", edge_mps, "m/s", units)
         wind_edges.append(round(converted, 4))
@@ -1721,6 +1736,7 @@ def render_page(
         }),
         wind_arrows_to_json=json.dumps(wind_arrows == "to"),
         wind_edges_json=json.dumps(wind_edges),
+        wind_needle_full_json=json.dumps(round(wind_needle_full, 4)),
         wind_unit_json=json.dumps(wind_unit),
         body=body,
         units_row=render_units_row(units, wind_arrows),

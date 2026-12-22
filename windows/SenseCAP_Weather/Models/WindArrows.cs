@@ -96,6 +96,23 @@ public static class WindArrows
         return Normalized(Math.Atan2(y, x) * 180 / Math.PI);
     }
 
+    /// <summary>The wind speed in m/s at which the compass needle reaches full size; faster winds stay full size. Must be &gt; 0.</summary>
+    public const double NeedleFullSizeMPS = 8.0;
+
+    /// <summary>The needle's size, as a fraction of full size, when no wind speed is known. In (0, 1].</summary>
+    public const double NeedleUnknownSpeedScale = 0.8;
+
+    /// <summary>The needle's size, as a fraction of full size, when the wind is calm. In (0, 1).</summary>
+    public const double NeedleMinimumScale = 0.6;
+
+    /// <summary>How big the compass needle is drawn for a wind speed: linear from <see cref="NeedleMinimumScale"/> (calm) to 1 at <see cref="NeedleFullSizeMPS"/>.</summary>
+    /// <param name="mps">Wind speed in m/s, or null if unknown; negatives count as calm.</param>
+    /// <returns>A scale in [<see cref="NeedleMinimumScale"/>, 1], or <see cref="NeedleUnknownSpeedScale"/> when <paramref name="mps"/> is null.</returns>
+    public static double NeedleScale(double? mps) =>
+        mps is null
+            ? NeedleUnknownSpeedScale
+            : NeedleMinimumScale + (1 - NeedleMinimumScale) * Math.Clamp(mps.Value / NeedleFullSizeMPS, 0, 1);
+
     /// <summary>Which speed band a wind speed falls in.</summary>
     /// <param name="mps">Wind speed in m/s; any value (negatives count as calm).</param>
     /// <returns>0 (calm) up to <c>SpeedBandEdgesMPS.Count</c> (strong).</returns>

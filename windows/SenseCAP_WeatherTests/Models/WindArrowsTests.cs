@@ -60,6 +60,18 @@ public sealed class WindArrowsTests
         Assert.IsNull(WindArrows.CircularMean([0, 180]));
     }
 
+    /// <summary>The needle grows with speed, is clamped at both ends, and has a mid-size fallback for unknown speed.</summary>
+    [TestMethod]
+    public void NeedleScaleGrowsWithSpeed()
+    {
+        Assert.AreEqual(0.6, WindArrows.NeedleScale(0), 1e-9);
+        Assert.AreEqual(0.6, WindArrows.NeedleScale(-4), 1e-9);
+        Assert.AreEqual(0.8, WindArrows.NeedleScale(4), 1e-9);
+        Assert.AreEqual(1, WindArrows.NeedleScale(8), 1e-9);
+        Assert.AreEqual(1, WindArrows.NeedleScale(40), 1e-9);
+        Assert.AreEqual(0.8, WindArrows.NeedleScale(null), 1e-9);
+    }
+
     /// <summary>Speeds land in the band their edges define.</summary>
     [TestMethod]
     public void SpeedBands()

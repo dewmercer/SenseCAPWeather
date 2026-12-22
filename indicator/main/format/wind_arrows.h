@@ -72,6 +72,21 @@ bool wind_arrows_circular_mean(const double *degrees, size_t count, double *out_
 // Returns: 0 (calm) up to WIND_ARROWS_BAND_COUNT - 1 (strong).
 int wind_arrows_speed_band(double mps);
 
+// The wind speed in m/s at which the compass needle reaches full size; faster winds stay full
+// size. Must be > 0.
+#define WIND_ARROWS_NEEDLE_FULL_SIZE_MPS 8.0
+// The needle's size, as a fraction of full size, when the wind is calm. In (0, 1).
+#define WIND_ARROWS_NEEDLE_MIN_SCALE 0.6
+// The needle's size, as a fraction of full size, when no wind speed is known. In (0, 1].
+#define WIND_ARROWS_NEEDLE_UNKNOWN_SCALE 0.8
+
+// How big the compass needle is drawn for a wind speed: linear from WIND_ARROWS_NEEDLE_MIN_SCALE
+// (calm) to 1 at WIND_ARROWS_NEEDLE_FULL_SIZE_MPS.
+// has_speed: whether a speed is known. mps: wind speed in m/s, any value (negatives count as calm).
+// Returns: a scale in [WIND_ARROWS_NEEDLE_MIN_SCALE, 1], or WIND_ARROWS_NEEDLE_UNKNOWN_SCALE when
+// has_speed is false.
+double wind_arrows_needle_scale(bool has_speed, double mps);
+
 // Boils a direction series (and its wind-speed series) down to at most max_arrows arrows. The
 // window is cut into equal time buckets; each non-empty bucket becomes one arrow at the
 // bucket's middle, pointing along the circular mean of its directions, carrying the mean speed

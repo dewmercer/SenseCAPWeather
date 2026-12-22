@@ -71,6 +71,7 @@ int main(void){
   NEAR(wind_arrows_rotation(WIND_ARROWS_FROM,10),10,1e-9); NEAR(wind_arrows_rotation(WIND_ARROWS_TO,10),190,1e-9); NEAR(wind_arrows_rotation(WIND_ARROWS_TO,350),170,1e-9);
   double mean, w1[]={350,10}, w2[]={0,180}, w3[]={90,180}; OK(wind_arrows_circular_mean(w1,2,&mean)); OK(mean<1e-6||mean>360-1e-6);
   OK(!wind_arrows_circular_mean(w2,2,&mean)); OK(!wind_arrows_circular_mean(w1,0,&mean)); OK(wind_arrows_circular_mean(w3,2,&mean)); NEAR(mean,135,1e-6);
+  OK(fabs(wind_arrows_needle_scale(true,0)-0.6)<1e-9&&fabs(wind_arrows_needle_scale(true,-4)-0.6)<1e-9&&fabs(wind_arrows_needle_scale(true,4)-0.8)<1e-9&&fabs(wind_arrows_needle_scale(true,40)-1)<1e-9&&fabs(wind_arrows_needle_scale(false,0)-0.8)<1e-9);
   OK(wind_arrows_speed_band(-1)==0&&wind_arrows_speed_band(1.5)==1&&wind_arrows_speed_band(5.4)==1&&wind_arrows_speed_band(5.5)==2&&wind_arrows_speed_band(11)==3);
   sensecap_history_point_t wd[]={{1000,350},{1100,10},{5000,90},{9000,0},{9500,180},{99999,45}}, ws[]={{1050,2},{1060,4},{5010,8}};
   wind_arrow_t wa[WIND_ARROWS_MAX]; size_t wn=wind_arrows_build(wd,6,ws,3,1000,10000,3,wa,WIND_ARROWS_MAX);

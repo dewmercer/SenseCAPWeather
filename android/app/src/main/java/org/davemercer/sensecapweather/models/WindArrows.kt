@@ -93,6 +93,26 @@ object WindArrows {
         return normalized(Math.toDegrees(atan2(y, x)))
     }
 
+    /** The wind speed in m/s at which the compass needle reaches full size; faster winds stay full size. Must be > 0. */
+    const val NEEDLE_FULL_SIZE_MPS = 8.0
+
+    /** The needle's size, as a fraction of full size, when no wind speed is known. In (0, 1]. */
+    const val NEEDLE_UNKNOWN_SPEED_SCALE = 0.8
+
+    /** The needle's size, as a fraction of full size, when the wind is calm. In (0, 1). */
+    const val NEEDLE_MINIMUM_SCALE = 0.6
+
+    /**
+     * How big the compass needle is drawn for a wind speed: linear from [NEEDLE_MINIMUM_SCALE] (calm) to 1 at [NEEDLE_FULL_SIZE_MPS].
+     * @param mps wind speed in m/s, or null if unknown; negatives count as calm.
+     * @return a scale in [NEEDLE_MINIMUM_SCALE, 1], or [NEEDLE_UNKNOWN_SPEED_SCALE] when [mps] is null.
+     */
+    fun needleScale(mps: Double?): Double {
+        if (mps == null) return NEEDLE_UNKNOWN_SPEED_SCALE
+        val fraction = (mps / NEEDLE_FULL_SIZE_MPS).coerceIn(0.0, 1.0)
+        return NEEDLE_MINIMUM_SCALE + (1 - NEEDLE_MINIMUM_SCALE) * fraction
+    }
+
     /**
      * Which speed band a wind speed falls in.
      * @param mps wind speed in m/s; any value (negatives count as calm).

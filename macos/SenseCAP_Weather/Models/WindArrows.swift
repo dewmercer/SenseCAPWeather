@@ -69,6 +69,26 @@ enum WindArrows {
     /// Speed band edges in m/s used to colour arrows: below the first is calm, then light, moderate, strong. Ascending.
     static let speedBandEdgesMPS: [Double] = [1.5, 5.5, 10.8]
 
+    /// The wind speed in m/s at which the compass needle reaches full size; faster winds stay full size. Must be > 0.
+    static let needleFullSizeMPS = 8.0
+
+    /// The needle's size, as a fraction of full size, when no wind speed is known. In (0, 1].
+    static let needleUnknownSpeedScale = 0.8
+
+    /// The needle's size, as a fraction of full size, when the wind is calm. In (0, 1).
+    static let needleMinimumScale = 0.6
+
+    /// How big the compass needle is drawn for a wind speed: growing linearly from `needleMinimumScale` (calm)
+    /// to 1 at `needleFullSizeMPS`.
+    ///
+    /// - Parameter mps: Wind speed in m/s, or nil if unknown; negatives count as calm.
+    /// - Returns: A scale in [`needleMinimumScale`, 1], or `needleUnknownSpeedScale` when `mps` is nil.
+    static func needleScale(forMPS mps: Double?) -> Double {
+        guard let mps else { return needleUnknownSpeedScale }
+        let fraction = min(max(mps / needleFullSizeMPS, 0), 1)
+        return needleMinimumScale + (1 - needleMinimumScale) * fraction
+    }
+
     /// Wraps any bearing into [0, 360).
     ///
     /// - Parameter degrees: Any finite angle in degrees, negative included.

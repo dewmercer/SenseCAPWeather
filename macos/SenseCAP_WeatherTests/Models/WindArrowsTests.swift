@@ -58,6 +58,16 @@ final class WindArrowsTests: XCTestCase {
         XCTAssertEqual(WindArrows.speedBand(forMPS: 30), 3)
     }
 
+    /// The needle grows with speed, is clamped at both ends, and has a mid-size fallback for unknown speed.
+    func testNeedleScale() {
+        XCTAssertEqual(WindArrows.needleScale(forMPS: 0), 0.6, accuracy: 1e-9)
+        XCTAssertEqual(WindArrows.needleScale(forMPS: -4), 0.6, accuracy: 1e-9)
+        XCTAssertEqual(WindArrows.needleScale(forMPS: 4), 0.8, accuracy: 1e-9)
+        XCTAssertEqual(WindArrows.needleScale(forMPS: 8), 1, accuracy: 1e-9)
+        XCTAssertEqual(WindArrows.needleScale(forMPS: 40), 1, accuracy: 1e-9)
+        XCTAssertEqual(WindArrows.needleScale(forMPS: nil), 0.8, accuracy: 1e-9)
+    }
+
     /// Readings collapse into one arrow per occupied bucket, with the bucket's mean speed.
     func testArrowsBucketing() throws {
         let domain = start...start.addingTimeInterval(60 * 60)

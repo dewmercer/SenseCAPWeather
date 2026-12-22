@@ -55,6 +55,8 @@ struct WindCompassView: View {
     let trail: [Double]
     /// The needle's colour (the wind-speed band colour).
     let color: Color
+    /// The needle's size as a fraction of the full size, in (0, 1] (see `WindArrows.needleScale(forMPS:)`).
+    var needleScale: Double = 1
     /// Which way the needle points relative to `degrees`.
     let convention: WindArrowConvention
 
@@ -99,10 +101,11 @@ struct WindCompassView: View {
                 if let degrees {
                     WindArrowShape()
                         .fill(color)
-                        .frame(width: radius * 0.22, height: radius * 0.8)
-                        .offset(y: -radius * 0.2)
+                        .frame(width: radius * 0.22 * needleScale, height: radius * 0.8 * needleScale)
+                        .offset(y: -radius * 0.2 * needleScale)
                         .rotationEffect(.degrees(convention.rotation(forWindDirection: degrees)))
                         .animation(.easeOut(duration: 0.15), value: degrees)
+                        .animation(.easeOut(duration: 0.15), value: needleScale)
                 }
             }
             .frame(width: size, height: size)

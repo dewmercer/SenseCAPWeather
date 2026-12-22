@@ -663,6 +663,7 @@ struct HistoryChartView: View {
                 degrees: point?.value,
                 trail: compassTrail,
                 color: WindSpeedPalette.color(forMPS: point.flatMap { windSpeedMPS(near: $0.date) }),
+                needleScale: WindArrows.needleScale(forMPS: point.flatMap { windSpeedMPS(near: $0.date) }),
                 convention: windArrowConvention
             )
             .frame(width: 92, height: 92)

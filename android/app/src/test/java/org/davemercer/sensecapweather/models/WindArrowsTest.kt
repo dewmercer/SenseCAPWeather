@@ -54,6 +54,16 @@ class WindArrowsTest {
         assertNull(WindArrows.circularMean(listOf(0.0, 180.0)))
     }
 
+    /** The needle grows with speed, is clamped at both ends, and has a mid-size fallback for unknown speed. */
+    @Test fun needleScale() {
+        assertEquals(0.6, WindArrows.needleScale(0.0), 1e-9)
+        assertEquals(0.6, WindArrows.needleScale(-4.0), 1e-9)
+        assertEquals(0.8, WindArrows.needleScale(4.0), 1e-9)
+        assertEquals(1.0, WindArrows.needleScale(8.0), 1e-9)
+        assertEquals(1.0, WindArrows.needleScale(40.0), 1e-9)
+        assertEquals(0.8, WindArrows.needleScale(null), 1e-9)
+    }
+
     /** Speeds land in the band their edges define. */
     @Test fun speedBands() {
         assertEquals(0, WindArrows.speedBand(0.0))

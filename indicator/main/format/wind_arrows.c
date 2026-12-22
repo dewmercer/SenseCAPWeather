@@ -51,6 +51,18 @@ bool wind_arrows_circular_mean(const double *degrees, size_t count, double *out_
 }
 
 // See wind_arrows.h.
+double wind_arrows_needle_scale(bool has_speed, double mps)
+{
+    if (!has_speed) {
+        return WIND_ARROWS_NEEDLE_UNKNOWN_SCALE;
+    }
+    double fraction = mps / WIND_ARROWS_NEEDLE_FULL_SIZE_MPS;
+    if (fraction < 0) fraction = 0;
+    if (fraction > 1) fraction = 1;
+    return WIND_ARROWS_NEEDLE_MIN_SCALE + (1 - WIND_ARROWS_NEEDLE_MIN_SCALE) * fraction;
+}
+
+// See wind_arrows.h.
 int wind_arrows_speed_band(double mps)
 {
     int band = 0;

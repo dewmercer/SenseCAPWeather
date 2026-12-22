@@ -82,9 +82,10 @@ fun DrawScope.drawWindArrow(center: Offset, width: Float, height: Float, rotatio
  * @param trail earlier bearings, oldest first, to dot around the rim, newest the strongest; may be empty.
  * @param color the needle's colour (the wind-speed band colour).
  * @param convention which way the needle points relative to [degrees].
+ * @param needleScale the needle's size as a fraction of full size, in (0, 1] (see [WindArrows.needleScale]).
  */
 @Composable
-fun WindCompass(degrees: Double?, trail: List<Double>, color: Color, convention: WindArrowConvention, modifier: Modifier = Modifier) {
+fun WindCompass(degrees: Double?, trail: List<Double>, color: Color, convention: WindArrowConvention, modifier: Modifier = Modifier, needleScale: Float = 1f) {
     val context = LocalContext.current
     val measurer = rememberTextMeasurer()
     val rim = MaterialTheme.colorScheme.outline
@@ -124,7 +125,7 @@ fun WindCompass(degrees: Double?, trail: List<Double>, color: Color, convention:
             )
         }
         if (degrees != null) {
-            drawWindArrow(c, radius * 0.22f, radius * 0.8f, convention.rotation(degrees).toFloat(), color, centerYOffset = radius * 0.2f)
+            drawWindArrow(c, radius * 0.22f * needleScale, radius * 0.8f * needleScale, convention.rotation(degrees).toFloat(), color, centerYOffset = radius * 0.2f * needleScale)
         }
     }
 }
