@@ -20,6 +20,8 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import publisher
 
 #: The three sections, empty, so every option falls back to its default.
 MINIMAL_INI = "[mqtt]\n[home_assistant]\n[publisher]\n"
@@ -130,6 +132,23 @@ class LoadConfigTests(unittest.TestCase):
                 self._load_with("home_assistant", f"topic_prefix = {value}")
         self.assertEqual(self._load_with("home_assistant", "topic_prefix = home/weather/")["topic_prefix"],
                          "home/weather")
+
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the MQTT publisher."""
+
+    config_module = config
+    main_module = publisher
+    env_name = "MQTT_PUBLISHER"
+    secret_key = "password"
+    valid_ini = (
+        "[mqtt]\nhost = @HOST@\nusername = user\npassword = @SECRET@\n"
+        "[home_assistant]\n[publisher]\n"
+    )
+    good_host = "example.test"
+    bad_hosts = ("a..b", "https://example.test", "two words", "x" * 64 + ".test")
+    #: This config has never needed % doubled, so %% is two characters.
+    doubled_percent_result = "a%%b"
 
 
 class ConfigPathTests(unittest.TestCase):

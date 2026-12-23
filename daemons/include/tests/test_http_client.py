@@ -15,7 +15,10 @@ documented — plus that the status_tracker argument is genuinely optional,
 and that redact_url() keeps credentials in a URL's query string out of
 every one of those log lines.
 """
+import os
+import socket
 import tempfile
+import threading
 import unittest
 import urllib.error
 import urllib.request
@@ -291,6 +294,84 @@ class RedactionInLoggedRequestTests(unittest.TestCase):
 
         self.assertIn("val=user;********;01.01.2026", self._log_contents())
         self._assert_secret_absent()
+
+
+class BadReplyTests(unittest.TestCase):
+    """Unit tests for logged_request() against a real local server that misbehaves."""
+
+    def setUp(self):
+        """Create a real logger and status tracker in a temp directory, and keep any proxy out of the way."""
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.logger = daemon_logging.DailyRotatingLogger("testd", log_dir=self._tmpdir.name)
+        self.addCleanup(self.logger.close)
+        self.status_tracker = daemon_status.StatusTracker("testd", status_dir=self._tmpdir.name)
+        env_patch = mock.patch.dict(os.environ, {"no_proxy": "127.0.0.1"})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
+    def _serve_once(self, reply):
+        """Starts a server that answers one connection with fixed bytes, then closes it.
+
+        Args:
+            reply (bytes): What to send after reading the request; b"" just closes.
+
+        Returns:
+            str: A URL on that server, with a secret in its query string.
+        """
+        server = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(server.close)
+
+        def answer():
+            """Reads one request, sends the reply and closes the connection."""
+            connection, _ = server.accept()
+            with connection:
+                connection.recv(65536)
+                connection.sendall(reply)
+
+        thread = threading.Thread(target=answer, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        return f"http://127.0.0.1:{server.getsockname()[1]}/upload?key=hunter2"
+
+    def test_unusable_reply_raises_request_failed(self):
+        """A dropped connection or a reply that isn't usable HTTP must be logged, counted and raised as RequestFailed."""
+        replies = {
+            "connection closed with no reply": b"",
+            "not HTTP": b"key=hunter2 is not HTTP\r\n\r\n",
+            "body cut short": b"HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\nab",
+            "chunk cut short": b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nab",
+            "redirect to a malformed URL": b"HTTP/1.1 302 Found\r\nLocation: http://[bad/\r\nContent-Length: 0\r\n\r\n",
+        }
+        for count, (problem, reply) in enumerate(replies.items(), start=1):
+            with self.subTest(problem=problem):
+                request = urllib.request.Request(self._serve_once(reply))
+                with self.assertRaises(http_client.RequestFailed):
+                    http_client.logged_request(request, problem, self.logger, self.status_tracker, timeout=5)
+                self.assertEqual(self.status_tracker.state["requests_failed"], count)
+                with open(self.logger.active_path, encoding="utf-8") as handle:
+                    log = handle.read()
+                self.assertIn(f"FAILURE: {problem}", log)
+                self.assertNotIn("hunter2", log)
+
+    def test_error_status_with_a_cut_off_body_keeps_its_status(self):
+        """An error response whose body is cut short must still be returned with its status, with an empty body."""
+        url = self._serve_once(b"HTTP/1.1 503 Busy\r\nContent-Length: 50\r\n\r\nab")
+        status, body = http_client.logged_request(
+            urllib.request.Request(url), "busy", self.logger, self.status_tracker, timeout=5)
+        self.assertEqual((status, body), (503, b""))
+
+    def test_connection_reset_while_reading_raises_request_failed(self):
+        """A reset partway through the body must raise RequestFailed."""
+        response = mock.MagicMock()
+        response.status = 200
+        response.read.side_effect = ConnectionResetError(104, "Connection reset by peer")
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+        with mock.patch("urllib.request.urlopen", return_value=response):
+            with self.assertRaises(http_client.RequestFailed):
+                http_client.logged_request(
+                    urllib.request.Request("http://example.test/"), "reset", self.logger, self.status_tracker)
 
 
 if __name__ == "__main__":

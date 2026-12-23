@@ -21,6 +21,8 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import publisher
 
 
 class LoadConfigTests(unittest.TestCase):
@@ -109,6 +111,19 @@ class LoadConfigTests(unittest.TestCase):
         path = self._write_ini("[pwsweather]\nstation_id = x\nstation_key = y\n[publisher]\n")
         cfg = config.load_config(path)
         self.assertEqual(cfg["host"], config.DEFAULT_HOST)
+
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the PWSWeather publisher."""
+
+    config_module = config
+    main_module = publisher
+    env_name = "PWSWEATHER_PUBLISHER"
+    secret_key = "station_key"
+    valid_ini = (
+        "[pwsweather]\nhost = @HOST@\nstation_id = id\nstation_key = @SECRET@\n"
+        "[publisher]\n"
+    )
 
 
 class ConfigPathTests(unittest.TestCase):

@@ -23,6 +23,9 @@ import configparser
 import os
 import re
 
+import daemon_config
+from daemon_config import ConfigError
+
 #: Default location of this daemon's config file once installed.
 DEFAULT_CONFIG_PATH = "/etc/sensecap-weather/mqtt_publisher.ini"
 
@@ -72,14 +75,6 @@ MIN_EXPIRE_AFTER_SECONDS = 600
 #: with no wildcards ("+", "#"), no empty levels and no leading "$"
 #: (reserved for broker-internal topics, MQTT 3.1.1 §4.7.2).
 _TOPIC_PREFIX_PATTERN = re.compile(r"^[^/+#$\s][^+#\s]*$")
-
-
-class ConfigError(Exception):
-    """Raised for any problem loading or validating the config file.
-
-    One type for every problem, as in the other publishers: each call
-    site logs it as an ERROR and refuses to start.
-    """
 
 
 def config_path():
@@ -161,20 +156,19 @@ def load_config(path=None):
                 >= MIN_EXPIRE_AFTER_SECONDS.
 
     Raises:
-        ConfigError: If the file or a section is missing, or any value is
-            out of range.
-        configparser.Error: If the file is not valid INI syntax.
+        ConfigError: If the file is broken, the file or a section is missing,
+            or any value is out of range.
     """
     resolved_path = path or config_path()
 
-    parser = configparser.ConfigParser(interpolation=None)
-    if not parser.read(resolved_path):
-        raise ConfigError(
-            f"Missing config file at {resolved_path}. Run the installer "
-            "(daemons/publishers/mqtt/installer/install.sh), or copy "
-            "daemons/publishers/mqtt/installer/config.ini.example there by "
-            "hand and fill in your MQTT broker's details."
-        )
+    parser = daemon_config.read_ini(
+        resolved_path,
+        "Run the installer "
+        "(daemons/publishers/mqtt/installer/install.sh), or copy "
+        "daemons/publishers/mqtt/installer/config.ini.example there by "
+        "hand and fill in your MQTT broker's details.",
+        percent_escapes=False,
+    )
     for section in ("mqtt", "home_assistant", "publisher"):
         if section not in parser:
             raise ConfigError(f"{resolved_path} is missing the [{section}] section")
@@ -191,7 +185,8 @@ def load_config(path=None):
     else:
         raise ConfigError(f"{resolved_path}: tls must be true or false, got {tls_raw!r}")
 
-    host = mqtt.get("host", DEFAULT_HOST).strip() or DEFAULT_HOST
+    host = daemon_config.require_host_name(
+        mqtt.get("host", DEFAULT_HOST).strip() or DEFAULT_HOST, "host", resolved_path)
     port = _int_option(mqtt, "port", DEFAULT_TLS_PORT if tls else DEFAULT_PORT, resolved_path)
     if not 1 <= port <= 65535:
         raise ConfigError(f"{resolved_path}: port must be between 1 and 65535, got {port}")

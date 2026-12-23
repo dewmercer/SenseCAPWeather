@@ -359,5 +359,23 @@ class PublishTests(unittest.TestCase):
                 aprs_client.publish(self.config, self.logger, self.status_tracker, 1704067200000, {"temp_f": 32})
 
 
+class DroppedConnectionTests(unittest.TestCase):
+    """publish() when the server hangs up during the login."""
+
+    def test_closed_before_login_reply_is_a_failure(self):
+        """A connection closed before the login is answered must be a failure, so the reading is retried."""
+        config = {"station_id": "CW1234", "passcode": "-1", "latitude": 1.0, "longitude": 2.0,
+                  "host": "cwop.aprs.net", "port": 14580}
+        status_tracker = mock.MagicMock()
+        for banner in (b"", b"# banner\r\n"):
+            with self.subTest(banner=banner):
+                status_tracker.reset_mock()
+                fake_socket = _FakeSocket(_FakeStream(banner, b""))
+                with mock.patch("socket.create_connection", return_value=fake_socket):
+                    with self.assertRaises(aprs_client.CWOPPublishError):
+                        aprs_client.publish(config, mock.MagicMock(), status_tracker, 1704067200000, {"temp_f": 32})
+                status_tracker.record_request_result.assert_called_once_with(False, error_detail=mock.ANY)
+
+
 if __name__ == "__main__":
     unittest.main()

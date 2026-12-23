@@ -101,13 +101,13 @@ def reflow(text):
     ``_nws_alerts.py``'s ``reflow()``.
 
     Args:
-        text (str | None): NWS description/instruction text.
+        text (object): NWS description/instruction text, or None.
 
     Returns:
         str: Paragraphs separated by one blank line, each a single line
-        with whitespace runs collapsed; "" for None/blank.
+        with whitespace runs collapsed; "" for anything blank or not text.
     """
-    if not text:
+    if not isinstance(text, str):
         return ""
     paragraphs, current = [], []
     for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
@@ -175,7 +175,8 @@ def normalize(geojson, now):
             continue
         seen.add((event, headline))
         severity = props.get("severity") if props.get("severity") in SEVERITY_ORDER else "Unknown"
-        references = [ref.get("identifier") for ref in props.get("references") or []
+        references = props.get("references")
+        references = [ref.get("identifier") for ref in (references if isinstance(references, list) else [])
                       if isinstance(ref, dict) and isinstance(ref.get("identifier"), str)]
         result.append({
             "id": str(props.get("id") or feature.get("id") or f"{event}|{headline}"),

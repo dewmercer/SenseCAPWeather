@@ -21,6 +21,8 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import publisher
 
 
 class LoadConfigTests(unittest.TestCase):
@@ -109,6 +111,28 @@ class LoadConfigTests(unittest.TestCase):
         path = self._write_ini("[windy]\nstation_id = x\nstation_password = y\n[publisher]\n")
         cfg = config.load_config(path)
         self.assertEqual(cfg["host"], config.DEFAULT_HOST)
+
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the Windy publisher."""
+
+    config_module = config
+    main_module = publisher
+    env_name = "WINDY_PUBLISHER"
+    secret_key = "station_password"
+    valid_ini = (
+        "[windy]\nhost = @HOST@\nstation_id = id\nstation_password = @SECRET@\n"
+        "[publisher]\n"
+    )
+
+    def test_password_that_cannot_be_a_header_raises(self):
+        """A password HTTP can't carry in a header must be refused without being quoted."""
+        for secret in ("Pass\u20acword", "Pass\n  word"):
+            with self.subTest(secret=secret):
+                with self.assertRaises(config.ConfigError) as ctx:
+                    config.load_config(self._write_bytes(self._ini(secret=secret).encode()))
+                self.assertIn("station_password", str(ctx.exception))
+                self.assertNotIn("Pass", str(ctx.exception))
 
 
 class ConfigPathTests(unittest.TestCase):

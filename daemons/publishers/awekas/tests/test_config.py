@@ -20,6 +20,8 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import publisher
 
 
 class LoadConfigTests(unittest.TestCase):
@@ -125,6 +127,19 @@ class LoadConfigTests(unittest.TestCase):
         path = self._write_ini("[awekas]\nusername = x\npassword = y\nlatitude = 48\nlongitude = 16\n[publisher]\n")
         cfg = config.load_config(path)
         self.assertEqual(cfg["host"], config.DEFAULT_HOST)
+
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the AWEKAS publisher."""
+
+    config_module = config
+    main_module = publisher
+    env_name = "AWEKAS_PUBLISHER"
+    secret_key = "password"
+    valid_ini = (
+        "[awekas]\nhost = @HOST@\nusername = user\npassword = @SECRET@\nlatitude = 1\nlongitude = 2\n"
+        "[publisher]\n"
+    )
 
 
 class ConfigPathTests(unittest.TestCase):

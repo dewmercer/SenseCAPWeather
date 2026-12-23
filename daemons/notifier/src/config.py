@@ -22,6 +22,9 @@ environment variable.
 import configparser
 import os
 
+import daemon_config
+from daemon_config import ConfigError
+
 #: Default location of this daemon's config file once installed.
 DEFAULT_CONFIG_PATH = "/etc/sensecap-weather/notifier.ini"
 
@@ -68,10 +71,6 @@ DEFAULT_NWS_CHECK_MINUTES = 5
 #: Floor under ``[nws] check_minutes`` — NWS asks clients not to poll the
 #: same alert query more often than about once a minute.
 MIN_NWS_CHECK_MINUTES = 2
-
-
-class ConfigError(Exception):
-    """Raised for any problem loading or validating the config file."""
 
 
 def config_path():
@@ -188,20 +187,17 @@ def load_config(path=None):
             ``nws_ended_notices`` (bool): Also notify when an alert ends.
 
     Raises:
-        ConfigError: If the file or a required section/key is missing, or
-            a value is out of range.
-        configparser.Error: If the file is syntactically invalid, or a value
-            has a bad ``%`` interpolation (neither is converted to ConfigError).
+        ConfigError: If the file is broken, the file or a required section/key
+            is missing, or a value is malformed or out of range.
     """
     resolved_path = path or config_path()
-    parser = configparser.ConfigParser()
-    if not parser.read(resolved_path):
-        raise ConfigError(
-            f"Missing config file at {resolved_path}. Run the installer "
-            "(daemons/notifier/installer/install.sh), or copy "
-            "daemons/notifier/installer/config.ini.example there by hand "
-            "and fill in your ntfy topic."
-        )
+    parser = daemon_config.read_ini(
+        resolved_path,
+        "Run the installer "
+        "(daemons/notifier/installer/install.sh), or copy "
+        "daemons/notifier/installer/config.ini.example there by hand "
+        "and fill in your ntfy topic."
+    )
     for name in ("ntfy", "alerts", "notifier"):
         if name not in parser:
             raise ConfigError(f"{resolved_path} is missing the [{name}] section")
@@ -210,8 +206,11 @@ def load_config(path=None):
     topic = ntfy.get("topic", "").strip()
     if not topic or topic == "YOUR_TOPIC":
         raise ConfigError(f"{resolved_path} is missing required key: 'topic'")
-    if "/" in topic:
-        raise ConfigError(f"{resolved_path}: topic must not contain '/', got {topic!r}")
+    # Anyone who knows the topic can read it, so it is never quoted back.
+    if "/" in topic or not topic.isascii() or any(char.isspace() or not char.isprintable() for char in topic):
+        raise ConfigError(
+            f"{resolved_path}: topic must be plain letters, digits, - and _, with no '/' or spaces"
+        )
 
     priority = ntfy.get("priority", DEFAULT_PRIORITY).strip().lower()
     if priority not in PRIORITIES:
@@ -233,9 +232,13 @@ def load_config(path=None):
         "nws_check_minutes": _int_option(nws, "check_minutes", DEFAULT_NWS_CHECK_MINUTES,
                                          MIN_NWS_CHECK_MINUTES, resolved_path),
         "nws_ended_notices": _bool_option(nws, "ended", True, resolved_path),
-        "server": ntfy.get("server", DEFAULT_SERVER).strip().rstrip("/") or DEFAULT_SERVER,
+        "server": daemon_config.require_http_url(
+            ntfy.get("server", DEFAULT_SERVER).strip().rstrip("/") or DEFAULT_SERVER, "server", resolved_path
+        ),
         "topic": topic,
-        "token": ntfy.get("token", "").strip() or None,
+        "token": daemon_config.require_encodable(
+            ntfy.get("token", "").strip(), "token", resolved_path, "latin-1"
+        ) or None,
         "priority": priority,
         "stale_minutes": _int_option(alerts, "stale_minutes", DEFAULT_STALE_MINUTES, MIN_STALE_MINUTES, resolved_path),
         "battery_alerts": _bool_option(alerts, "battery_low", True, resolved_path),

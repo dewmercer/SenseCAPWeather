@@ -301,7 +301,6 @@ def main(argv=None):
 
     Raises:
         SystemExit: On ``--help`` or unrecognised arguments (from argparse).
-        configparser.Error: If the config file is not valid INI syntax.
         OSError: If a log, status or state file can't be written.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])

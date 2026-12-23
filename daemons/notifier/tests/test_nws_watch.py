@@ -203,5 +203,15 @@ class FetchTests(unittest.TestCase):
                 self.fetch(result)
 
 
+class UnexpectedReplyTests(unittest.TestCase):
+    """Alert fields of the wrong type must be ignored, not crash the notifier."""
+
+    def test_wrongly_typed_fields_are_treated_as_missing(self):
+        """A non-text description or instruction and a non-list references must not lose the alert."""
+        geojson = {"features": [feature(description=7, instruction=["x"], references=5)]}
+        alert = nws_watch.normalize(geojson, NOW)[0]
+        self.assertEqual((alert["description"], alert["instruction"], alert["references"]), ("", "", []))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -35,8 +35,10 @@ host-wide, distinguished by file name, not per-daemon — see
 with the ``SENSECAP_CWOP_PUBLISHER_CONFIG`` environment variable, same
 purpose as the other daemons' equivalent variables.
 """
-import configparser
 import os
+
+import daemon_config
+from daemon_config import ConfigError
 
 #: Default location of this daemon's config file once installed. See the
 #: module docstring above for how it gets there and how to override it.
@@ -71,15 +73,6 @@ MIN_CHECK_INTERVAL_SECONDS = 10
 #: See :func:`calc_passcode` and cwop/README.md's "Station ID and
 #: passcode" for the alternative, for stations that do have a callsign.
 UNVERIFIED_PASSCODE = "-1"
-
-
-class ConfigError(Exception):
-    """Raised for any problem loading or validating the config file.
-
-    A single exception type, same reasoning as every other daemon's
-    ``ConfigError`` in this repo: every call site treats all config
-    problems identically (log as ERROR, refuse to start).
-    """
 
 
 def config_path():
@@ -148,23 +141,20 @@ def load_config(path=None):
                 :data:`MIN_CHECK_INTERVAL_SECONDS`.
 
     Raises:
-        ConfigError: If the file is missing, missing a required section/
+        ConfigError: If the file is missing or broken, lacks a required section/
             key, specifies a non-numeric or out-of-range latitude/
             longitude/port, or specifies a check interval below the
             allowed minimum.
-        configparser.Error: If the file is not valid INI syntax or a value has a
-            bad ``%`` interpolation (not wrapped in ConfigError).
     """
     resolved_path = path or config_path()
 
-    parser = configparser.ConfigParser()
-    if not parser.read(resolved_path):
-        raise ConfigError(
-            f"Missing config file at {resolved_path}. Run the installer "
-            "(daemons/publishers/cwop/installer/install.sh), or copy "
-            "daemons/publishers/cwop/installer/config.ini.example there by hand "
-            "and fill in your CWOP station details."
-        )
+    parser = daemon_config.read_ini(
+        resolved_path,
+        "Run the installer "
+        "(daemons/publishers/cwop/installer/install.sh), or copy "
+        "daemons/publishers/cwop/installer/config.ini.example there by hand "
+        "and fill in your CWOP station details."
+    )
 
     if "cwop" not in parser:
         raise ConfigError(f"{resolved_path} is missing the [cwop] section")
@@ -176,9 +166,13 @@ def load_config(path=None):
 
     try:
         result = {
-            "host": cwop.get("host", DEFAULT_HOST),
-            "station_id": cwop["station_id"],
-            "passcode": cwop.get("passcode", UNVERIFIED_PASSCODE),
+            "host": daemon_config.require_host_name(cwop.get("host", DEFAULT_HOST), "host", resolved_path),
+            "station_id": daemon_config.require_encodable(
+                cwop["station_id"], "station_id", resolved_path, "ascii"
+            ),
+            "passcode": daemon_config.require_encodable(
+                cwop.get("passcode", UNVERIFIED_PASSCODE), "passcode", resolved_path, "ascii"
+            ),
         }
     except KeyError as exc:
         raise ConfigError(f"{resolved_path} is missing required key: {exc}") from exc
@@ -187,6 +181,8 @@ def load_config(path=None):
         result["port"] = int(cwop.get("port", DEFAULT_PORT))
     except ValueError as exc:
         raise ConfigError(f"{resolved_path}: port must be an integer: {exc}") from exc
+    if not 1 <= result["port"] <= 65535:
+        raise ConfigError(f"{resolved_path}: port must be between 1 and 65535, got {result['port']}")
 
     try:
         latitude_raw = cwop["latitude"]

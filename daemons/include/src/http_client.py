@@ -19,6 +19,7 @@ update the shared request counters from :mod:`daemon_status`. This module
 does all three in one call so individual daemons don't reimplement (or
 subtly diverge on) that plumbing.
 """
+import http.client
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -87,8 +88,9 @@ class RequestFailed(Exception):
     """Raised when a request could not be completed at all.
 
     This covers network-level failures (DNS, connection refused, TLS
-    errors, timeouts) — situations where there is no HTTP response to
-    even inspect. It is distinct from a request that completed but
+    errors, timeouts, a connection dropped partway) and replies that
+    aren't usable HTTP — situations where there is no complete HTTP
+    response to inspect. It is distinct from a request that completed but
     returned a non-2xx status, which callers see as a normal
     ``(status, body)`` return with ``status >= 300`` — that case has a
     real response to log and possibly act on, so it isn't raised as an
@@ -151,15 +153,14 @@ def logged_request(request, description, logger, status_tracker=None, timeout=15
 
     Raises:
         RequestFailed: If the request could not be completed at all
-            (timeout, DNS failure, connection refused, etc.). The
+            (timeout, DNS failure, connection refused, connection dropped
+            before the whole response arrived, a reply that isn't valid
+            HTTP, etc.). The
             attempt is still logged (as FAILURE) and recorded on
             ``status_tracker`` before this is raised, so callers only
             need to catch it for their own control flow, not to ensure
             it gets logged.
-        OSError, http.client.HTTPException: A connection dropped or reset while
-            the response is being read is not converted to RequestFailed, and
-            is not logged here. An OSError can also come from writing the log
-            or status file.
+        OSError: If the log or status file can't be written.
     """
     url = request.full_url
     # Everything below logs or status-tracks `logged_url`, never `url` —
@@ -173,7 +174,12 @@ def logged_request(request, description, logger, status_tracker=None, timeout=15
         # The server responded, just with a non-2xx status — this is a
         # completed request, not a RequestFailed.
         status = exc.code
-        body = exc.read()
+        try:
+            body = exc.read()
+        except (OSError, http.client.HTTPException):
+            # The status is what callers act on, and it did arrive; only
+            # the explanation that goes with it was cut off.
+            body = b""
     except urllib.error.URLError as exc:
         reason = f"Could not reach {logged_url}: {exc.reason}"
         logger.failure(f"{description}: {reason}")
@@ -182,6 +188,17 @@ def logged_request(request, description, logger, status_tracker=None, timeout=15
         raise RequestFailed(reason) from exc
     except TimeoutError as exc:
         reason = f"Timed out waiting for {logged_url}"
+        logger.failure(f"{description}: {reason}")
+        if status_tracker is not None:
+            status_tracker.record_request_result(False, error_detail=reason)
+        raise RequestFailed(reason) from exc
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        # Dropped or reset mid-response, not HTTP, cut short, or (the
+        # ValueError) a redirect to a malformed URL. Only an OSError's own
+        # text is logged: the others can quote the request's URL, headers
+        # or the server's reply, any of which may hold a credential.
+        detail = str(exc) if isinstance(exc, OSError) else type(exc).__name__
+        reason = f"No usable response from {logged_url}: {detail}"
         logger.failure(f"{description}: {reason}")
         if status_tracker is not None:
             status_tracker.record_request_result(False, error_detail=reason)

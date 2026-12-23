@@ -23,6 +23,8 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import publisher
 
 
 class LoadConfigTests(unittest.TestCase):
@@ -170,6 +172,36 @@ class CalcPasscodeTests(unittest.TestCase):
     def test_different_callsigns_generally_differ(self):
         """Different callsigns must (in the common case) produce different passcodes."""
         self.assertNotEqual(config.calc_passcode("N0CALL"), config.calc_passcode("W1AW"))
+
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the CWOP publisher."""
+
+    config_module = config
+    main_module = publisher
+    env_name = "CWOP_PUBLISHER"
+    secret_key = "passcode"
+    valid_ini = (
+        "[cwop]\nhost = @HOST@\nstation_id = CW1234\npasscode = @SECRET@\nlatitude = 1\nlongitude = 2\n"
+        "[publisher]\n"
+    )
+    good_host = "example.test"
+    bad_hosts = ("a..b", "https://example.test", "two words", "x" * 64 + ".test")
+
+    def test_port_out_of_range_raises(self):
+        """A port outside 1-65535 must be refused; the socket module raises OverflowError for it."""
+        for port in ("0", "-1", "65536"):
+            with self.subTest(port=port), self.assertRaises(config.ConfigError):
+                config.load_config(self._write_bytes(
+                    self._ini().replace("[cwop]\n", f"[cwop]\nport = {port}\n").encode()))
+
+    def test_non_ascii_login_raises_without_the_passcode(self):
+        """APRS-IS lines are ASCII, so a station ID or passcode that isn't must be refused."""
+        for ini in (self._ini().replace("CW1234", "CWé"), self._ini(secret="Passé")):
+            with self.subTest(ini=ini):
+                with self.assertRaises(config.ConfigError) as ctx:
+                    config.load_config(self._write_bytes(ini.encode()))
+                self.assertNotIn("Passé", str(ctx.exception))
 
 
 class ConfigPathTests(unittest.TestCase):

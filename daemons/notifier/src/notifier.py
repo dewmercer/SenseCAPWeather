@@ -342,8 +342,6 @@ def main(argv=None):
     Raises:
         SystemExit: From argparse, on ``--help`` or bad arguments.
         OSError: If the log, status or state files cannot be written.
-        configparser.Error: If notifier.ini is syntactically invalid.
-        ValueError: If the configured ``server`` is not a URL with a scheme.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--once", action="store_true",

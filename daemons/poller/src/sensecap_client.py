@@ -25,6 +25,7 @@ SenseCAP has for the device.
 import base64
 import datetime
 import json
+import math
 import urllib.parse
 import urllib.request
 
@@ -76,9 +77,9 @@ def _parse_iso_to_epoch_ms(iso_time):
     """
     try:
         dt = datetime.datetime.fromisoformat(iso_time.replace("Z", "+00:00"))
-    except (TypeError, ValueError, AttributeError):
+        return round(dt.timestamp() * 1000)
+    except (TypeError, ValueError, AttributeError, OverflowError):
         return None
-    return round(dt.timestamp() * 1000)
 
 
 def latest_reading_time_ms(payload):
@@ -99,7 +100,8 @@ def latest_reading_time_ms(payload):
         ``None`` if the payload has no usable timestamps at all.
 
     Raises:
-        AttributeError: If ``payload``, a channel or a point is not a dict.
+        AttributeError, TypeError: If ``payload``, a channel or a point is
+            not a dict, or ``data`` or ``points`` is not a list.
     """
     latest = None
     for channel in payload.get("data") or []:
@@ -129,14 +131,13 @@ def fetch_latest_telemetry(config, logger, status_tracker):
     Raises:
         TelemetryError: If the request failed outright, returned a
             non-2xx status, returned a body that isn't valid JSON, or
-            returned JSON with no usable timestamp in it. In every case
+            returned JSON of the wrong shape or with no usable timestamp
+            in it. In every case
             the underlying request has already been logged/tracked by
             ``http_client.logged_request`` (or, for a fully-failed
             request, by ``http_client.RequestFailed`` before it re-raises)
             — callers only need to catch this to decide how to schedule
             the next poll, not to ensure the attempt gets logged.
-        AttributeError: If the body is valid JSON but not shaped as objects
-            (see latest_reading_time_ms()).
     """
     request = _build_request(config["device_eui"], config)
     try:
@@ -157,7 +158,10 @@ def fetch_latest_telemetry(config, logger, status_tracker):
     except (ValueError, TypeError) as exc:
         raise TelemetryError(f"SenseCAP response was not valid JSON: {exc}") from exc
 
-    timestamp_ms = latest_reading_time_ms(payload)
+    try:
+        timestamp_ms = latest_reading_time_ms(payload)
+    except (AttributeError, TypeError) as exc:
+        raise TelemetryError(f"SenseCAP response was not shaped as expected: {exc}") from exc
     if timestamp_ms is None:
         raise TelemetryError("SenseCAP response contained no usable data-point timestamp")
 
@@ -232,10 +236,11 @@ def parse_station_status(payload):
             name (str): Key in the device's status object.
 
         Returns:
-            int | None: The value truncated to an int; booleans give None.
+            int | None: The value truncated to an int; booleans, NaN and
+            infinity give None.
         """
         value = device.get(name)
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
             return None
         return int(value)
 

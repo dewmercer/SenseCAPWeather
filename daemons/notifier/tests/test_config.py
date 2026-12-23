@@ -19,6 +19,8 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import notifier
 
 #: The smallest valid config: just a topic, and the three sections.
 MINIMAL = "[ntfy]\ntopic = my-weather-alerts\n[alerts]\n[notifier]\n"
@@ -142,6 +144,37 @@ class LoadConfigTests(unittest.TestCase):
         """enabled = no needs no position — the template's blank latitude/longitude are fine."""
         cfg = config.load_config(self._write_ini(MINIMAL + "[nws]\nenabled = no\nlatitude =\nlongitude =\n"))
         self.assertFalse(cfg["nws_alerts"])
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the notifier."""
+
+    config_module = config
+    main_module = notifier
+    env_name = "NOTIFIER"
+    secret_key = "token"
+    valid_ini = (
+        "[ntfy]\nserver = @HOST@\ntopic = alerts\ntoken = @SECRET@\n"
+        "[alerts]\n[notifier]\n"
+    )
+
+    def test_token_that_cannot_be_a_header_raises(self):
+        """A token HTTP can't carry in a header must be refused without being quoted."""
+        for secret in ("Tok\u20acen", "Tok\n  en"):
+            with self.subTest(secret=secret):
+                with self.assertRaises(config.ConfigError) as ctx:
+                    config.load_config(self._write_bytes(self._ini(secret=secret).encode()))
+                self.assertIn("token", str(ctx.exception))
+                self.assertNotIn("Tok", str(ctx.exception))
+
+    def test_unusable_topic_raises_without_quoting_it(self):
+        """The topic works as a password, so an invalid one must be refused without being quoted."""
+        for topic in ("my alerts", "caf\u00e9", "my/alerts"):
+            with self.subTest(topic=topic):
+                with self.assertRaises(config.ConfigError) as ctx:
+                    config.load_config(self._write_bytes(
+                        self._ini().replace("topic = alerts", f"topic = {topic}").encode()))
+                self.assertNotIn(topic, str(ctx.exception))
+
 
 class ConfigPathTests(unittest.TestCase):
     """Unit tests for config.config_path()."""

@@ -19,6 +19,8 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import publisher
 
 
 class LoadConfigTests(unittest.TestCase):
@@ -96,6 +98,19 @@ class LoadConfigTests(unittest.TestCase):
         """A host with a trailing slash still yields clean /stations and /measurements URLs."""
         cfg = config.load_config(self._write_ini("api_key = k\nstation_id = s\nhost = https://example.com/api/\n"))
         self.assertEqual(cfg["host"], "https://example.com/api")
+
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the OpenWeatherMap publisher."""
+
+    config_module = config
+    main_module = publisher
+    env_name = "OWM_PUBLISHER"
+    secret_key = "api_key"
+    valid_ini = (
+        "[openweathermap]\nhost = @HOST@\nstation_id = id\napi_key = @SECRET@\n"
+        "[publisher]\n"
+    )
 
 
 class ConfigPathTests(unittest.TestCase):

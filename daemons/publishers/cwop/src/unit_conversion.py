@@ -70,6 +70,7 @@ rather than published with a guessed value — this codebase's usual
 degrade-by-omission approach (see e.g. the Air Quality tile's handling of
 a station with no registered position).
 """
+import math
 
 
 def as_float(value):
@@ -81,14 +82,16 @@ def as_float(value):
             strings, so this accepts either.
 
     Returns:
-        float | None: The parsed value, or ``None`` if `value` is missing
-        or not numeric — treated as "no reading for this measurement right
-        now" by every caller in this module, not as an error.
+        float | None: The parsed value, or ``None`` if `value` is missing,
+        not numeric, or not finite (NaN or infinity) — treated as "no
+        reading for this measurement right now" by every caller in this
+        module, not as an error.
     """
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
 
 
 def celsius_to_fahrenheit_int(value):
