@@ -104,7 +104,6 @@ public sealed class OpenMeteoForecastClient
     /// <returns>Up to <paramref name="hours"/> periods in the order Open-Meteo lists them, in °F and mph.</returns>
     /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     /// <exception cref="JsonException">If a successful response's body is not JSON.</exception>
-    /// <exception cref="FormatException">If a temperature, code, probability or day flag is not an integer.</exception>
     public async Task<IReadOnlyList<HourlyForecastPeriod>> FetchHourlyAsync(
         double latitude, double longitude, int hours = 24, CancellationToken cancellationToken = default, string? model = null)
     {
@@ -177,7 +176,6 @@ public sealed class OpenMeteoForecastClient
     /// <returns>Up to <paramref name="days"/> entries in date order, in °F and mph.</returns>
     /// <exception cref="OperationCanceledException">If the request was cancelled.</exception>
     /// <exception cref="JsonException">If a successful response's body is not JSON.</exception>
-    /// <exception cref="FormatException">If a high, low or code is not an integer.</exception>
     public async Task<IReadOnlyList<DailyForecastPeriod>> FetchDailyAsync(
         double latitude, double longitude, int days = 7, CancellationToken cancellationToken = default, string? model = null)
     {
@@ -376,13 +374,17 @@ public sealed class OpenMeteoForecastClient
     private static string? GetString(List<JsonElement> array, int index) =>
         index < array.Count && array[index].ValueKind == JsonValueKind.String ? array[index].GetString() : null;
 
-    /// <summary>Reads an integer from an array.</summary>
+    /// <summary>
+    /// Reads a whole number from an array. Open-Meteo sends decimals (e.g. 68.7),
+    /// which <see cref="JsonElement.GetInt32"/> rejects, so the value is read as a
+    /// double and its fraction dropped toward zero, matching the iOS, macOS and
+    /// Android apps.
+    /// </summary>
     /// <param name="array">The elements.</param>
     /// <param name="index">Zero or more.</param>
-    /// <returns>The number, or null if past the end or not a number.</returns>
-    /// <exception cref="FormatException">When the number is not a 32-bit integer.</exception>
+    /// <returns>The number without its fraction, or null if past the end or not a number.</returns>
     private static int? GetInt(List<JsonElement> array, int index) =>
-        index < array.Count && array[index].ValueKind == JsonValueKind.Number ? array[index].GetInt32() : null;
+        GetDouble(array, index) is { } value ? (int)value : null;
 
     /// <summary>Reads a double from an array.</summary>
     /// <param name="array">The elements.</param>
