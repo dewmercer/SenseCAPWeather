@@ -119,6 +119,61 @@ public sealed class OpenMeteoForecastClientTests
         Assert.AreEqual(WeatherIconKey.Sun, days[0].IconKey);
     }
 
+    /// <summary>Decimal hourly numbers, which Open-Meteo sends for temperatures, must parse; whole-number fields drop the fraction toward zero, as the iOS, macOS and Android apps do.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
+    [TestMethod]
+    public async Task FetchHourlyAcceptsDecimalNumbers()
+    {
+        // Canned response with every number written as a decimal, one temperature above zero and one below.
+        const string body = """
+        {"hourly": {
+            "time": ["2024-01-01T00:00", "2024-01-01T01:00"],
+            "temperature_2m": [68.7, -3.7],
+            "weather_code": [95.0, 3.0],
+            "is_day": [1.0, 0.0],
+            "precipitation_probability": [40.6, 0.0],
+            "wind_speed_10m": [10.4, 5.5],
+            "wind_gusts_10m": [25.5, 6.1],
+            "wind_direction_10m": [270.0, 90.0]
+        }}
+        """;
+        _handler.Handler = _ => JsonResponse(body);
+
+        var periods = await _client.FetchHourlyAsync(47.6, -122.3);
+        Assert.AreEqual(2, periods.Count);
+        Assert.AreEqual(68, periods[0].Temperature);
+        Assert.AreEqual(-3, periods[1].Temperature);
+        Assert.AreEqual(WeatherIconKey.Storm, periods[0].IconKey);
+        Assert.AreEqual(WeatherIconKeyExtensions.ForWMOCode(3, false), periods[1].IconKey);
+        Assert.AreEqual(40, periods[0].Pop);
+        Assert.AreEqual("10 mph", periods[0].WindSpeed);
+        Assert.AreEqual("26 mph", periods[0].WindGust);
+        Assert.AreEqual("W", periods[0].WindDirection);
+    }
+
+    /// <summary>Decimal daily highs, lows and codes must parse, dropping the fraction toward zero.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
+    [TestMethod]
+    public async Task FetchDailyAcceptsDecimalNumbers()
+    {
+        // Canned one-day response with every number written as a decimal.
+        const string body = """
+        {"daily": {
+            "time": ["2024-01-01"],
+            "temperature_2m_max": [75.9],
+            "temperature_2m_min": [-5.9],
+            "weather_code": [95.0]
+        }}
+        """;
+        _handler.Handler = _ => JsonResponse(body);
+
+        var days = await _client.FetchDailyAsync(47.6, -122.3);
+        Assert.AreEqual(1, days.Count);
+        Assert.AreEqual(75, days[0].High);
+        Assert.AreEqual(-5, days[0].Low);
+        Assert.AreEqual(WeatherIconKey.Storm, days[0].IconKey);
+    }
+
     /// <summary>A given model id must be sent as the <c>models</c> query parameter.</summary>
     /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]
