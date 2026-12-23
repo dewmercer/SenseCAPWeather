@@ -44,8 +44,9 @@
 #
 # If any step fails, everything this run created is undone (daemons/
 # REQUIREMENTS.md: "A failed install will undo any changes made up to the
-# failure") — see rollback() below. When upgrading, that means this daemon's
-# existing service is put back as it was, not removed.
+# failure") — see rollback() below. When upgrading, that means the
+# previous code, config, permissions and service are all put back as they
+# were, and the service is restarted on the previous code.
 #
 # Sharing a host with the poller: /opt/sensecap-weather,
 # /etc/sensecap-weather, and /var/log/sensecap-weather are host-wide,
@@ -160,6 +161,18 @@ SERVICE_WAS_ENABLED=0
 # 1 if the service was running, or waiting for systemd to restart it, before
 # this run, else 0.
 SERVICE_WAS_RUNNING=0
+# 1 if this daemon's config file existed before this run, else 0.
+CONFIG_FILE_PREEXISTED=0
+# Owner, permissions and path of the existing config folder, config file and
+# log folder, one "uid:gid mode path" line each; empty on a clean host.
+PREVIOUS_ATTRIBUTES=""
+# Private folder beside INSTALL_DIR holding a copy of the previous code while
+# this run replaces it; empty when there is none.
+BACKUP_DIR=""
+# 1 once this run may have changed the code, config or log folders, else 0.
+DEPLOY_STARTED=0
+# Temporary folder holding the --repo-url clone; empty when not cloning.
+CLONE_DIR=""
 # 1 once the install has completed, which disables rollback.
 INSTALL_SUCCEEDED=0
 
@@ -178,36 +191,20 @@ rollback() {
     [[ "$INSTALL_SUCCEEDED" -eq 1 ]] && return
     warn "Install failed — undoing changes made so far ..."
 
-    if [[ "$SERVICE_UNIT_PREEXISTED" -eq 1 ]]; then
-        # An upgrade: put the service back as it was instead of removing it.
-        if [[ "$INSTALLED_SERVICE_UNIT" -eq 1 ]]; then
-            printf '%s\n' "$PREVIOUS_SERVICE_UNIT" > "$SERVICE_UNIT_PATH" || \
-                warn "Couldn't restore $SERVICE_UNIT_PATH."
-            systemctl daemon-reload >/dev/null 2>&1 || true
-            if [[ "$SERVICE_WAS_ENABLED" -eq 1 ]]; then
-                systemctl enable sensecap-pwsweather-publisher >/dev/null 2>&1 || true
-            else
-                systemctl disable sensecap-pwsweather-publisher >/dev/null 2>&1 || true
-            fi
-        fi
-        # Until ENABLED_SERVICE is set the old process hasn't been touched.
-        if [[ "$ENABLED_SERVICE" -eq 1 ]]; then
-            if [[ "$SERVICE_WAS_RUNNING" -eq 1 ]]; then
-                systemctl restart sensecap-pwsweather-publisher >/dev/null 2>&1 || \
-                    warn "Couldn't restart sensecap-pwsweather-publisher — check: systemctl status sensecap-pwsweather-publisher"
-            else
-                systemctl stop sensecap-pwsweather-publisher >/dev/null 2>&1 || true
-            fi
-        fi
-    else
-        if [[ "$ENABLED_SERVICE" -eq 1 ]]; then
-            systemctl disable --now sensecap-pwsweather-publisher >/dev/null 2>&1 || true
-        fi
-        if [[ "$INSTALLED_SERVICE_UNIT" -eq 1 ]]; then
-            rm -f "$SERVICE_UNIT_PATH"
-            systemctl daemon-reload >/dev/null 2>&1 || true
+    # A second Ctrl-C mustn't leave the host half reverted.
+    trap '' INT TERM HUP
+    # 1 until something can't be put back.
+    local reverted=1 owner mode path
+
+    # Stop the new version before changing the files under it. Until
+    # ENABLED_SERVICE is set the old process hasn't been touched.
+    if [[ "$ENABLED_SERVICE" -eq 1 ]]; then
+        systemctl stop sensecap-pwsweather-publisher >/dev/null 2>&1 || true
+        if [[ "$SERVICE_UNIT_PREEXISTED" -eq 0 ]]; then
+            systemctl disable sensecap-pwsweather-publisher >/dev/null 2>&1 || true
         fi
     fi
+
     if [[ "$LOG_DIR_PREEXISTED" -eq 0 ]]; then
         rm -rf "$LOG_DIR_PATH"
     fi
@@ -217,10 +214,63 @@ rollback() {
     if [[ "$INSTALL_DIR_PREEXISTED" -eq 0 ]]; then
         rm -rf "$INSTALL_DIR"
     fi
+    if [[ "$DEPLOY_STARTED" -eq 1 ]]; then
+        if [[ -n "$BACKUP_DIR" ]]; then
+            # Emptied first, so that no file of the new version stays behind.
+            if ! find "$INSTALL_DIR/" -mindepth 1 -delete ||
+                ! cp -a "$BACKUP_DIR/code/." "$INSTALL_DIR/"; then
+                reverted=0
+                warn "Couldn't restore $INSTALL_DIR. The previous code is in $BACKUP_DIR/code."
+                BACKUP_DIR=""
+            fi
+        fi
+        if [[ "$CONFIG_FILE_PREEXISTED" -eq 0 ]]; then
+            rm -f "$CONFIG_FILE" || reverted=0
+        fi
+        while read -r owner mode path; do
+            [[ -n "$path" ]] || continue
+            chown "$owner" "$path" || reverted=0
+            chmod "$mode" "$path" || reverted=0
+        done <<< "$PREVIOUS_ATTRIBUTES"
+    fi
+
+    if [[ "$INSTALLED_SERVICE_UNIT" -eq 1 ]]; then
+        if [[ "$SERVICE_UNIT_PREEXISTED" -eq 1 ]]; then
+            if ! printf '%s\n' "$PREVIOUS_SERVICE_UNIT" > "$SERVICE_UNIT_PATH"; then
+                reverted=0
+                warn "Couldn't restore $SERVICE_UNIT_PATH."
+            fi
+        else
+            rm -f "$SERVICE_UNIT_PATH"
+        fi
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        if [[ "$SERVICE_WAS_ENABLED" -eq 1 ]]; then
+            systemctl enable sensecap-pwsweather-publisher >/dev/null 2>&1 || reverted=0
+        elif [[ "$SERVICE_UNIT_PREEXISTED" -eq 1 ]]; then
+            systemctl disable sensecap-pwsweather-publisher >/dev/null 2>&1 || true
+        fi
+    fi
+    if [[ "$ENABLED_SERVICE" -eq 1 && "$SERVICE_WAS_RUNNING" -eq 1 ]]; then
+        if ! systemctl restart sensecap-pwsweather-publisher >/dev/null 2>&1; then
+            reverted=0
+            warn "Couldn't restart sensecap-pwsweather-publisher — check: systemctl status sensecap-pwsweather-publisher"
+        fi
+    fi
+
     if [[ "$CREATED_SERVICE_USER" -eq 1 ]]; then
         userdel "$SERVICE_USER" >/dev/null 2>&1 || true
     fi
-    warn "Rollback complete — the host should be back to its pre-install state."
+    if [[ -n "$BACKUP_DIR" ]]; then
+        rm -rf "$BACKUP_DIR"
+    fi
+    if [[ -n "$CLONE_DIR" ]]; then
+        rm -rf "$CLONE_DIR"
+    fi
+    if [[ "$reverted" -eq 1 ]]; then
+        warn "Rollback complete — the host should be back to its pre-install state."
+    else
+        warn "Rollback finished, but not everything could be put back — see the messages above."
+    fi
 }
 # Note which shared folders are already there before the trap can fire:
 # rollback() removes any folder not marked here, and an early failure must
@@ -228,7 +278,15 @@ rollback() {
 [[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
 [[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
 [[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
-# Likewise note this daemon's own service, so a failed upgrade can restore it.
+# Likewise note who owns what the install steps below re-own, and this daemon's
+# own config file.
+[[ -e "$CONFIG_FILE" ]] && CONFIG_FILE_PREEXISTED=1
+for existing in "$CONFIG_DIR" "$CONFIG_FILE" "$LOG_DIR_PATH"; do
+    if [[ -e "$existing" ]]; then
+        PREVIOUS_ATTRIBUTES+="$(stat -L -c '%u:%g %a' "$existing") $existing"$'\n'
+    fi
+done
+# And this daemon's own service, so a failed upgrade can restore it.
 if [[ -e "$SERVICE_UNIT_PATH" ]]; then
     SERVICE_UNIT_PREEXISTED=1
     PREVIOUS_SERVICE_UNIT="$(cat "$SERVICE_UNIT_PATH")"
@@ -273,7 +331,6 @@ fi
 if [[ -n "$REPO_URL" ]]; then
     [[ -n "$SOURCE_DIR" ]] && die "Use either --repo-url or --source-dir, not both."
     command -v git >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq git; }
-    # Temporary directory holding the --repo-url clone.
     CLONE_DIR="$(mktemp -d)"
     log "Cloning $REPO_URL (branch $BRANCH) into $CLONE_DIR ..."
     git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$CLONE_DIR"
@@ -327,6 +384,13 @@ fi
 # is also installed here, brings it up to date too) since it's always the
 # same source tree either installer would sync.
 # ---------------------------------------------------------------------------
+if [[ "$INSTALL_DIR_PREEXISTED" -eq 1 ]]; then
+    log "Backing up the current code in case this upgrade fails ..."
+    BACKUP_DIR="$(mktemp -d "${INSTALL_DIR%/}.rollback.XXXXXX")"
+    cp -a "$INSTALL_DIR/." "$BACKUP_DIR/code"
+fi
+# Only set once the backup is complete: rollback() must not restore half of one.
+DEPLOY_STARTED=1
 mkdir -p "$INSTALL_DIR"
 log "Syncing daemons/ tree ..."
 rsync -a --delete "$SOURCE_DIR/daemons/" "$INSTALL_DIR/daemons/"
@@ -450,6 +514,9 @@ fi
 # Done
 # ---------------------------------------------------------------------------
 INSTALL_SUCCEEDED=1
+if [[ -n "$BACKUP_DIR" ]]; then
+    rm -rf "$BACKUP_DIR"
+fi
 echo
 log "Install complete."
 echo "  Daemon directory: $INSTALL_DIR/daemons"
