@@ -34,7 +34,7 @@ Daemons shall:
 ## (Un)Installers
 
 1. Shall prompt the user for any needed credentials or other config data.
-2. A failed install will undo any changes made up to the failure.
+2. A failed install will undo any changes made up to the failure. A failed upgrade reverts completely to the prior state: the previous code, config, permissions and service are put back, and no new code is left in place.
 3. (Un)installer code will be written in an `installer` directory under the directory that contains the daemon's README.md and REQUIREMENTS.md.
 
 ## Status Reporting
