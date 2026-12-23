@@ -162,5 +162,44 @@ class StationStatusTests(unittest.TestCase):
                     sensecap_client.fetch_station_status(self.CONFIG, mock.MagicMock(), mock.MagicMock())
 
 
+class UnexpectedReplyTests(unittest.TestCase):
+    """Valid JSON of the wrong shape from SenseCAP must be a failed poll, not a crash."""
+
+    def _fetch(self, function, body):
+        """Calls one of the fetch functions with a canned HTTP 200 body.
+
+        Args:
+            function (Callable): ``fetch_latest_telemetry`` or ``fetch_station_status``.
+            body (bytes): The response body.
+
+        Returns:
+            object: Whatever `function` returns.
+        """
+        cfg = {"host": "https://example.test", "device_eui": "EUI", "api_id": "id", "api_key": "key"}
+        with mock.patch.object(http_client, "logged_request", return_value=(200, body)):
+            return function(cfg, mock.MagicMock(), mock.MagicMock())
+
+    def test_wrongly_shaped_telemetry_raises_telemetry_error(self):
+        """Anything but objects in lists where they belong must raise TelemetryError."""
+        for body in (b"[1]", b"null", b'"text"', b'{"data": 5}', b'{"data": ["x"]}', b'{"data": [null]}',
+                     b'{"data": {"points": []}}', b'{"data": [{"points": 5}]}', b'{"data": [{"points": ["x"]}]}'):
+            with self.subTest(body=body), self.assertRaises(sensecap_client.TelemetryError):
+                self._fetch(sensecap_client.fetch_latest_telemetry, body)
+
+    def test_out_of_range_time_is_not_a_timestamp(self):
+        """A time that parses but has no epoch value must be treated as missing."""
+        self.assertIsNone(sensecap_client._parse_iso_to_epoch_ms("0001-01-01T00:00:00"))
+
+    def test_non_finite_status_numbers_are_unknown(self):
+        """NaN and infinity, which Python's JSON parser accepts, must read as unknown."""
+        for value in (b"NaN", b"Infinity", b"1e999"):
+            with self.subTest(value=value):
+                status = self._fetch(
+                    sensecap_client.fetch_station_status,
+                    b'{"code": "0", "data": [{"online_status": 1, "battery_digit": ' + value + b"}]}")
+                self.assertIsNone(status["battery_percent"])
+                self.assertTrue(status["online"])
+
+
 if __name__ == "__main__":
     unittest.main()

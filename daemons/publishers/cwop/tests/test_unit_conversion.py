@@ -35,6 +35,16 @@ class AsFloatTests(unittest.TestCase):
         self.assertIsNone(uc.as_float("nope"))
 
 
+class NonFiniteValueTests(unittest.TestCase):
+    """NaN and infinity, which Python's JSON parser accepts, must read as missing."""
+
+    def test_as_float_rejects_non_finite(self):
+        """Neither the numbers nor their text forms may get through."""
+        for value in (float("nan"), float("inf"), "NaN", "-inf"):
+            with self.subTest(value=value):
+                self.assertIsNone(uc.as_float(value))
+
+
 class ConverterTests(unittest.TestCase):
     """Unit tests for the individual APRS-field converters."""
 

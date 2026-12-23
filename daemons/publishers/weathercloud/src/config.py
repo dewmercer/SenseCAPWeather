@@ -18,8 +18,10 @@ Config file location: by default
 ``/etc/sensecap-weather/weathercloud_publisher.ini``; override with the
 ``SENSECAP_WEATHERCLOUD_PUBLISHER_CONFIG`` environment variable.
 """
-import configparser
 import os
+
+import daemon_config
+from daemon_config import ConfigError
 
 #: Default location of this daemon's config file once installed.
 DEFAULT_CONFIG_PATH = "/etc/sensecap-weather/weathercloud_publisher.ini"
@@ -42,10 +44,6 @@ DEFAULT_UPLOAD_INTERVAL_SECONDS = 600
 #: Floor under ``upload_interval_seconds``: 60, what the Pro and Premium
 #: plans accept.
 MIN_UPLOAD_INTERVAL_SECONDS = 60
-
-
-class ConfigError(Exception):
-    """Raised for any problem loading or validating the config file."""
 
 
 def config_path():
@@ -98,26 +96,24 @@ def load_config(path=None):
 
     Raises:
         ConfigError: If the file, a section or a required key is missing,
-            or an interval is malformed or too short.
-        configparser.Error: If the file is not valid INI syntax, or a value
-            has a stray ``%`` (interpolation).
+            the file is broken, ``host`` isn't a web address, or an interval
+            is malformed or too short.
     """
     resolved_path = path or config_path()
-    parser = configparser.ConfigParser()
-    if not parser.read(resolved_path):
-        raise ConfigError(
-            f"Missing config file at {resolved_path}. Run the installer "
-            "(daemons/publishers/weathercloud/installer/install.sh), or copy "
-            "daemons/publishers/weathercloud/installer/config.ini.example "
-            "there by hand and fill in your Weathercloud ID and key."
-        )
+    parser = daemon_config.read_ini(
+        resolved_path,
+        "Run the installer "
+        "(daemons/publishers/weathercloud/installer/install.sh), or copy "
+        "daemons/publishers/weathercloud/installer/config.ini.example "
+        "there by hand and fill in your Weathercloud ID and key."
+    )
     for name in ("weathercloud", "publisher"):
         if name not in parser:
             raise ConfigError(f"{resolved_path} is missing the [{name}] section")
     weathercloud, publisher = parser["weathercloud"], parser["publisher"]
     try:
         result = {
-            "host": weathercloud.get("host", DEFAULT_HOST),
+            "host": daemon_config.require_http_url(weathercloud.get("host", DEFAULT_HOST), "host", resolved_path),
             "weathercloud_id": weathercloud["weathercloud_id"],
             "weathercloud_key": weathercloud["weathercloud_key"],
         }

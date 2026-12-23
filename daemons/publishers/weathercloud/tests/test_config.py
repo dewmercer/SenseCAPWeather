@@ -20,6 +20,8 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import publisher
 
 
 class LoadConfigTests(unittest.TestCase):
@@ -119,6 +121,19 @@ class LoadConfigTests(unittest.TestCase):
         path = self._write_ini("[weathercloud]\nweathercloud_id = x\nweathercloud_key = y\n[publisher]\n")
         cfg = config.load_config(path)
         self.assertEqual(cfg["host"], config.DEFAULT_HOST)
+
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the Weathercloud publisher."""
+
+    config_module = config
+    main_module = publisher
+    env_name = "WEATHERCLOUD_PUBLISHER"
+    secret_key = "weathercloud_key"
+    valid_ini = (
+        "[weathercloud]\nhost = @HOST@\nweathercloud_id = id\nweathercloud_key = @SECRET@\n"
+        "[publisher]\n"
+    )
 
 
 class ConfigPathTests(unittest.TestCase):

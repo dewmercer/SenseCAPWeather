@@ -25,8 +25,10 @@ variable, which is how the systemd unit installed by that script points
 at it explicitly, and how this module is exercised in local development/
 testing without needing to write to ``/etc``.
 """
-import configparser
 import os
+
+import daemon_config
+from daemon_config import ConfigError
 
 #: Default location of the poller's config file once installed. See the
 #: module docstring above for how it gets there and how to override it.
@@ -40,15 +42,6 @@ MIN_POLL_INTERVAL_SECONDS = 6 * 60
 #: SenseCAP API host used when config.ini doesn't override it — matches
 #: apache/cgi-bin/_common.py's DEFAULT_HOST.
 DEFAULT_HOST = "https://sensecap.seeed.cc/openapi"
-
-
-class ConfigError(Exception):
-    """Raised for any problem loading or validating the config file.
-
-    Kept as a single, simple exception type (rather than one class per
-    failure mode) because every call site treats all config problems the
-    same way: log it as an ERROR and refuse to start the poll loop.
-    """
 
 
 def config_path():
@@ -84,26 +77,16 @@ def load_config(path=None):
             required section/key, has a required credential key present
             but blank, or specifies a polling interval below the allowed
             minimum.
-        configparser.InterpolationError: If a value has a bad ``%``
-            interpolation (not converted to ConfigError).
     """
     resolved_path = path or config_path()
 
-    parser = configparser.ConfigParser()
-    try:
-        found = parser.read(resolved_path)
-    except configparser.Error as exc:
-        # A syntactically broken file is a config problem like any other:
-        # report it as ConfigError so main() logs it and exits 1, rather
-        # than letting configparser's own exception escape as a traceback.
-        raise ConfigError(f"{resolved_path} could not be parsed: {exc}") from exc
-    if not found:
-        raise ConfigError(
-            f"Missing config file at {resolved_path}. Run the installer "
-            "(daemons/poller/installer/install.sh), or copy "
-            "daemons/poller/installer/config.ini.example there by hand and "
-            "fill in your SenseCAP credentials."
-        )
+    parser = daemon_config.read_ini(
+        resolved_path,
+        "Run the installer "
+        "(daemons/poller/installer/install.sh), or copy "
+        "daemons/poller/installer/config.ini.example there by hand and "
+        "fill in your SenseCAP credentials."
+    )
 
     if "sensecap" not in parser:
         raise ConfigError(f"{resolved_path} is missing the [sensecap] section")
@@ -115,7 +98,9 @@ def load_config(path=None):
 
     try:
         result = {
-            "host": sensecap.get("host", DEFAULT_HOST).rstrip("/"),
+            "host": daemon_config.require_http_url(
+                sensecap.get("host", DEFAULT_HOST).rstrip("/"), "host", resolved_path
+            ),
             "device_eui": sensecap["device_eui"],
             "api_id": sensecap["api_id"],
             "api_key": sensecap["api_key"],

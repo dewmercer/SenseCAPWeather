@@ -75,14 +75,16 @@ def as_float(value):
             strings, so this accepts either.
 
     Returns:
-        float | None: The parsed value, or ``None`` if `value` is missing
-        or not numeric — treated as "no reading for this measurement
-        right now" by every caller in this module, not as an error.
+        float | None: The parsed value, or ``None`` if `value` is missing,
+        not numeric, or not finite (NaN or infinity) — treated as "no
+        reading for this measurement right now" by every caller in this
+        module, not as an error.
     """
     try:
-        return float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
 
 
 def celsius_to_fahrenheit(value):

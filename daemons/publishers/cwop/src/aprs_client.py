@@ -312,9 +312,8 @@ def publish(config, logger, status_tracker, timestamp_ms, aprs_fields):
     Raises:
         CWOPPublishError: If `aprs_fields` is empty (nothing convertible
             to send), or the connection/login/send sequence failed at the
-            transport level (DNS failure, connection refused, timeout).
-        UnicodeEncodeError: If the login line or packet is not ASCII, e.g.
-            a non-ASCII ``station_id``.
+            transport level (DNS failure, connection refused, timeout, or
+            the server closing the connection before answering the login).
     """
     if not aprs_fields:
         raise CWOPPublishError(
@@ -337,6 +336,8 @@ def publish(config, logger, status_tracker, timestamp_ms, aprs_fields):
                 stream.write(f"{login_line}\r\n".encode("ascii"))
                 stream.flush()
                 login_response = stream.readline()
+                if not login_response:
+                    raise ConnectionError("server closed the connection before answering the login")
 
                 stream.write(f"{packet}\r\n".encode("ascii"))
                 stream.flush()

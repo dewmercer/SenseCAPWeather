@@ -20,6 +20,8 @@ import unittest
 import testutil  # noqa: F401
 
 import config
+import config_cases
+import poller
 
 
 class LoadConfigTests(unittest.TestCase):
@@ -134,6 +136,19 @@ class LoadConfigTests(unittest.TestCase):
         )
         cfg = config.load_config(path)
         self.assertEqual(cfg["host"], config.DEFAULT_HOST)
+
+
+class BadConfigTests(config_cases.BadConfigCases, unittest.TestCase):
+    """The shared broken-config and % cases (daemons/include/tests/config_cases.py), for the poller."""
+
+    config_module = config
+    main_module = poller
+    env_name = "POLLER"
+    secret_key = "api_key"
+    valid_ini = (
+        "[sensecap]\nhost = @HOST@\ndevice_eui = EUI\napi_id = id\napi_key = @SECRET@\n"
+        "[poller]\npoll_interval_seconds = 360\n"
+    )
 
 
 class ConfigPathTests(unittest.TestCase):

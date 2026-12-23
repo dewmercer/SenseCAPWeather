@@ -18,8 +18,10 @@ interval.
 Config file location: by default ``/etc/sensecap-weather/owm_publisher.ini``;
 override with the ``SENSECAP_OWM_PUBLISHER_CONFIG`` environment variable.
 """
-import configparser
 import os
+
+import daemon_config
+from daemon_config import ConfigError
 
 #: Default location of this daemon's config file once installed.
 DEFAULT_CONFIG_PATH = "/etc/sensecap-weather/owm_publisher.ini"
@@ -47,10 +49,6 @@ DEFAULT_UPLOAD_INTERVAL_SECONDS = 300
 
 #: Floor under ``upload_interval_seconds``: one upload a minute.
 MIN_UPLOAD_INTERVAL_SECONDS = 60
-
-
-class ConfigError(Exception):
-    """Raised for any problem loading or validating the config file."""
 
 
 def config_path():
@@ -134,19 +132,16 @@ def load_config(path=None):
     Raises:
         ConfigError: If the file, a section or ``api_key`` is missing; if
             there's no ``station_id`` and no position to register with; or
-            if a value is malformed or out of range.
-        configparser.Error: If the file is not valid INI syntax, or a value
-            has a stray ``%`` (interpolation).
+            if the file is broken or a value is malformed or out of range.
     """
     resolved_path = path or config_path()
-    parser = configparser.ConfigParser()
-    if not parser.read(resolved_path):
-        raise ConfigError(
-            f"Missing config file at {resolved_path}. Run the installer "
-            "(daemons/publishers/openweathermap/installer/install.sh), or copy "
-            "daemons/publishers/openweathermap/installer/config.ini.example "
-            "there by hand and fill in your OpenWeatherMap API key."
-        )
+    parser = daemon_config.read_ini(
+        resolved_path,
+        "Run the installer "
+        "(daemons/publishers/openweathermap/installer/install.sh), or copy "
+        "daemons/publishers/openweathermap/installer/config.ini.example "
+        "there by hand and fill in your OpenWeatherMap API key."
+    )
     for name in ("openweathermap", "publisher"):
         if name not in parser:
             raise ConfigError(f"{resolved_path} is missing the [{name}] section")
@@ -156,7 +151,9 @@ def load_config(path=None):
     if not api_key or api_key == "YOUR_API_KEY":
         raise ConfigError(f"{resolved_path} is missing required key: 'api_key'")
     result = {
-        "host": owm.get("host", DEFAULT_HOST).strip().rstrip("/") or DEFAULT_HOST,
+        "host": daemon_config.require_http_url(
+            owm.get("host", DEFAULT_HOST).strip().rstrip("/") or DEFAULT_HOST, "host", resolved_path
+        ),
         "api_key": api_key,
         "station_id": owm.get("station_id", "").strip() or None,
         "external_id": owm.get("external_id", "").strip() or DEFAULT_EXTERNAL_ID,

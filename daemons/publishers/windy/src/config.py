@@ -21,8 +21,10 @@ Config file location: by default, ``/etc/sensecap-weather/windy_publisher.ini``
 the ``SENSECAP_WINDY_PUBLISHER_CONFIG`` environment variable, same purpose
 as the poller's ``SENSECAP_POLLER_CONFIG``.
 """
-import configparser
 import os
+
+import daemon_config
+from daemon_config import ConfigError
 
 #: Default location of this daemon's config file once installed. See the
 #: module docstring above for how it gets there and how to override it.
@@ -44,15 +46,6 @@ DEFAULT_CHECK_INTERVAL_SECONDS = 60
 #: limit is enforced separately, by ``publisher.py``'s ``RateLimit``, not by
 #: this floor.
 MIN_CHECK_INTERVAL_SECONDS = 10
-
-
-class ConfigError(Exception):
-    """Raised for any problem loading or validating the config file.
-
-    A single exception type, same reasoning as the Weather Underground
-    publisher's ``ConfigError``: every call site treats all config problems
-    identically (log as ERROR, refuse to start).
-    """
 
 
 def config_path():
@@ -83,21 +76,18 @@ def load_config(path=None):
                 :data:`MIN_CHECK_INTERVAL_SECONDS`.
 
     Raises:
-        ConfigError: If the file is missing, missing a required section/
+        ConfigError: If the file is missing or broken, lacks a required section/
             key, or specifies a check interval below the allowed minimum.
-        configparser.Error: If the file is not valid INI syntax or a value has a
-            bad ``%`` interpolation (not wrapped in ConfigError).
     """
     resolved_path = path or config_path()
 
-    parser = configparser.ConfigParser()
-    if not parser.read(resolved_path):
-        raise ConfigError(
-            f"Missing config file at {resolved_path}. Run the installer "
-            "(daemons/publishers/windy/installer/install.sh), or "
-            "copy daemons/publishers/windy/installer/config.ini.example "
-            "there by hand and fill in your Windy station credentials."
-        )
+    parser = daemon_config.read_ini(
+        resolved_path,
+        "Run the installer "
+        "(daemons/publishers/windy/installer/install.sh), or "
+        "copy daemons/publishers/windy/installer/config.ini.example "
+        "there by hand and fill in your Windy station credentials."
+    )
 
     if "windy" not in parser:
         raise ConfigError(f"{resolved_path} is missing the [windy] section")
@@ -109,9 +99,11 @@ def load_config(path=None):
 
     try:
         result = {
-            "host": windy.get("host", DEFAULT_HOST),
+            "host": daemon_config.require_http_url(windy.get("host", DEFAULT_HOST), "host", resolved_path),
             "station_id": windy["station_id"],
-            "station_password": windy["station_password"],
+            "station_password": daemon_config.require_encodable(
+                windy["station_password"], "station_password", resolved_path, "latin-1"
+            ),
         }
     except KeyError as exc:
         raise ConfigError(f"{resolved_path} is missing required key: {exc}") from exc

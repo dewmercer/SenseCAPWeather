@@ -27,8 +27,10 @@ are host-wide, distinguished by file name, not per-daemon — see
 with the ``SENSECAP_PWSWEATHER_PUBLISHER_CONFIG`` environment variable, same
 purpose as the poller's ``SENSECAP_POLLER_CONFIG``.
 """
-import configparser
 import os
+
+import daemon_config
+from daemon_config import ConfigError
 
 #: Default location of this daemon's config file once installed. See the
 #: module docstring above for how it gets there and how to override it.
@@ -50,15 +52,6 @@ DEFAULT_CHECK_INTERVAL_SECONDS = 60
 #: fat-fingered config value turning into a tight busy loop, not to protect
 #: any remote service.
 MIN_CHECK_INTERVAL_SECONDS = 10
-
-
-class ConfigError(Exception):
-    """Raised for any problem loading or validating the config file.
-
-    A single exception type, same reasoning as
-    ``daemons/poller/src/config.py``'s ``ConfigError``: every call site
-    treats all config problems identically (log as ERROR, refuse to start).
-    """
 
 
 def config_path():
@@ -89,21 +82,18 @@ def load_config(path=None):
                 :data:`MIN_CHECK_INTERVAL_SECONDS`.
 
     Raises:
-        ConfigError: If the file is missing, missing a required section/
+        ConfigError: If the file is missing or broken, lacks a required section/
             key, or specifies a check interval below the allowed minimum.
-        configparser.Error: If the file is not valid INI syntax or a value has a
-            bad ``%`` interpolation (not wrapped in ConfigError).
     """
     resolved_path = path or config_path()
 
-    parser = configparser.ConfigParser()
-    if not parser.read(resolved_path):
-        raise ConfigError(
-            f"Missing config file at {resolved_path}. Run the installer "
-            "(daemons/publishers/pwsweather/installer/install.sh), or "
-            "copy daemons/publishers/pwsweather/installer/config.ini.example "
-            "there by hand and fill in your PWSWeather PWS credentials."
-        )
+    parser = daemon_config.read_ini(
+        resolved_path,
+        "Run the installer "
+        "(daemons/publishers/pwsweather/installer/install.sh), or "
+        "copy daemons/publishers/pwsweather/installer/config.ini.example "
+        "there by hand and fill in your PWSWeather PWS credentials."
+    )
 
     if "pwsweather" not in parser:
         raise ConfigError(f"{resolved_path} is missing the [pwsweather] section")
@@ -115,7 +105,7 @@ def load_config(path=None):
 
     try:
         result = {
-            "host": pwsweather.get("host", DEFAULT_HOST),
+            "host": daemon_config.require_http_url(pwsweather.get("host", DEFAULT_HOST), "host", resolved_path),
             "station_id": pwsweather["station_id"],
             "station_key": pwsweather["station_key"],
         }

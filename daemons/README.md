@@ -31,7 +31,7 @@ It needs no sudo. It exits 0 when the poller and every installed publisher are O
 
 ## Shared code
 
-[`include/`](include/README.md) has logging (`daemon_logging.py`), status reporting (`daemon_status.py`), and a logged-HTTP-request helper (`http_client.py`) shared by every daemon above — see its README for details.
+[`include/`](include/README.md) has logging (`daemon_logging.py`), status reporting (`daemon_status.py`), config-file reading (`daemon_config.py`), and a logged-HTTP-request helper (`http_client.py`) shared by every daemon above — see its README for details.
 
 ## Unit tests
 

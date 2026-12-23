@@ -24,3 +24,8 @@ INCLUDE_SRC = os.path.normpath(os.path.join(_TESTS_DIR, "..", "..", "..", "inclu
 for path in (CWOP_SRC, INCLUDE_SRC):
     if path not in sys.path:
         sys.path.insert(0, path)
+#: The shared tests' directory, for config_cases. Appended, not inserted, so
+#: this daemon's own testutil keeps precedence over the one in there.
+INCLUDE_TESTS = os.path.normpath(os.path.join(INCLUDE_SRC, "..", "tests"))
+if INCLUDE_TESTS not in sys.path:
+    sys.path.append(INCLUDE_TESTS)
