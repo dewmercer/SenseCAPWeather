@@ -43,7 +43,8 @@
 #
 # If any step fails, everything this run created is undone (daemons/
 # REQUIREMENTS.md: "A failed install will undo any changes made up to the
-# failure") — see rollback() below.
+# failure") — see rollback() below. When upgrading, that means this daemon's
+# existing service is put back as it was, not removed.
 #
 # Sharing a host with the poller: /opt/sensecap-weather,
 # /etc/sensecap-weather, and /var/log/sensecap-weather are host-wide,
@@ -151,10 +152,19 @@ INSTALL_DIR_PREEXISTED=0
 CONFIG_DIR_PREEXISTED=0
 # 1 if the log directory existed before this run.
 LOG_DIR_PREEXISTED=0
-# 1 once this run has written the unit file.
+# 1 once this run has started writing the unit file, else 0.
 INSTALLED_SERVICE_UNIT=0
 # 1 once this run has enabled the service.
 ENABLED_SERVICE=0
+# 1 if this daemon's unit file existed before this run (an upgrade), else 0.
+SERVICE_UNIT_PREEXISTED=0
+# Contents of that earlier unit file; empty on a fresh install.
+PREVIOUS_SERVICE_UNIT=""
+# 1 if the service was enabled before this run, else 0.
+SERVICE_WAS_ENABLED=0
+# 1 if the service was running, or waiting for systemd to restart it, before
+# this run, else 0.
+SERVICE_WAS_RUNNING=0
 # 1 once the install is complete, which disables rollback.
 INSTALL_SUCCEEDED=0
 
@@ -175,12 +185,35 @@ rollback() {
     [[ "$INSTALL_SUCCEEDED" -eq 1 ]] && return
     warn "Install failed — undoing changes made so far ..."
 
-    if [[ "$ENABLED_SERVICE" -eq 1 ]]; then
-        systemctl disable --now sensecap-awekas-publisher >/dev/null 2>&1 || true
-    fi
-    if [[ "$INSTALLED_SERVICE_UNIT" -eq 1 ]]; then
-        rm -f "$SERVICE_UNIT_PATH"
-        systemctl daemon-reload >/dev/null 2>&1 || true
+    if [[ "$SERVICE_UNIT_PREEXISTED" -eq 1 ]]; then
+        # An upgrade: put the service back as it was instead of removing it.
+        if [[ "$INSTALLED_SERVICE_UNIT" -eq 1 ]]; then
+            printf '%s\n' "$PREVIOUS_SERVICE_UNIT" > "$SERVICE_UNIT_PATH" || \
+                warn "Couldn't restore $SERVICE_UNIT_PATH."
+            systemctl daemon-reload >/dev/null 2>&1 || true
+            if [[ "$SERVICE_WAS_ENABLED" -eq 1 ]]; then
+                systemctl enable sensecap-awekas-publisher >/dev/null 2>&1 || true
+            else
+                systemctl disable sensecap-awekas-publisher >/dev/null 2>&1 || true
+            fi
+        fi
+        # Until ENABLED_SERVICE is set the old process hasn't been touched.
+        if [[ "$ENABLED_SERVICE" -eq 1 ]]; then
+            if [[ "$SERVICE_WAS_RUNNING" -eq 1 ]]; then
+                systemctl restart sensecap-awekas-publisher >/dev/null 2>&1 || \
+                    warn "Couldn't restart sensecap-awekas-publisher — check: systemctl status sensecap-awekas-publisher"
+            else
+                systemctl stop sensecap-awekas-publisher >/dev/null 2>&1 || true
+            fi
+        fi
+    else
+        if [[ "$ENABLED_SERVICE" -eq 1 ]]; then
+            systemctl disable --now sensecap-awekas-publisher >/dev/null 2>&1 || true
+        fi
+        if [[ "$INSTALLED_SERVICE_UNIT" -eq 1 ]]; then
+            rm -f "$SERVICE_UNIT_PATH"
+            systemctl daemon-reload >/dev/null 2>&1 || true
+        fi
     fi
     if [[ "$LOG_DIR_PREEXISTED" -eq 0 ]]; then
         rm -rf "$LOG_DIR_PATH"
@@ -202,6 +235,17 @@ rollback() {
 [[ -d "$INSTALL_DIR" ]] && INSTALL_DIR_PREEXISTED=1
 [[ -d "$CONFIG_DIR" ]] && CONFIG_DIR_PREEXISTED=1
 [[ -d "$LOG_DIR_PATH" ]] && LOG_DIR_PREEXISTED=1
+# Likewise note this daemon's own service, so a failed upgrade can restore it.
+if [[ -e "$SERVICE_UNIT_PATH" ]]; then
+    SERVICE_UNIT_PREEXISTED=1
+    PREVIOUS_SERVICE_UNIT="$(cat "$SERVICE_UNIT_PATH")"
+    if systemctl is-enabled --quiet sensecap-awekas-publisher 2>/dev/null; then
+        SERVICE_WAS_ENABLED=1
+    fi
+    case "$(systemctl is-active sensecap-awekas-publisher 2>/dev/null || true)" in
+        active|activating|reloading) SERVICE_WAS_RUNNING=1 ;;
+    esac
+fi
 trap rollback EXIT
 
 # ---------------------------------------------------------------------------
@@ -392,12 +436,13 @@ chmod 750 "$LOG_DIR_PATH"
 # systemd unit
 # ---------------------------------------------------------------------------
 log "Installing sensecap-awekas-publisher.service ..."
+# Set first: a failed write still leaves a changed file to undo.
+INSTALLED_SERVICE_UNIT=1
 sed -e "s#@@SERVICE_USER@@#$SERVICE_USER#g" \
     -e "s#@@SERVICE_GROUP@@#$SERVICE_USER#g" \
     -e "s#@@CONFIG_PATH@@#$CONFIG_FILE#g" \
     -e "s#@@INSTALL_DIR@@#$INSTALL_DIR#g" \
     "$INSTALL_DIR/daemons/publishers/awekas/installer/sensecap-awekas-publisher.service" > "$SERVICE_UNIT_PATH"
-INSTALLED_SERVICE_UNIT=1
 
 systemctl daemon-reload
 
