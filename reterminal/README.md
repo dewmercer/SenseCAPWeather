@@ -60,7 +60,7 @@ Not included: radar, settings on the device's own screen, SD card, microphone, u
 ## Web settings page
 
 The About page shows its addresses, `https://` and `http://` followed by the
-device's IP address. It changes the units, the forecast source, the charts, the order of the pages,
+device's IP address. It changes the language, the units, the forecast source, the charts, the order of the pages,
 how often the screen refreshes, the Wi-Fi network, the SenseCAP station and the page's own PIN. On a device, the page and its certificate
 work over both protocols; "To check on a device" lists what hasn't been tried.
 
@@ -82,6 +82,9 @@ work over both protocols; "To check on a device" lists what hasn't been tried.
 - **Changing Wi-Fi:** if the new network can't be joined within 20 seconds, the
   device goes back to the old one and the page says so.
 
+- **Language:** the first setting, with its own Save button. The page comes back in
+  the chosen language, and so do all the screens. Setting up again, or pairing with a
+  phone, replaces it with the browser's or phone's language.
 - **SenseCAP station:** the device EUI, Application ID and API key. The device
   asks SenseCAP for that station's readings with them, and saves them only if it
   gets an answer without an error; then it restarts. The page never shows the

@@ -390,6 +390,11 @@ static void test_web(void)
         const page_order_t fallback = page_order_parse(BAD_ORDERS[i]), usual = page_order_default();
         OK(memcmp(&fallback, &usual, sizeof(usual)) == 0);
     }
+    i18n_lang_t language = I18N_NL;
+    OK(web_form_language("action=language&language=pt-BR", &language) && language == I18N_PT_BR);
+    OK(web_form_language("language=en", &language) && language == I18N_EN);
+    OK(!web_form_language("language=xx", &language) && !web_form_language("language=", &language) &&
+       !web_form_language("language=fr-CA", &language) && !web_form_language("action=language", &language) && language == I18N_EN);
     OK(web_form_pages("page1=3&page2=2&page3=1&page4=0", &order) && order.page[0] == 3 && order.page[3] == 0);
     OK(!web_form_pages("page1=1&page2=1&page3=2&page4=0", &order) && !web_form_pages("page1=1&page2=0&page3=2", &order));
     OK(!web_form_pages("page1=1&page2=0&page3=2&page4=4", &order) && !web_form_pages("page1=1&page2=0&page3=2&page4=", &order));

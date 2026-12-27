@@ -334,6 +334,13 @@ static bool act(const char *body, bool secure, char *message, size_t size)
                  settings_save_refresh(&after.refresh) == ESP_OK && settings_save_page_order(&after.pages) == ESP_OK;
             changed(data ? WEB_CHANGED_DATA : WEB_CHANGED_DISPLAY, NULL);
         }
+    } else if (strcmp(action, "language") == 0) {
+        i18n_lang_t language;
+        if (web_form_language(body, &language) && language_store_save(language) == ESP_OK) {
+            ok = true;
+            i18n_set_language(language); // the answer is in it too
+            changed(WEB_CHANGED_DISPLAY, NULL);
+        }
     } else if (strcmp(action, "pin") == 0) {
         char pin[WEB_PIN_DIGITS + 1];
         if (!web_form_value(body, "pin", pin, sizeof(pin)) || !web_pin_valid(pin)) {

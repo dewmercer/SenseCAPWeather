@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "format/i18n.h"
 #include "model/charts.h"
 #include "model/page_order.h"
 #include "model/prefs.h"
@@ -48,6 +49,10 @@ typedef struct {
 // body: NUL-terminated. key: the field. out/size: receives the decoded value.
 // Returns: false, with out empty, if it's missing, too long or badly encoded.
 bool web_form_value(const char *body, const char *key, char *out, size_t size);
+
+// Reads the language form. body: as above. language: receives the language whose
+// tag is in the field. Returns: false, leaving it alone, if there's none.
+bool web_form_language(const char *body, i18n_lang_t *language);
 
 // Reads the order of the pages, from fields page1 to page4 holding page_t values.
 // body: as above. order: the current one, updated. Returns: false, leaving

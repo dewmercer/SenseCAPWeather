@@ -73,6 +73,18 @@ static void refresh_choice(const char *body, const char *key, uint16_t *minutes)
 }
 
 // See web_form.h.
+bool web_form_language(const char *body, i18n_lang_t *language)
+{
+    char tag[8];
+    if (!web_form_value(body, "language", tag, sizeof(tag))) return false;
+    // Unknown tags become English, so check that it's the tag of what was found.
+    const i18n_lang_t found = i18n_lang_from_tag(tag);
+    if (strcmp(tag, i18n_lang_tag(found)) != 0) return false;
+    *language = found;
+    return true;
+}
+
+// See web_form.h.
 bool web_form_pages(const char *body, page_order_t *order)
 {
     page_order_t chosen;

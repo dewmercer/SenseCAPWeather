@@ -22,6 +22,10 @@ static const char *const RAIN[] = {"mm", "in", "smoots"};
 // Names shown for the forecast models, in PREFS_MODELS order, as in the phone apps.
 static const char *const MODELS[] = {"Open-Meteo Best Match", "ECMWF IFS", "NOAA GFS", "DWD ICON",
                                      "Environment Canada GEM", "M\xC3\xA9t\xC3\xA9o-France", "UK Met Office", "JMA"};
+// Each language's name in itself, in i18n_lang_t order, so anyone can find theirs.
+static const char *const LANGUAGES[] = {"English", "Fran\303\247ais", "Deutsch", "Espa\xC3\xB1ol", "Italiano",
+                                        "Nederlands", "Portugu\xC3\xAAs (Brasil)", "Portugu\xC3\xAAs (Portugal)"};
+_Static_assert(sizeof(LANGUAGES) / sizeof(LANGUAGES[0]) == I18N_LANG_COUNT, "a name for each language");
 // Everything before the page's title.
 static const char HEAD[] =
     "<meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><style>"
@@ -124,6 +128,17 @@ static void page_order(writer_t *w, const page_order_t *order)
         raw(w, "</select></label>");
     }
     add(w, "<p>%</p>", tr("Choose each page once. The About page is always last."));
+}
+
+// Adds the language form. w: the page. Returns: nothing (void).
+static void language_form(writer_t *w)
+{
+    add(w, "<h2>%</h2><form method=post><input type=hidden name=action value=language><select name=language aria-label=\"%\">",
+        tr("Language"), tr("Language"));
+    for (int i = 0; i < I18N_LANG_COUNT; i++) {
+        option(w, i18n_lang_tag((i18n_lang_t)i), LANGUAGES[i], i == (int)i18n_language());
+    }
+    add(w, "</select><button>%</button></form>", tr("Save"));
 }
 
 // Adds the units, forecast, charts, page order and refresh form. w: the page. s: current settings. Returns: nothing (void).
@@ -244,6 +259,7 @@ size_t web_page_render(const web_page_t *page, char *out, size_t size)
     } else if (page->setup != WEB_SETUP_OFF) {
         if (page->setup == WEB_SETUP_ASK) setup_form(&w, page);
     } else {
+        language_form(&w);
         add(&w, "<p><a href=/screen.bmp>%</a></p>", tr("Show what's on the device's screen"));
         settings_form(&w, &page->settings);
         private_forms(&w, page);
