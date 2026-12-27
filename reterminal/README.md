@@ -6,9 +6,10 @@ and a battery. It shows the same station data as the phone apps on four pages.
 
 ## Status
 
-**Not yet run on a device.** It builds, its logic is tested on a computer and
-every page has been drawn there, but no reTerminal has been flashed or paired.
-"To check on a device" below lists what's still assumed.
+**Runs on a device over USB**: it has been paired from an iPhone, has fetched the
+station's data and forecast, and redraws the screen (about 35 seconds).
+Running on battery hasn't been tested. "To check on a device" below lists
+what's still assumed.
 
 ## What it does
 
@@ -25,7 +26,7 @@ every page has been drawn there, but no reTerminal has been flashed or paired.
 | Redraws | after a fetch, if the picture changed | the same, at most every 15 minutes |
 | In between | deep sleep, Wi-Fi off | awake, Wi-Fi on |
 
-A redraw takes 25–30 seconds, so the green LED lights as soon as a press is seen.
+A redraw takes about 35 seconds, so the green LED lights as soon as a press is seen.
 
 - **Left / right:** change page. On battery this uses the saved data, without Wi-Fi.
 - **Green:** fetch now.
@@ -107,12 +108,10 @@ On battery, pairing is offered for 10 minutes; then a button press starts it aga
 
 ## To check on a device
 
-- Which of GPIO 4 and 5 is the left button; Zephyr and Seeed's wiki disagree.
-  If they're reversed, swap them in `board_pins.h`.
 - That the charger chip reports USB power. If it doesn't, the device behaves as on battery.
 - The charging current. This firmware leaves the charger's own settings alone;
   Zephyr's sets 500 mA.
-- The panel, sleep current and memory use during pairing.
+- Sleep current, and waking from deep sleep by timer and by button.
 - Battery life, which hasn't been measured or estimated.
 
 ## Licence

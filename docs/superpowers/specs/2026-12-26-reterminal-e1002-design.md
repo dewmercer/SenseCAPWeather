@@ -45,4 +45,4 @@ wake → buttons and power → fetch → `snapshot_t` → draw page → panel �
 - Below 5% battery it shows a charge notice and stops timed wakes.
 
 ## Open until tested on a device
-Which of GPIO 4 and 5 is the left button; USB detection through the charger chip; battery life.
+USB detection through the charger chip; battery life.

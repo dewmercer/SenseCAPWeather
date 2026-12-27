@@ -133,7 +133,7 @@ Firmware for the SenseCAP Indicator hardware (ESP32-S3 + RP2040 touchscreen disp
 
 ## Commands (reTerminal implementation)
 
-Firmware for Seeed's reTerminal E1002 (ESP32-S3, 7.3" six-colour e-paper, battery), in `reterminal/`. ESP-IDF 5.3.5 only; no board-support repo. **It compiles `indicator/main`'s `net/`, `format/` and `storage/` sources in place, so build both firmwares after changing any of those files.** Not yet tested on hardware.
+Firmware for Seeed's reTerminal E1002 (ESP32-S3, 7.3" six-colour e-paper, battery), in `reterminal/`. ESP-IDF 5.3.5 only; no board-support repo. **It compiles `indicator/main`'s `net/`, `format/` and `storage/` sources in place, so build both firmwares after changing any of those files.** Tested on hardware over USB, not yet on battery.
 
 - Build: `cd reterminal && idf.py set-target esp32s3 && idf.py build`. Flash: `idf.py -p <PORT> flash monitor` (back up the original firmware first; see its README).
 - Host tests, which also draw every page: `bash reterminal/host_tests/run.sh [DIRECTORY]` (needs cJSON's source, from ESP-IDF or `libcjson-dev`; with `DIRECTORY`, saves the pages as PNGs).

@@ -15,8 +15,9 @@
 // ESP_LOG tag for every log line this file emits. Fixed string.
 static const char *TAG = "wind_arrow_store";
 
-// Own NVS namespace, separate from every other store's (same "nvs" partition). Fixed string.
-static const char *NVS_NAMESPACE = "sensecap_windarr";
+// Own NVS namespace, separate from every other store's (same "nvs" partition). Fixed string,
+// at most 15 characters: nvs_open() refuses a longer one.
+static const char *NVS_NAMESPACE = "sensecap_wind";
 
 // NVS key under NVS_NAMESPACE holding the choice (a wind_arrow_convention_t, as an int32). Fixed.
 static const char *KEY_CONVENTION = "convention";

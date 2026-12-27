@@ -18,11 +18,11 @@
 #define PIN_EPD_RESET GPIO_NUM_12 // active low
 #define PIN_EPD_BUSY GPIO_NUM_13 // low while busy
 
-// Buttons, all active low and able to wake the chip. Zephyr calls GPIO 4 left
-// and GPIO 5 right; Seeed's wiki disagrees. Swap these two if they are reversed.
+// Buttons, all active low and able to wake the chip. GPIO 5 is left and
+// GPIO 4 right, as found on a device; Zephyr's board file has them reversed.
 #define PIN_BUTTON_GREEN GPIO_NUM_3
-#define PIN_BUTTON_LEFT GPIO_NUM_4
-#define PIN_BUTTON_RIGHT GPIO_NUM_5
+#define PIN_BUTTON_LEFT GPIO_NUM_5
+#define PIN_BUTTON_RIGHT GPIO_NUM_4
 
 // Green LED, active low.
 #define PIN_LED GPIO_NUM_6
