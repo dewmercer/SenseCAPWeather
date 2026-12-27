@@ -140,7 +140,7 @@ int main(int argc, char **argv)
     gfx_set_target(s_picture);
     unit_preferences_init();
     static snapshot_t s;
-    page_context_t c = {.now = NOW, .battery_percent = 76, .version = "1.3.0"};
+    page_context_t c = {.now = NOW, .battery_percent = 76, .version = "1.4.0"};
 
     typical(&s);
     draw_all("typical", &s, &c);

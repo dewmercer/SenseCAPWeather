@@ -44,6 +44,6 @@ add_compile_options(-w)
 # `version`, logged at boot); without it ESP-IDF stamps a `git describe`
 # string. Matches the other platforms' app version. Must be set before
 # project().
-set(PROJECT_VER "1.3.0")
+set(PROJECT_VER "1.4.0")
 
 project(sensecap_weather_indicator)

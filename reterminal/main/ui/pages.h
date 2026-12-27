@@ -27,7 +27,7 @@ typedef struct {
     int battery_percent;                 // 0-100, or -1 if unknown
     bool usb;                            // on USB power
     wind_arrow_convention_t wind_arrows; // which way wind arrows point
-    const char *version;                 // the firmware's version, e.g. "1.3.0"
+    const char *version;                 // the firmware's version, e.g. "1.4.0"
 } page_context_t;
 
 // Draws a page into gfx's current buffer. Uses the current language and units.

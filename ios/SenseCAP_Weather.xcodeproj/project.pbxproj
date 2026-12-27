@@ -1433,7 +1433,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather.widgets;
 				PRODUCT_NAME = SenseCAP_Weather_Widgets;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1465,7 +1465,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather;
 				PRODUCT_NAME = SenseCAP_Weather;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1513,7 +1513,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather.watchkitapp.widgets;
 				PRODUCT_NAME = SenseCAP_Weather_Watch_Widgets;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1585,7 +1585,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather.watchkitapp.widgets;
 				PRODUCT_NAME = SenseCAP_Weather_Watch_Widgets;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1618,7 +1618,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather;
 				PRODUCT_NAME = SenseCAP_Weather;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1734,7 +1734,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "SenseCAP_Weather Watch App/Info.plist";
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather.watchkitapp;
 				PRODUCT_NAME = SenseCAP_Weather;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1765,7 +1765,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather.widgets;
 				PRODUCT_NAME = SenseCAP_Weather_Widgets;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1792,7 +1792,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "SenseCAP_Weather Watch App/Info.plist";
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.sensecapweather.watchkitapp;
 				PRODUCT_NAME = SenseCAP_Weather;
 				PROVISIONING_PROFILE_SPECIFIER = "";
