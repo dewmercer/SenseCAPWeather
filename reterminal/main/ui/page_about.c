@@ -76,6 +76,10 @@ static void web_settings(int top, const snapshot_t *s, const page_context_t *c)
     gfx_text(LEFT, top + 50, &FONT_18, INK_BLUE, ALIGN_LEFT, text);
     snprintf(text, sizeof(text), "https://%s", c->address);
     gfx_text(LEFT, top + 74, &FONT_18, INK_BLUE, ALIGN_LEFT, text);
+    // The device signs its own certificate, which browsers don't trust.
+    const int note = LEFT + gfx_text_width(&FONT_18, text) + 8;
+    gfx_text_fit(note, top + 74, LEFT + width - note, &FONT_15, INK_BLACK, ALIGN_LEFT,
+                 tr("(your browser may show a security alert)"));
     if (c->pin[0] != '\0') snprintf(text, sizeof(text), "PIN: %s", c->pin);
     gfx_text_fit(LEFT, top + 98, width, &FONT_18, INK_BLACK, ALIGN_LEFT,
                  c->pin[0] != '\0' ? text : tr("PIN: the one you set"));

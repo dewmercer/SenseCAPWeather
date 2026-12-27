@@ -29,6 +29,8 @@ const i18n_entry_t I18N_STRINGS[] = {
      {"%ld h %02ld", "%ld Std. %02ld Min.", "%ld h %02ld min", "%ld h %02ld min", "%ld u %02ld min", "%ld h %02ld min", "%ld h %02ld min"}},
     {"%s in 3h",
      {"%s en 3 h", "%s in 3 Std.", "%s en 3 h", "%s in 3 h", "%s in 3 u", "%s em 3 h", "%s em 3 h"}},
+    {"(your browser may show a security alert)",
+     {"(votre navigateur peut afficher une alerte de s\303\251curit\303\251)", "(dein Browser zeigt evtl. eine Sicherheitswarnung an)", "(el navegador puede mostrar una alerta de seguridad)", "(il browser pu\303\262 mostrare un avviso di sicurezza)", "(je browser kan een beveiligingswaarschuwing tonen)", "(o navegador pode mostrar um alerta de seguran\303\247a)", "(o navegador pode mostrar um alerta de seguran\303\247a)"}},
     {"1. Join the device's Wi-Fi network",
      {"1. Rejoignez le Wi-Fi de l\342\200\231appareil", "1. Mit dem WLAN des Ger\303\244ts verbinden", "1. Con\303\251ctate al Wi-Fi del dispositivo", "1. Connettiti al Wi-Fi del dispositivo", "1. Verbind met de wifi van het apparaat", "1. Conecte-se ao Wi-Fi do dispositivo", "1. Ligue-se ao Wi-Fi do dispositivo"}},
     {"10p-7a",
