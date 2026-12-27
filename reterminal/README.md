@@ -27,7 +27,12 @@ what's still assumed.
 | Redraws | after a fetch, if the picture changed | the same, but only about every 30 minutes, or as often as you choose (at most hourly from 22:00 to 06:00), or at once for a new alert if the Dashboard is showing |
 | In between | deep sleep, Wi-Fi off | awake, Wi-Fi on |
 
-A redraw takes about 30 seconds, so the green LED lights as soon as a press is seen.
+> **Note:** each screen refresh makes the whole screen flash several times and may
+> take up to 30 seconds. This is normal for this kind of colour e-paper. There are
+> faster ways to redraw the screen, but they may damage it, so this firmware doesn't
+> use them.
+
+Because of that wait, the green LED lights as soon as a button press is seen.
 
 - **Left / right:** change page. On battery this uses the saved data, without Wi-Fi.
 - **Green:** fetch now. On battery, on the About page: turn on the web settings page for 10 minutes.
