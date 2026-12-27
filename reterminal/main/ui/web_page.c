@@ -141,13 +141,13 @@ static void settings_form(writer_t *w, const web_settings_t *s)
     add(w, "<button>%</button></form>", tr("Save"));
 }
 
-// Adds the Wi-Fi form, or over plain HTTP a link to it. w: the page. page: what to show. Returns: nothing (void).
-static void wifi_form(writer_t *w, const web_page_t *page)
+// Adds the Wi-Fi and SenseCAP station forms, or over plain HTTP a link to them. w: the page. page: what to show. Returns: nothing (void).
+static void private_forms(writer_t *w, const web_page_t *page)
 {
-    raw(w, "<h2>Wi-Fi</h2>");
+    add(w, "<h2>%</h2>", page->secure ? "Wi-Fi" : tr("Wi-Fi and SenseCAP Station"));
     if (!page->secure) {
         add(w, "<p>%</p><p><a href=\"https://%/\">https://%/</a></p>",
-            tr("Wi-Fi can only be changed over HTTPS. Your browser will warn about the certificate, because the device "
+            tr("These can only be changed over HTTPS. Your browser will warn about the certificate, because the device "
                "made it itself."), page->address, page->address);
         return;
     }
@@ -156,6 +156,16 @@ static void wifi_form(writer_t *w, const web_page_t *page)
         tr("Wi-Fi Network Name (SSID)"), page->ssid);
     add(w, "<label>%<input name=password type=password maxlength=63 autocomplete=off></label><p>%</p><button>%</button></form>",
         tr("Wi-Fi Password"), tr("Leave the password empty for an open network."), tr("Connect"));
+
+    add(w, "<h2>%</h2><form method=post><input type=hidden name=action value=station>"
+           "<label>%<input name=eui value=\"%\" maxlength=16 pattern='[0-9A-Fa-f]{16}' required autocapitalize=characters autocomplete=off></label>",
+        tr("SenseCAP Station"), tr("SenseCAP Device EUI"), page->device_eui);
+    add(w, "<label>%<input name=app_id value=\"%\" maxlength=63 required autocapitalize=none autocomplete=off></label>",
+        tr("SenseCAP Application ID"), page->api_id);
+    add(w, "<label>%<input name=api_key type=password maxlength=127 autocomplete=off></label><p>%</p><button>%</button></form>",
+        tr("SenseCAP API Key"),
+        tr("Leave the API key empty to keep the current one. These details are saved only if SenseCAP accepts them."),
+        tr("Check and Save"));
 }
 
 // See web_page.h.
@@ -177,7 +187,7 @@ size_t web_page_render(const web_page_t *page, char *out, size_t size)
     } else {
         add(&w, "<p><a href=/screen.bmp>%</a></p>", tr("Show what's on the device's screen"));
         settings_form(&w, &page->settings);
-        wifi_form(&w, page);
+        private_forms(&w, page);
         add(&w, "<h2>PIN</h2><form method=post><input type=hidden name=action value=pin><label>%<input name=pin ",
             tr("New PIN (4 digits)"));
         raw(&w, PIN_FIELD);

@@ -44,7 +44,7 @@ Not included: radar, settings on the device's own screen, SD card, microphone, u
 
 The About page shows its addresses, `https://` and `http://` followed by the
 device's IP address. It changes the units, the forecast source, the charts,
-how often the screen refreshes, the Wi-Fi network and the page's own PIN. On a device, the page and its certificate
+how often the screen refreshes, the Wi-Fi network, the SenseCAP station and the page's own PIN. On a device, the page and its certificate
 work over both protocols; "To check on a device" lists what hasn't been tried.
 
 - **When it's on:** always on USB; on battery, for 10 minutes after green is
@@ -60,10 +60,15 @@ work over both protocols; "To check on a device" lists what hasn't been tried.
   when the address changes or 30 days before its 397 days are up. It's
   self-signed, so browsers warn about it, again after each replacement.
 - **HTTP** isn't encrypted: others on the network can read what's sent,
-  including the PIN. Wi-Fi can therefore only be changed over HTTPS.
+  including the PIN. Wi-Fi and the station's details can therefore only be
+  changed over HTTPS.
 - **Changing Wi-Fi:** if the new network can't be joined within 20 seconds, the
   device goes back to the old one and the page says so.
 
+- **SenseCAP station:** the device EUI, Application ID and API key. The device
+  asks SenseCAP for that station's readings with them, and saves them only if it
+  gets an answer without an error; then it restarts. The page never shows the
+  saved key, and leaving that field empty keeps it.
 - **Screen refresh:** 5, 10, 15 or 30 minutes, or 1, 2 or 4 hours, chosen
   separately for battery and USB. On battery the device wakes and turns on
   Wi-Fi for each one, so shorter intervals drain it faster; the page says so.
@@ -146,7 +151,7 @@ On battery, pairing is offered for 10 minutes; then a button press starts it aga
 - That the charger chip reports USB power. If it doesn't, the device behaves as on battery.
 - The charging current. This firmware leaves the charger's own settings alone;
   Zephyr's sets 500 mA.
-- The web settings page: changing Wi-Fi and going back after a failure, a new
+- The web settings page: changing the station, changing Wi-Fi and going back after a failure, a new
   address, the user's own PIN, and the 10 minutes on battery.
 - Sleep current, and waking from deep sleep by timer and by button.
 - Battery life, which hasn't been measured or estimated.

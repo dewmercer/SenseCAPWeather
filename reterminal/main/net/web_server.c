@@ -22,8 +22,11 @@
 #include "format/unit_preferences.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "freertos/task.h"
 #include "net/certificate.h"
+#include "net/sensecap_client.h"
 #include "net/wifi.h"
+#include "storage/credentials_store.h"
 #include "storage/settings.h"
 #include "ui/gfx.h"
 #include "ui/web_page.h"
@@ -40,6 +43,8 @@ static const char *TAG = "web_server";
 // Bytes of randomness in a session token, and its length as text with the NUL.
 #define TOKEN_BYTES 16
 #define TOKEN_TEXT (2 * TOKEN_BYTES + 1)
+// Stack of the HTTPS server's task, bytes. Checking a station makes a TLS request from it.
+#define HTTPS_STACK 16384
 // Wait before trying again after a server couldn't be started, seconds.
 #define RETRY_S 60
 // Any clock before this, 2025-01-01 UTC, has never been set.
@@ -173,6 +178,40 @@ static void load(web_settings_t *out)
     settings_refresh(&out->refresh);
 }
 
+// Checks a station's details with SenseCAP and saves them if it accepts them.
+// Takes up to 15 seconds or so. body: the form.
+// outcome: receives the translated outcome, not to be freed. Returns: true if they were saved.
+static bool change_station(const char *body, const char **outcome)
+{
+    sensecap_credentials_t before = {0}, after;
+    sensecap_reading_t reading; // one is enough to know
+    size_t count;
+    bool saved = false;
+    credentials_store_load(&before);
+    after = before;
+    if (!web_form_station(body, &after)) {
+        *outcome = tr("Enter a device EUI of 16 digits and letters A to F, an Application ID and an API key.");
+    } else {
+        const esp_err_t err = sensecap_client_fetch_latest_readings(&after, &reading, 1, &count);
+        if (err == ESP_ERR_INVALID_RESPONSE) {
+            *outcome = tr("SenseCAP did not accept these details, so nothing was changed. Check all three.");
+        } else if (err != ESP_OK) {
+            *outcome = tr("Could not reach SenseCAP to check these details, so nothing was changed.");
+        } else if (credentials_store_save(&after) != ESP_OK) {
+            credentials_store_save(&before); // it may have saved some of them
+            *outcome = tr("Could not save the settings.");
+        } else {
+            saved = true;
+            *outcome = tr("SenseCAP accepted these details and they are saved. The device is restarting: this page will be "
+                          "back in about two minutes.");
+        }
+    }
+    ESP_LOGI(TAG, "station details %s; stack left %u", saved ? "saved" : "not saved", (unsigned)uxTaskGetStackHighWaterMark(NULL));
+    memset(&before, 0, sizeof(before));
+    memset(&after, 0, sizeof(after));
+    return saved;
+}
+
 // Carries out a signed-in browser's form. body: the form. secure: over HTTPS.
 // message/size: receives the translated outcome. Returns: true if it was done.
 static bool act(const char *body, bool secure, char *message, size_t size)
@@ -218,7 +257,12 @@ static bool act(const char *body, bool secure, char *message, size_t size)
             return true;
         }
     }
-    if (ok) outcome = tr("Saved. The device's screen will update in a minute or two.");
+    if (strcmp(action, "station") == 0 && secure) { // likewise only over HTTPS
+        ok = change_station(body, &outcome);
+        if (ok) changed(WEB_CHANGED_STATION, NULL);
+    } else if (ok) {
+        outcome = tr("Saved. The device's screen will update in a minute or two.");
+    }
     snprintf(message, size, "%s", outcome);
     return ok;
 }
@@ -249,6 +293,11 @@ static esp_err_t send_page(httpd_req_t *request, web_page_t *page)
     page->address = address;
     page->ssid = ssid;
     load(&page->settings);
+    sensecap_credentials_t station = {0};
+    credentials_store_load(&station);
+    memset(station.api_key, 0, sizeof(station.api_key)); // never sent
+    page->device_eui = station.device_eui;
+    page->api_id = station.api_id;
     char *html = heap_caps_malloc(WEB_PAGE_MAX, MALLOC_CAP_SPIRAM);
     const size_t length = html != NULL ? web_page_render(page, html, WEB_PAGE_MAX) : 0;
     esp_err_t err;
@@ -386,6 +435,7 @@ static esp_err_t start_https(uint32_t address, time_t now)
     esp_err_t err = certificate_get(address, now, certificate);
     if (err == ESP_OK) {
         httpd_ssl_config_t config = HTTPD_SSL_CONFIG_DEFAULT();
+        config.httpd.stack_size = HTTPS_STACK;
         config.httpd.max_open_sockets = CONNECTIONS;
         config.servercert = certificate->der;
         config.servercert_len = certificate->length;

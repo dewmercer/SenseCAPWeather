@@ -99,6 +99,43 @@ bool web_form_settings(const char *body, web_settings_t *settings)
     return true;
 }
 
+// Reads a field that can't contain spaces, dropping any around it.
+// body, key: as in web_form_value(). out/size: receives it.
+// Returns: false if it's missing, too long, or has anything but printable ASCII in it.
+static bool word(const char *body, const char *key, char *out, size_t size)
+{
+    if (!web_form_value(body, key, out, size)) return false;
+    static const char SPACES[] = " \t\r\n";
+    memmove(out, out + strspn(out, SPACES), strlen(out + strspn(out, SPACES)) + 1);
+    size_t length = strlen(out);
+    while (length > 0 && strchr(SPACES, out[length - 1]) != NULL) out[--length] = '\0';
+    for (const char *p = out; *p != '\0'; p++) {
+        if (*p <= ' ' || *p > '~') return false;
+    }
+    return true;
+}
+
+// See web_form.h.
+bool web_form_station(const char *body, sensecap_credentials_t *station)
+{
+    sensecap_credentials_t typed;
+    if (!word(body, "eui", typed.device_eui, sizeof(typed.device_eui)) || !word(body, "app_id", typed.api_id, sizeof(typed.api_id)) ||
+        !word(body, "api_key", typed.api_key, sizeof(typed.api_key))) {
+        return false;
+    }
+    if (strlen(typed.device_eui) != WEB_EUI_LENGTH) return false;
+    for (char *p = typed.device_eui; *p != '\0'; p++) {
+        if (hex(*p) < 0) return false;
+        if (*p >= 'a') *p = (char)(*p - 'a' + 'A');
+    }
+    // A colon would end the ID early in the request's Authorization header.
+    if (typed.api_id[0] == '\0' || strchr(typed.api_id, ':') != NULL) return false;
+    if (typed.api_key[0] == '\0') strcpy(typed.api_key, station->api_key);
+    if (typed.api_key[0] == '\0') return false;
+    *station = typed;
+    return true;
+}
+
 // See web_form.h.
 bool web_pin_valid(const char *text)
 {

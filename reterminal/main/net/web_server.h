@@ -19,6 +19,7 @@
 #define WEB_CHANGED_DISPLAY 0x01 // redraw: units or PIN; or reread the refresh intervals
 #define WEB_CHANGED_DATA 0x02    // fetch and redraw: forecast source or charts
 #define WEB_CHANGED_WIFI 0x04    // join the network web_server_take_changes() returned
+#define WEB_CHANGED_STATION 0x08 // restart, to start afresh with another station or key
 
 // A network to join.
 typedef struct {

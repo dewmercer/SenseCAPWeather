@@ -61,8 +61,8 @@ static const char *TAG = "app_main";
 #define WEB_BATTERY_S (10 * 60)
 // Longest wait to join Wi-Fi, ms.
 #define WIFI_TIMEOUT_MS 20000
-// Time for the browser to receive its answer before Wi-Fi changes, ms.
-#define WIFI_SWITCH_DELAY_MS 1500
+// Time for the browser to receive its answer before Wi-Fi changes or a restart, ms.
+#define WEB_ANSWER_MS 1500
 
 // Pairing events, in s_pairing.
 #define PAIRING_DONE BIT0
@@ -274,8 +274,14 @@ static void handle_web(bool usb, int battery)
     static web_wifi_t wifi;
     const unsigned changes = web_server_take_changes(&wifi);
     if (changes != 0) settings_refresh(&s_refresh);
+    if (changes & WEB_CHANGED_STATION) {
+        // Clears everything known about the old station, as after pairing.
+        vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
+        web_server_stop();
+        esp_restart();
+    }
     if (changes & WEB_CHANGED_WIFI) {
-        vTaskDelay(pdMS_TO_TICKS(WIFI_SWITCH_DELAY_MS));
+        vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
         const bool joined = wifi_switch(wifi.ssid, wifi.password, WIFI_TIMEOUT_MS);
         web_server_set_wifi_failed(joined ? "" : wifi.ssid);
         memset(&wifi, 0, sizeof(wifi));

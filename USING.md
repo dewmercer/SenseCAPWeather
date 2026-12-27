@@ -269,13 +269,14 @@ forecast source and wind-arrow setting of the phone that paired it.
 - The left and right buttons change page.
 - The green button fetches new readings. Hold it for 5 seconds to pair again.
 
-To change its units, forecast source, charts, refresh rate or Wi-Fi network later, go to its
+To change its units, forecast source, charts, refresh rate, Wi-Fi network or SenseCAP station later, go to its
 About page and open the address shown there in a web browser, on the same
 network. On battery, press the green button on that page first, which turns the
 address on for 10 minutes. Sign in with the PIN on the page; you can then set your own
 4-digit PIN. Prefer the `https` address: your browser will warn that it doesn't
-know the certificate, because the device made it itself. Wi-Fi can only be
-changed there. If you forget your PIN, pair the device again to get a new one.
+know the certificate, because the device made it itself. Wi-Fi and the station's
+EUI, Application ID and API key can only be changed there, and those three are saved only if
+SenseCAP accepts them. If you forget your PIN, pair the device again to get a new one.
 
 The screen takes about half a minute to change. The green light shows that
 your button press was noticed. It updates about every 30 minutes,

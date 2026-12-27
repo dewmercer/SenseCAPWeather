@@ -142,7 +142,7 @@ static void save_web(i18n_lang_t language)
     for (int i = 0; i < 3; i++) {
         const web_page_t page = {.signed_in = i > 0, .secure = i > 1, .address = "192.168.100.100", .error = i == 0,
                                  .message = i == 0 ? tr("Wrong PIN.") : i == 1 ? tr("Saved. The device's screen will update in a minute or two.") : NULL,
-                                 .ssid = "Caf\xC3\xA9 <\"&'>", .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {30, 30}}};
+                                 .device_eui = "2CF7F1C0EXAMPLE0", .api_id = "EXAMPLEAPPID", .ssid = "Caf\xC3\xA9 <\"&'>", .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {30, 30}}};
         size_t length = web_page_render(&page, html, sizeof(html));
         char path[512];
         snprintf(path, sizeof(path), "%s/web-%s-%d.html", s_directory, i18n_lang_tag(language), i);

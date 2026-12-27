@@ -14,6 +14,7 @@
 #include "model/charts.h"
 #include "model/prefs.h"
 #include "model/schedule.h"
+#include "storage/credentials_store.h"
 
 // Digits in the PIN.
 #define WEB_PIN_DIGITS 4
@@ -24,6 +25,8 @@
 #define WEB_PASSWORD_MIN 8
 // Wrong PINs in a row before the first wait.
 #define WEB_FREE_ATTEMPTS 5
+// Characters in a SenseCAP device EUI.
+#define WEB_EUI_LENGTH 16
 // First and longest waits, seconds. Each further wrong PIN doubles the wait.
 #define WEB_WAIT_FIRST_S 60
 #define WEB_WAIT_LONGEST_S 3600
@@ -45,6 +48,14 @@ bool web_form_value(const char *body, const char *key, char *out, size_t size);
 // keep their value. body: as above. settings: the current ones, updated.
 // Returns: false, leaving settings alone, if no chart was chosen.
 bool web_form_settings(const char *body, web_settings_t *settings);
+
+// Reads the SenseCAP station form, ignoring spaces around each field. An empty
+// API key keeps the current one. Only the form of the details is checked here;
+// whether they're right is for SenseCAP to say.
+// body: as above. station: the current details, updated.
+// Returns: false, leaving station alone, unless the EUI is WEB_EUI_LENGTH
+// hexadecimal digits and the other two are printable ASCII without spaces.
+bool web_form_station(const char *body, sensecap_credentials_t *station);
 
 // Whether text is a PIN: exactly WEB_PIN_DIGITS digits, 0-9.
 // text: must not be NULL. Returns: true if so.

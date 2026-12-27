@@ -346,18 +346,32 @@ static void test_web(void)
     OK(web_pin_wait_s(0) == 0 && web_pin_wait_s(4) == 0 && web_pin_wait_s(5) == 60 && web_pin_wait_s(6) == 120);
     OK(web_pin_wait_s(11) == 3600 && web_pin_wait_s(4000000000u) == 3600);
 
+    sensecap_credentials_t c = {"0000000000000000", "OLD", "OLDKEY"};
+    OK(web_form_station("eui=+2cf7f1c0aabbccdd%0A&app_id=+ID1+&api_key=%09K%2B%2Fy+", &c));
+    OK(strcmp(c.device_eui, "2CF7F1C0AABBCCDD") == 0 && strcmp(c.api_id, "ID1") == 0 && strcmp(c.api_key, "K+/y") == 0);
+    OK(web_form_station("eui=2CF7F1C0AABBCCDD&app_id=ID2&api_key=", &c) && strcmp(c.api_id, "ID2") == 0 && strcmp(c.api_key, "K+/y") == 0);
+    const sensecap_credentials_t kept = c;
+    OK(!web_form_station("eui=2CF7F1C0AABBCCD&app_id=X&api_key=Y", &c) && !web_form_station("eui=2CF7F1C0AABBCCDG&app_id=X&api_key=Y", &c));
+    OK(!web_form_station("eui=2CF7F1C0AABBCCDD&app_id=&api_key=Y", &c) && !web_form_station("eui=2CF7F1C0AABBCCDD&app_id=a%3Ab&api_key=Y", &c));
+    OK(!web_form_station("eui=2CF7F1C0AABBCCDD&app_id=a+b&api_key=Y", &c) && !web_form_station("eui=2CF7F1C0AABBCCDD&app_id=X&api_key=a%0D%0Ab", &c));
+    OK(!web_form_station("eui=2CF7F1C0AABBCCDD&app_id=X", &c) && memcmp(&c, &kept, sizeof c) == 0);
+    c.api_key[0] = '\0';
+    OK(!web_form_station("eui=2CF7F1C0AABBCCDD&app_id=X&api_key=", &c)); // no key to keep
+
     static char html[WEB_PAGE_MAX];
-    web_page_t page = {.address = "192.0.2.7", .ssid = "<script>\"'&", .settings = s};
+    web_page_t page = {.address = "192.0.2.7", .device_eui = "2CF7F1C0AABBCCDD", .api_id = "ID\"1", .ssid = "<script>\"'&", .settings = s};
     OK(web_page_render(&page, html, sizeof html) == strlen(html));
     OK(strstr(html, "/licenses.txt") != NULL);
     OK(strstr(html, "name=pin") != NULL && strstr(html, "name=model") == NULL && strstr(html, "name=ssid") == NULL);
     page.signed_in = true;
     OK(web_page_render(&page, html, sizeof html) > 0);
     OK(strstr(html, "name=model") != NULL && strstr(html, "name=ssid") == NULL && strstr(html, "https://192.0.2.7/") != NULL);
+    OK(strstr(html, "name=eui") == NULL && strstr(html, "2CF7F1C0") == NULL); // only over HTTPS
     page.secure = true;
     OK(web_page_render(&page, html, sizeof html) > 0);
     OK(strstr(html, "value=\"&lt;script&gt;&quot;&#39;&amp;\"") != NULL && strstr(html, "<script") == NULL);
     OK(strstr(html, "<option value=\"4097\" selected>") != NULL);
+    OK(strstr(html, "2CF7F1C0AABBCCDD") != NULL && strstr(html, "ID&quot;1") != NULL);
     OK(web_page_render(&page, html, 500) == 0);
 }
 

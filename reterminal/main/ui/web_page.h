@@ -22,6 +22,8 @@ typedef struct {
     const char *message;       // translated text for the top of the page, or NULL
     bool error;                // the message reports a problem
     const char *ssid;          // the current network's name
+    const char *device_eui;    // the current station's EUI
+    const char *api_id;        // the current SenseCAP Application ID
     web_settings_t settings;   // the current settings
 } web_page_t;
 
