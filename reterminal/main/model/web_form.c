@@ -116,6 +116,33 @@ static bool word(const char *body, const char *key, char *out, size_t size)
 }
 
 // See web_form.h.
+bool web_networks_has(const web_networks_t *networks, const char *name)
+{
+    for (int i = 0; i < networks->count; i++) {
+        if (strcmp(networks->name[i], name) == 0) return true;
+    }
+    return false;
+}
+
+// See web_form.h.
+void web_networks_add(web_networks_t *networks, const char *name)
+{
+    if (name[0] == '\0' || strlen(name) > WEB_SSID_MAX || networks->count >= WEB_NETWORKS_MAX || web_networks_has(networks, name)) return;
+    strcpy(networks->name[networks->count++], name);
+}
+
+// See web_form.h.
+void web_form_network(const char *body, char ssid[WEB_SSID_MAX + 1])
+{
+    char typed[3 * WEB_SSID_MAX]; // room to tell "too long" from "left empty"
+    if (web_form_value(body, "ssid", typed, sizeof(typed)) && typed[0] == '\0') {
+        web_form_value(body, "network", ssid, WEB_SSID_MAX + 1);
+    } else {
+        web_form_value(body, "ssid", ssid, WEB_SSID_MAX + 1);
+    }
+}
+
+// See web_form.h.
 bool web_form_station(const char *body, sensecap_credentials_t *station)
 {
     sensecap_credentials_t typed;

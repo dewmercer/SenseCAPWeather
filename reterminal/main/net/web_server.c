@@ -87,13 +87,19 @@ static char s_wifi_failed[WEB_SSID_MAX + 1];
 static uint8_t *s_screen;
 
 // The setup page: the device's address, or NULL while the settings page is
-// served; its progress; the details typed, kept so that they can be corrected;
-// whether the main task has yet to take them; and what became of the last ones.
+// served; its progress; the details to try; whether the main task has yet to
+// take them; and what became of the last ones.
 static const char *s_setup_address;
 static web_setup_t s_setup;
 static web_setup_details_t s_details;
 static bool s_details_new, s_tried_any;
 static web_tried_t s_tried;
+// What was last typed on the setup page, right or wrong, to show again, and
+// whether anything was. Used only by the HTTP server's task, like s_networks:
+// the networks found nearby.
+static web_setup_details_t s_typed;
+static bool s_typed_any;
+static web_networks_t s_networks;
 
 // Creates s_lock if necessary. Main task only. Takes no arguments. Returns: false without memory.
 static bool ensure_lock(void)
@@ -228,35 +234,49 @@ static bool change_station(const char *body, const char **outcome)
     return saved;
 }
 
-// Reads the setup form and hands it to the main task. body: the form.
-// message/size: receives the translated problem, if any. Returns: true if it was handed over.
+// Reads the setup form, then scans for networks if that's the button pressed,
+// or hands the details to the main task. body: the form.
+// message/size: receives the translated problem, if any. Returns: true if it was done.
 static bool act_setup(const char *body, char *message, size_t size)
 {
     web_setup_details_t details = {0};
-    char action[16];
+    char action[16], rescan[4];
     const char *problem = NULL;
     web_form_value(body, "action", action, sizeof(action));
     if (strcmp(action, "setup") != 0) return false;
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    details.station = s_details.station; // an empty key keeps the one before
+    const bool busy = s_setup != WEB_SETUP_ASK;
     xSemaphoreGive(s_lock);
-    if (details.station.api_key[0] == '\0') credentials_store_load(&details.station);
-    const bool wifi = web_form_value(body, "ssid", details.wifi.ssid, sizeof(details.wifi.ssid)) &&
-                      web_form_value(body, "password", details.wifi.password, sizeof(details.wifi.password)) &&
-                      web_wifi_valid(details.wifi.ssid, details.wifi.password);
-    const bool station = web_form_station(body, &details.station);
-    if (!wifi) problem = tr("Enter a network name, and a password of 8 to 63 characters or none.");
-    else if (!station) problem = tr("Enter a device EUI of 16 digits and letters A to F, an Application ID and an API key.");
-    xSemaphoreTake(s_lock, portMAX_DELAY);
-    if (s_setup == WEB_SETUP_ASK) {
-        if (wifi) s_details.wifi = details.wifi;
-        if (station) s_details.station = details.station;
-        if (problem == NULL) {
-            s_details_new = true;
-            s_setup = WEB_SETUP_WORKING;
-        }
+    if (busy) return true; // sent twice; the page says how it's going
+
+    web_form_network(body, s_typed.wifi.ssid);
+    web_form_value(body, "password", s_typed.wifi.password, sizeof(s_typed.wifi.password));
+    web_form_value(body, "eui", s_typed.station.device_eui, sizeof(s_typed.station.device_eui));
+    web_form_value(body, "app_id", s_typed.station.api_id, sizeof(s_typed.station.api_id));
+    web_form_value(body, "api_key", s_typed.station.api_key, sizeof(s_typed.station.api_key));
+    s_typed_any = true;
+    // The main task only uses the radio once it has details to try, so it's free here.
+    if (web_form_value(body, "rescan", rescan, sizeof(rescan))) {
+        if (wifi_scan(&s_networks)) return true;
+        snprintf(message, size, "%s", tr("Could not scan for networks. Try again."));
+        return false;
     }
-    xSemaphoreGive(s_lock);
+
+    details.wifi = s_typed.wifi;
+    credentials_store_load(&details.station); // an empty key keeps the saved one
+    // Read again only to tell a password that's too long from an empty one.
+    if (!web_form_value(body, "password", details.wifi.password, sizeof(details.wifi.password)) ||
+        !web_wifi_valid(details.wifi.ssid, details.wifi.password)) {
+        problem = tr("Enter a network name, and a password of 8 to 63 characters or none.");
+    } else if (!web_form_station(body, &details.station)) {
+        problem = tr("Enter a device EUI of 16 digits and letters A to F, an Application ID and an API key.");
+    } else {
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        s_details = details;
+        s_details_new = true;
+        s_setup = WEB_SETUP_WORKING;
+        xSemaphoreGive(s_lock);
+    }
     memset(&details, 0, sizeof(details));
     if (problem != NULL) snprintf(message, size, "%s", problem);
     return problem == NULL;
@@ -369,8 +389,11 @@ static esp_err_t send_page(httpd_req_t *request, web_page_t *page)
         xSemaphoreTake(s_lock, portMAX_DELAY);
         page->setup = s_setup;
         if (page->signed_in) {
-            typed = s_details.wifi;
-            if (s_details.station.device_eui[0] != '\0') station = s_details.station;
+            if (s_typed_any) {
+                typed = s_typed.wifi;
+                station = s_typed.station;
+            }
+            page->networks = &s_networks;
             if (page->message == NULL) {
                 setup_message(progress, sizeof(progress), &page->error);
                 if (progress[0] != '\0') page->message = progress;
@@ -628,12 +651,13 @@ void web_server_service(void)
 }
 
 // See web_server.h.
-esp_err_t web_server_start_setup(const char *address)
+esp_err_t web_server_start_setup(const char *address, const web_networks_t *networks)
 {
     char pin[WEB_PIN_DIGITS + 1];
     bool own;
     if (!ensure_lock()) return ESP_ERR_NO_MEM;
     s_setup_address = address;
+    s_networks = *networks;
     s_setup = WEB_SETUP_ASK;
     esp_err_t err = settings_pin(pin, &own); // made up here if there is none
     if (err == ESP_OK) err = start_http();

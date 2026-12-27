@@ -9,6 +9,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "model/web_form.h"
+
 // Starts the network stack and the Wi-Fi driver without connecting. Safe to
 // call again. Takes no arguments. Returns: nothing (void); aborts on failure.
 void wifi_init(void);
@@ -23,6 +25,11 @@ bool wifi_connect(uint32_t timeout_ms);
 // ssid: 1-32 bytes. password: 8-63 bytes, or "" for an open network.
 // timeout_ms: longest wait to join. Returns: true if it joined the new one.
 bool wifi_switch(const char *ssid, const char *password, uint32_t timeout_ms);
+
+// Looks for nearby networks, for about 3 seconds. The radio must be on and not
+// joining a network. The device's own network stays on, with short gaps.
+// networks: receives them. Returns: true, or false, leaving networks alone, if it couldn't scan.
+bool wifi_scan(web_networks_t *networks);
 
 // Joins a network without saving it, for trying out details during setup. The
 // device's own network stays on. Arguments: as for wifi_switch().

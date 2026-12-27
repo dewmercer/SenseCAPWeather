@@ -379,6 +379,34 @@ static void test_web(void)
     OK(captive_dns_reply(dns, sizeof(dns), raw_address) == 0);
 
     static char html[WEB_PAGE_MAX];
+    static web_networks_t near;
+    char ssid[WEB_SSID_MAX + 1];
+    web_networks_add(&near, "Home");
+    web_networks_add(&near, "");
+    web_networks_add(&near, "Home");
+    web_networks_add(&near, "A&B");
+    OK(near.count == 2 && web_networks_has(&near, "A&B") && !web_networks_has(&near, "home"));
+    web_form_network("network=A%26B&ssid=&password=x", ssid);
+    OK(strcmp(ssid, "A&B") == 0);
+    web_form_network("network=Home&ssid=Other+one", ssid);
+    OK(strcmp(ssid, "Other one") == 0);
+    web_form_network("network=Home&ssid=123456789012345678901234567890123", ssid); // 33: too long
+    OK(ssid[0] == '\0');
+    web_form_network("network=&ssid=", ssid);
+    OK(ssid[0] == '\0');
+    web_page_t picked = {.signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .networks = &near, .ssid = "A&B",
+                         .password = "", .device_eui = "", .api_id = "", .api_key = ""};
+    OK(web_page_render(&picked, html, sizeof(html)) > 0 && strstr(html, "<option value=\"A&amp;B\" selected>") != NULL);
+    OK(strstr(html, "name=rescan") != NULL && strstr(html, "name=ssid value=\"\"") != NULL);
+    picked.ssid = "Hidden";
+    OK(web_page_render(&picked, html, sizeof(html)) > 0 && strstr(html, "name=ssid value=\"Hidden\"") != NULL);
+    for (int i = 0; i < 30; i++) { // the largest page: every name full of characters that grow when escaped
+        char name[WEB_SSID_MAX + 1];
+        snprintf(name, sizeof(name), "%02d\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"", i);
+        web_networks_add(&near, name);
+    }
+    OK(near.count == WEB_NETWORKS_MAX && web_page_render(&picked, html, sizeof(html)) > 0);
+
     const web_page_t setup = {.signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .ssid = "Caf\"", .password = "se<cret",
                               .device_eui = "2CF7F1C0AABBCCDD", .api_id = "ID", .api_key = "KEY1"};
     OK(web_page_render(&setup, html, sizeof(html)) > 0 && strstr(html, "value=setup") != NULL && strstr(html, "se&lt;cret") != NULL);

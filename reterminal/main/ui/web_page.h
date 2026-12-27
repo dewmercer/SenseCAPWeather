@@ -29,11 +29,12 @@ typedef struct {
     const char *address;       // the device's IP address
     const char *message;       // translated text for the top of the page, or NULL
     bool error;                // the message reports a problem
-    const char *ssid;          // the current network's name
+    const char *ssid;          // the current network's name; setup: the one typed or picked, or ""
     const char *device_eui;    // the current station's EUI
     const char *api_id;        // the current SenseCAP Application ID
     web_setup_t setup;         // whether it's the setup page, reached over the device's own network
     bool has_key;              // setup: there's an API key already, so the field may stay empty
+    const web_networks_t *networks; // setup: nearby networks, or NULL
     const char *password;      // setup: Wi-Fi password just typed, to correct, or ""
     const char *api_key;       // setup: API key just typed, to correct, or ""
     web_settings_t settings;   // the current settings; unused for setup

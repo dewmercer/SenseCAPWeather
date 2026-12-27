@@ -171,9 +171,22 @@ static void private_forms(writer_t *w, const web_page_t *page)
 // Adds the setup form, everything at once. w: the page. page: what to show. Returns: nothing (void).
 static void setup_form(writer_t *w, const web_page_t *page)
 {
-    add(w, "<form method=post><input type=hidden name=action value=setup><h2>Wi-Fi</h2>"
-           "<label>%<input name=ssid value=\"%\" maxlength=32 required autocapitalize=none autocomplete=off></label>",
-        tr("Wi-Fi Network Name (SSID)"), page->ssid);
+    const web_networks_t *const networks = page->networks;
+    const bool any = networks != NULL && networks->count > 0, listed = any && web_networks_has(networks, page->ssid);
+    // The Return key presses a form's first button. The unseen one makes that
+    // "Connect and Save" rather than "Scan Again".
+    raw(w, "<form method=post><input type=hidden name=action value=setup>"
+           "<button tabindex=-1 aria-hidden=true style='position:absolute;left:-99rem;width:1px'></button><h2>Wi-Fi</h2>");
+    add(w, "<label>%<select name=network>", tr("Nearby Networks"));
+    option(w, "", any ? tr("Choose a network") : tr("No networks found"), !listed);
+    for (int i = 0; any && i < networks->count; i++) {
+        option(w, networks->name[i], networks->name[i], listed && strcmp(networks->name[i], page->ssid) == 0);
+    }
+    // It skips the browser's checks, as the rest needn't be filled in yet.
+    add(w, "</select></label><button name=rescan value=1 formnovalidate>%</button><p>%</p>", tr("Scan Again"),
+        tr("The device can only join 2.4 GHz networks."));
+    add(w, "<label>%<input name=ssid value=\"%\" maxlength=32 autocapitalize=none autocomplete=off></label>",
+        tr("Or type a network name, which is used instead of the list"), listed ? "" : page->ssid);
     add(w, "<label>%<input name=password type=password value=\"%\" maxlength=63 autocomplete=off></label><p>%</p>",
         tr("Wi-Fi Password"), page->password, tr("Leave the password empty for an open network."));
     add(w, "<h2>%</h2>"

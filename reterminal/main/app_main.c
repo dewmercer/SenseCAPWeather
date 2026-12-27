@@ -268,9 +268,11 @@ static _Noreturn void pair(bool can_cancel)
         settings_reset_pin();
         settings_pin(pin, &own);
     }
+    static web_networks_t networks;
+    wifi_scan(&networks); // before phones join, as a scan can interrupt them
     esp_err_t err = settings_setup_password(password);
     if (err == ESP_OK) err = setup_network_start(network, password);
-    if (err == ESP_OK) err = web_server_start_setup(SETUP_NETWORK_ADDRESS);
+    if (err == ESP_OK) err = web_server_start_setup(SETUP_NETWORK_ADDRESS, &networks);
     if (err == ESP_OK) {
         pages_draw_setup(&(setup_context_t){.network = network, .password = password, .address = SETUP_NETWORK_ADDRESS,
                                             .pin = pin, .device = name});

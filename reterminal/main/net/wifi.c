@@ -8,10 +8,12 @@
 #include "net/wifi.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include "esp_event.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
@@ -31,6 +33,9 @@ static const char *TAG = "wifi";
 #define TIME_SYNC_MS 10000
 // 2025-01-01 UTC. An earlier clock has never been set.
 #define EARLIEST_TIME 1735689600
+
+// Most access points read from a scan. More than are listed, as some share a name.
+#define SCAN_MAX 48
 
 // Connection state; NULL until wifi_init().
 static EventGroupHandle_t s_events;
@@ -113,6 +118,25 @@ static bool join(wifi_config_t *config, uint32_t timeout_ms)
     s_wanted = true;
     esp_wifi_connect();
     return xEventGroupWaitBits(s_events, CONNECTED_BIT, pdFALSE, pdTRUE, pdMS_TO_TICKS(timeout_ms)) & CONNECTED_BIT;
+}
+
+// See wifi.h.
+bool wifi_scan(web_networks_t *networks)
+{
+    uint16_t count = SCAN_MAX;
+    wifi_ap_record_t *found = heap_caps_calloc(SCAN_MAX, sizeof(*found), MALLOC_CAP_SPIRAM);
+    if (found == NULL) return false;
+    esp_err_t err = esp_wifi_scan_start(NULL, true);
+    if (err == ESP_OK) err = esp_wifi_scan_get_ap_records(&count, found); // strongest first; frees the driver's list
+    if (err == ESP_OK) {
+        networks->count = 0;
+        for (int i = 0; i < count; i++) web_networks_add(networks, (const char *)found[i].ssid);
+        ESP_LOGI(TAG, "scan: %u access points, %d names", (unsigned)count, networks->count);
+    } else {
+        ESP_LOGW(TAG, "scan: %s", esp_err_to_name(err));
+    }
+    free(found);
+    return err == ESP_OK;
 }
 
 // The driver's form of a network. ssid, password: as for wifi_switch(). Returns: that.

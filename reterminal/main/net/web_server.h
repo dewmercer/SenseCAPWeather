@@ -45,8 +45,9 @@ typedef enum {
 
 // Starts serving the setup page instead, over HTTP only: it's meant for the
 // device's own network, whose password encrypts it. Stays on until the device
-// restarts. address: the device's on that network. Returns: ESP_OK or the error.
-esp_err_t web_server_start_setup(const char *address);
+// restarts. address: the device's on that network. networks: those found nearby,
+// which the page can look for again. Returns: ESP_OK or the error.
+esp_err_t web_server_start_setup(const char *address, const web_networks_t *networks);
 
 // Takes the details once someone has sent the setup form. The page then says
 // they're being tried, until web_server_setup_tried().

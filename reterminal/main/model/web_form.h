@@ -52,6 +52,28 @@ bool web_form_value(const char *body, const char *key, char *out, size_t size);
 // Returns: false, leaving settings alone, if no chart was chosen.
 bool web_form_settings(const char *body, web_settings_t *settings);
 
+// Most nearby networks offered.
+#define WEB_NETWORKS_MAX 20
+
+// Names of nearby networks, strongest first.
+typedef struct {
+    int count; // 0..WEB_NETWORKS_MAX
+    char name[WEB_NETWORKS_MAX][WEB_SSID_MAX + 1];
+} web_networks_t;
+
+// Adds a network found by a scan. Hidden ones, ones already listed (several
+// access points can share a name) and ones beyond the limit are left out.
+// networks: the list. name: up to WEB_SSID_MAX bytes, or "" if hidden. Returns: nothing (void).
+void web_networks_add(web_networks_t *networks, const char *name);
+
+// Whether a network is in the list. Arguments: as above. Returns: true if so.
+bool web_networks_has(const web_networks_t *networks, const char *name);
+
+// Reads the setup form's network name: the one typed, or if there is none, the
+// one picked from the list. body: as above. ssid: receives it, or "" if there's
+// neither or it's too long. Returns: nothing (void).
+void web_form_network(const char *body, char ssid[WEB_SSID_MAX + 1]);
+
 // Reads the SenseCAP station form, ignoring spaces around each field. An empty
 // API key keeps the current one. Only the form of the details is checked here;
 // whether they're right is for SenseCAP to say.

@@ -269,7 +269,8 @@ To set it up, wait for the setup screen, then choose either way:
   wind-arrow setting of the phone that paired it.
 - **With just a browser:** scan the first QR code on the screen to join the
   device's own Wi-Fi network, then the second to open its setup page in your browser. You can switch to
-  another app to copy values and come back. Sign in with the PIN on the screen and enter your Wi-Fi network and your
+  another app to copy values and come back. Sign in with the PIN on the screen, choose your Wi-Fi network from the list or type its
+  name (it must be a 2.4 GHz network), and enter your
   SenseCAP Device EUI, Application ID and API Key. They're saved only if they work.
   If your phone says the network has no internet, stay connected.
 

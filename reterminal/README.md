@@ -142,6 +142,9 @@ offering two ways, both on at once. Holding green for 5 seconds brings it back.
 `reTerminal-xxxxxx`. The screen has a QR code to join it, one to open the setup
 page at `http://192.168.71.1/`, and the network's password and page's PIN as text.
 
+- The page lists nearby networks, strongest first. **Scan Again** looks for them again
+  and keeps what's been typed. A hidden network's name can be typed instead. The
+  device's radio only sees 2.4 GHz networks.
 - The page asks for the Wi-Fi network and the station's EUI, Application ID and
   API key together. The device joins the network, asks SenseCAP for the station's
   readings, saves everything only if both work, then restarts. Otherwise the page says

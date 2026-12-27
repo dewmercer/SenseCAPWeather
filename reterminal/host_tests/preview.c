@@ -256,7 +256,8 @@ int main(int argc, char **argv)
                                             .pin = "4821", .device = "reTerminal E1002 (A1B2C3)"});
         snprintf(file, sizeof(file), "setup-%s", tag);
         save(file);
-        const web_page_t page = {.signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .ssid = "", .password = "",
+        const web_networks_t networks = {.count = 3, .name = {"Home", "Caf\xC3\xA9 <\"&'>", "Neighbours 2.4"}};
+        const web_page_t page = {.signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .networks = &networks, .ssid = "", .password = "",
                                  .device_eui = "", .api_id = "", .api_key = ""};
         const size_t length = web_page_render(&page, html, sizeof(html));
         snprintf(path, sizeof(path), "%s/web-setup-%s.html", s_directory, tag);
