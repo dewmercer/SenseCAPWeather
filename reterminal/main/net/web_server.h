@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #include "model/web_form.h"
+#include "net/station_check.h"
 
 // Requests are answered on the servers' own tasks. Settings are saved there,
 // and the main task picks up what it has to do about them with
@@ -26,6 +27,34 @@ typedef struct {
     char ssid[WEB_SSID_MAX + 1];
     char password[WEB_PASSWORD_MAX + 1]; // "" for an open network
 } web_wifi_t;
+
+// What the setup page asks for.
+typedef struct {
+    web_wifi_t wifi;
+    sensecap_credentials_t station;
+} web_setup_details_t;
+
+// What became of the details from the setup page.
+typedef enum {
+    WEB_TRIED_NO_WIFI,     // couldn't join the network
+    WEB_TRIED_REFUSED,     // SenseCAP didn't accept the station's details
+    WEB_TRIED_UNREACHABLE, // couldn't reach SenseCAP
+    WEB_TRIED_NOT_STORED,  // couldn't save them
+    WEB_TRIED_SAVED,       // saved; the device is about to restart
+} web_tried_t;
+
+// Starts serving the setup page instead, over HTTP only: it's meant for the
+// device's own network, whose password encrypts it. Stays on until the device
+// restarts. address: the device's on that network. Returns: ESP_OK or the error.
+esp_err_t web_server_start_setup(const char *address);
+
+// Takes the details once someone has sent the setup form. The page then says
+// they're being tried, until web_server_setup_tried().
+// details: receives them. Returns: false, leaving details alone, if there are none.
+bool web_server_take_setup(web_setup_details_t *details);
+
+// Tells the setup page what became of the details. Returns: nothing (void).
+void web_server_setup_tried(web_tried_t tried);
 
 // Keeps the servers running for the device's current address: starts them once
 // it has one, and restarts HTTPS with a new certificate when the address

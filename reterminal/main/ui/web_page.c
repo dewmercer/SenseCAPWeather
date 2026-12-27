@@ -168,6 +168,27 @@ static void private_forms(writer_t *w, const web_page_t *page)
         tr("Check and Save"));
 }
 
+// Adds the setup form, everything at once. w: the page. page: what to show. Returns: nothing (void).
+static void setup_form(writer_t *w, const web_page_t *page)
+{
+    add(w, "<form method=post><input type=hidden name=action value=setup><h2>Wi-Fi</h2>"
+           "<label>%<input name=ssid value=\"%\" maxlength=32 required autocapitalize=none autocomplete=off></label>",
+        tr("Wi-Fi Network Name (SSID)"), page->ssid);
+    add(w, "<label>%<input name=password type=password value=\"%\" maxlength=63 autocomplete=off></label><p>%</p>",
+        tr("Wi-Fi Password"), page->password, tr("Leave the password empty for an open network."));
+    add(w, "<h2>%</h2>"
+           "<label>%<input name=eui value=\"%\" maxlength=16 pattern='[0-9A-Fa-f]{16}' required autocapitalize=characters autocomplete=off></label>",
+        tr("SenseCAP Station"), tr("SenseCAP Device EUI"), page->device_eui);
+    add(w, "<label>%<input name=app_id value=\"%\" maxlength=63 required autocapitalize=none autocomplete=off></label>",
+        tr("SenseCAP Application ID"), page->api_id);
+    add(w, "<label>%<input name=api_key type=password value=\"%\" maxlength=127 autocomplete=off", tr("SenseCAP API Key"), page->api_key);
+    raw(w, page->has_key ? "></label>" : " required></label>");
+    add(w, "<p>%</p><button>%</button></form>",
+        page->has_key ? tr("Leave the API key empty to keep the current one. These details are saved only if SenseCAP accepts them.")
+                      : tr("These details are saved only if the device can join the network and SenseCAP accepts them."),
+        tr("Connect and Save"));
+}
+
 // See web_page.h.
 size_t web_page_render(const web_page_t *page, char *out, size_t size)
 {
@@ -176,14 +197,19 @@ size_t web_page_render(const web_page_t *page, char *out, size_t size)
     writer_t w = {.out = out, .size = size};
     add(&w, "<!doctype html><html lang=\"%\">", i18n_lang_tag(i18n_language()));
     raw(&w, HEAD);
+    if (page->setup == WEB_SETUP_WORKING) raw(&w, "<meta http-equiv=refresh content='4;url=/'>");
     raw(&w, "<title>SenseCAP Weather</title><h1>SenseCAP Weather</h1>");
     if (page->message != NULL) add(&w, page->error ? "<p class='m e' role=alert>%</p>" : "<p class=m role=status>%</p>", page->message);
     if (!page->signed_in) {
         raw(&w, "<form method=post><input type=hidden name=action value=login><label>PIN<input type=password name=pin autofocus ");
         raw(&w, PIN_FIELD);
         add(&w, "></label><p>%</p><button>%</button></form>",
-            tr("The PIN is on the device's About page, unless you have set your own."), tr("Sign In"));
-        if (!page->secure) add(&w, "<p><a href=\"https://%/\">https://%/</a></p>", page->address, page->address);
+            page->setup != WEB_SETUP_OFF ? tr("The PIN is on the device's screen.")
+                                         : tr("The PIN is on the device's About page, unless you have set your own."),
+            tr("Sign In"));
+        if (!page->secure && page->setup == WEB_SETUP_OFF) add(&w, "<p><a href=\"https://%/\">https://%/</a></p>", page->address, page->address);
+    } else if (page->setup != WEB_SETUP_OFF) {
+        if (page->setup == WEB_SETUP_ASK) setup_form(&w, page);
     } else {
         add(&w, "<p><a href=/screen.bmp>%</a></p>", tr("Show what's on the device's screen"));
         settings_form(&w, &page->settings);

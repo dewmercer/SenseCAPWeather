@@ -19,6 +19,7 @@ idf_component_register(
         "board/i2c_device.c"
         "board/power.c"
         "board/sht4x.c"
+        "model/captive_dns.c"
         "model/charts.c"
         "model/prefs.c"
         "model/schedule.c"
@@ -30,6 +31,8 @@ idf_component_register(
         "net/forecast_client.c"
         "net/http_get.c"
         "net/nws_alerts_client.c"
+        "net/setup_network.c"
+        "net/station_check.c"
         "net/web_server.c"
         "net/wifi.c"
         "storage/settings.c"
@@ -48,6 +51,9 @@ idf_component_register(
         "ui/page_charts.c"
         "ui/page_station.c"
         "ui/page_about.c"
+        "ui/page_setup.c"
+        "ui/qr.c"
+        "third_party/qrcodegen/qrcodegen.c"
         "ui/text_format.c"
         "ui/weather_icon.c"
         "ui/web_page.c"
@@ -95,6 +101,7 @@ idf_component_register(
         esp_timer
         esp_wifi
         json
+        lwip
         mbedtls
         nvs_flash
         wifi_provisioning

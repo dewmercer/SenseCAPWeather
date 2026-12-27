@@ -43,6 +43,19 @@ void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c);
 // Returns: nothing (void).
 void pages_draw_notice(const char *heading, const char *text);
 
+// What the setup screen shows.
+typedef struct {
+    const char *network;  // the device's own network: letters, digits and hyphens
+    const char *password; // its password: letters and digits
+    const char *address;  // the device's address on it
+    const char *pin;      // the setup page's PIN
+    const char *device;   // the name the phone apps list
+} setup_context_t;
+
+// Draws the setup screen, with QR codes for the network and the setup page.
+// c: must be valid. Returns: nothing (void).
+void pages_draw_setup(const setup_context_t *c);
+
 // The pages' own drawing functions, called by pages_draw() below the header.
 // top: first free y. s, c: as above. Return: nothing (void).
 void page_dashboard_draw(int top, const snapshot_t *s, const page_context_t *c);

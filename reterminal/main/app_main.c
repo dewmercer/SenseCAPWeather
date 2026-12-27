@@ -29,6 +29,8 @@
 #include "model/prefs.h"
 #include "model/schedule.h"
 #include "net/provisioning.h"
+#include "net/setup_network.h"
+#include "net/station_check.h"
 #include "net/web_server.h"
 #include "net/wifi.h"
 #include "nvs_flash.h"
@@ -50,11 +52,15 @@
 static const char *TAG = "app_main";
 // Bluetooth name prefix; the phone apps go by it (IndicatorProvisioningClient).
 #define NAME_PREFIX "PROV_E1002_"
-// How long pairing stays on offer on battery, seconds.
-#define PAIRING_BATTERY_S (10 * 60)
+// How long setup stays on offer on battery, seconds.
+#define PAIRING_BATTERY_S (30 * 60)
 // Time for the phone to collect a "wrong password" answer before the device
 // accepts another attempt, ms.
 #define PAIRING_RETRY_MS 10000
+// How the device's own network is named, before the end of its MAC address.
+#define NETWORK_PREFIX "reTerminal-"
+// How long the setup page stays up to say that it worked, ms. It reloads every 4 s.
+#define SETUP_DONE_MS 10000
 // How often USB power and the web page's changes are checked while awake, ms.
 #define AWAKE_POLL_MS 1000
 // How long the web page stays on after green is pressed on battery, seconds.
@@ -210,10 +216,35 @@ static void on_wifi_failed(void *arg, esp_event_base_t base, int32_t id, void *d
     xEventGroupSetBits(s_pairing, PAIRING_WIFI_FAILED);
 }
 
-// Offers pairing until a phone completes it, then restarts with clean memory.
+// Tries out the details sent with the setup page's form, if there are any, and
+// saves them if they work. Takes no arguments. Returns: true once they're saved.
+static bool try_setup(void)
+{
+    static web_setup_details_t details;
+    if (!web_server_take_setup(&details)) return false;
+    vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS)); // joining may interrupt the device's own network
+    web_tried_t tried = WEB_TRIED_NO_WIFI;
+    if (wifi_try(details.wifi.ssid, details.wifi.password, WIFI_TIMEOUT_MS)) {
+        switch (station_check_and_save(&details.station)) {
+        case STATION_SAVED:
+            tried = wifi_save(details.wifi.ssid, details.wifi.password) ? WEB_TRIED_SAVED : WEB_TRIED_NOT_STORED;
+            break;
+        case STATION_REFUSED: tried = WEB_TRIED_REFUSED; break;
+        case STATION_UNREACHABLE: tried = WEB_TRIED_UNREACHABLE; break;
+        case STATION_NOT_STORED: tried = WEB_TRIED_NOT_STORED; break;
+        }
+        wifi_leave();
+    }
+    memset(&details, 0, sizeof(details));
+    web_server_setup_tried(tried);
+    return tried == WEB_TRIED_SAVED;
+}
+
+// Offers setup until it's complete, then restarts with clean memory: from a
+// browser on the device's own network, or by pairing with the phone app.
 // On battery it gives up after a while and sleeps until a button is pressed.
 // can_cancel: a button press goes back to the pages, because the device is
-// already paired. Doesn't return.
+// already set up. Doesn't return.
 static _Noreturn void pair(bool can_cancel)
 {
     s_state.paired = false;
@@ -226,14 +257,32 @@ static _Noreturn void pair(bool can_cancel)
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_PROV_EVENT, WIFI_PROV_CRED_FAIL, on_wifi_failed, NULL));
     ESP_ERROR_CHECK(provisioning_start_ble(on_paired));
 
-    // Named as the phone apps list it: "reTerminal E1002 (A1B2C3)".
-    char service[PROVISIONING_NAME_MAX], name[40], text[320];
+    // The app lists the device as "reTerminal E1002 (A1B2C3)".
+    char service[PROVISIONING_NAME_MAX], name[40], network[32], password[SETUP_PASSWORD_LENGTH + 1], pin[WEB_PIN_DIGITS + 1];
+    bool own;
     provisioning_service_name(service, sizeof(service));
     snprintf(name, sizeof(name), "reTerminal E1002 (%s)", service + strlen(NAME_PREFIX));
-    snprintf(text, sizeof(text),
-             tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."),
-             name);
-    pages_draw_notice(tr("Set Up reTerminal E1002"), text);
+    snprintf(network, sizeof(network), NETWORK_PREFIX "%s", service + strlen(NAME_PREFIX));
+    // Setup is the way back in for someone who forgot the PIN they set.
+    if (settings_pin(pin, &own) == ESP_OK && own) {
+        settings_reset_pin();
+        settings_pin(pin, &own);
+    }
+    esp_err_t err = settings_setup_password(password);
+    if (err == ESP_OK) err = setup_network_start(network, password);
+    if (err == ESP_OK) err = web_server_start_setup(SETUP_NETWORK_ADDRESS);
+    if (err == ESP_OK) {
+        pages_draw_setup(&(setup_context_t){.network = network, .password = password, .address = SETUP_NETWORK_ADDRESS,
+                                            .pin = pin, .device = name});
+    } else { // the phone app still works
+        char text[320];
+        ESP_LOGE(TAG, "setup network: %s", esp_err_to_name(err));
+        snprintf(text, sizeof(text),
+                 tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."),
+                 name);
+        pages_draw_notice(tr("Set Up reTerminal E1002"), text);
+    }
+    const bool web = err == ESP_OK;
     show(false);
     buttons_led(false);
 
@@ -242,9 +291,14 @@ static _Noreturn void pair(bool can_cancel)
         EventBits_t bits = xEventGroupWaitBits(s_pairing, PAIRING_DONE | PAIRING_WIFI_FAILED, pdTRUE, pdFALSE,
                                                pdMS_TO_TICKS(500));
         if (bits & PAIRING_DONE) break;
+        if (web && try_setup()) {
+            vTaskDelay(pdMS_TO_TICKS(SETUP_DONE_MS));
+            break;
+        }
         if (bits & PAIRING_WIFI_FAILED) {
             vTaskDelay(pdMS_TO_TICKS(PAIRING_RETRY_MS));
             wifi_prov_mgr_reset_sm_state_on_failure();
+            if (web) setup_network_start(network, password); // the phone's attempt switched it off
         }
         if (buttons_next(0) != BUTTON_NONE) {
             if (can_cancel) break;

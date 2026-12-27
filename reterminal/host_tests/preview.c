@@ -246,6 +246,26 @@ int main(int argc, char **argv)
         save_web((i18n_lang_t)language);
     }
 
+    // The setup screen and its web page, in every language.
+    for (int language = 0; language < I18N_LANG_COUNT; language++) {
+        char file[32];
+        static char html[WEB_PAGE_MAX];
+        const char *const tag = i18n_lang_tag((i18n_lang_t)language);
+        i18n_set_language((i18n_lang_t)language);
+        pages_draw_setup(&(setup_context_t){.network = "reTerminal-A1B2C3", .password = "abcdefghjk", .address = "192.168.71.1",
+                                            .pin = "4821", .device = "reTerminal E1002 (A1B2C3)"});
+        snprintf(file, sizeof(file), "setup-%s", tag);
+        save(file);
+        const web_page_t page = {.signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .ssid = "", .password = "",
+                                 .device_eui = "", .api_id = "", .api_key = ""};
+        const size_t length = web_page_render(&page, html, sizeof(html));
+        snprintf(path, sizeof(path), "%s/web-setup-%s.html", s_directory, tag);
+        FILE *f = fopen(path, "wb");
+        if (f == NULL) { perror(path); return 1; }
+        fwrite(html, 1, length, f);
+        fclose(f);
+    }
+
     char text[256];
     i18n_set_language(I18N_FR);
     snprintf(text, sizeof(text), tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."), "reTerminal E1002 (A1B2C3)");

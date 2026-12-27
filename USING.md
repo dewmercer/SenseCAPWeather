@@ -262,21 +262,28 @@ is Seeed's 7.3-inch colour e-paper display. With this project's firmware it
 shows your station on four pages, plus an About page, on its battery or on USB power. Running it
 on the battery hasn't been tested yet.
 
-To set it up, wait for the setup screen, then follow steps 2 and 3 above and
-pick **reTerminal E1002** from the list. It uses the units, tile order,
-forecast source and wind-arrow setting of the phone that paired it.
+To set it up, wait for the setup screen, then choose either way:
+
+- **With the phone app:** follow steps 2 and 3 above and pick **reTerminal
+  E1002** from the list. It uses the units, tile order, forecast source and
+  wind-arrow setting of the phone that paired it.
+- **With just a browser:** scan the first QR code on the screen to join the
+  device's own Wi-Fi network, then the second to open its setup page in your browser. You can switch to
+  another app to copy values and come back. Sign in with the PIN on the screen and enter your Wi-Fi network and your
+  SenseCAP Device EUI, Application ID and API Key. They're saved only if they work.
+  If your phone says the network has no internet, stay connected.
 
 - The left and right buttons change page.
-- The green button fetches new readings. Hold it for 5 seconds to pair again.
+- The green button fetches new readings. Hold it for 5 seconds to set it up again.
 
 To change its units, forecast source, charts, refresh rate, Wi-Fi network or SenseCAP station later, go to its
-About page and open the address shown there in a web browser, on the same
+About page and scan the QR code, or open the address shown there in a web browser, on the same
 network. On battery, press the green button on that page first, which turns the
 address on for 10 minutes. Sign in with the PIN on the page; you can then set your own
 4-digit PIN. Prefer the `https` address: your browser will warn that it doesn't
 know the certificate, because the device made it itself. Wi-Fi and the station's
 EUI, Application ID and API key can only be changed there, and those three are saved only if
-SenseCAP accepts them. If you forget your PIN, pair the device again to get a new one.
+SenseCAP accepts them. If you forget your PIN, set the device up again to get a new one.
 
 The screen takes about half a minute to change. The green light shows that
 your button press was noticed. It updates about every 30 minutes,

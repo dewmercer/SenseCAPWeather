@@ -89,14 +89,21 @@ bool wifi_connect(uint32_t timeout_ms)
     return connected;
 }
 
-// Leaves the current network, saves another and joins it. config: the
-// network. timeout_ms: longest wait to join. Returns: true once connected.
-static bool join(wifi_config_t *config, uint32_t timeout_ms)
+// See wifi.h.
+void wifi_leave(void)
 {
-    s_wanted = false; // no reconnecting to the old one
+    s_wanted = false; // no reconnecting
     xEventGroupClearBits(s_events, DISCONNECTED_BIT);
     esp_wifi_disconnect();
     xEventGroupWaitBits(s_events, DISCONNECTED_BIT, pdFALSE, pdTRUE, pdMS_TO_TICKS(DISCONNECT_MS));
+}
+
+// Leaves the current network, sets another (saving it, unless Wi-Fi settings
+// are being kept in RAM) and joins it. config: the network. timeout_ms: longest
+// wait to join. Returns: true once connected.
+static bool join(wifi_config_t *config, uint32_t timeout_ms)
+{
+    wifi_leave();
     xEventGroupClearBits(s_events, CONNECTED_BIT);
     esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, config);
     if (err != ESP_OK) {
@@ -108,14 +115,46 @@ static bool join(wifi_config_t *config, uint32_t timeout_ms)
     return xEventGroupWaitBits(s_events, CONNECTED_BIT, pdFALSE, pdTRUE, pdMS_TO_TICKS(timeout_ms)) & CONNECTED_BIT;
 }
 
+// The driver's form of a network. ssid, password: as for wifi_switch(). Returns: that.
+static wifi_config_t network(const char *ssid, const char *password)
+{
+    wifi_config_t config = {.sta = {.sae_pwe_h2e = WPA3_SAE_PWE_BOTH}};
+    // Neither field needs a NUL when it's full.
+    memcpy(config.sta.ssid, ssid, strnlen(ssid, sizeof(config.sta.ssid)));
+    memcpy(config.sta.password, password, strnlen(password, sizeof(config.sta.password)));
+    return config;
+}
+
+// See wifi.h.
+bool wifi_try(const char *ssid, const char *password, uint32_t timeout_ms)
+{
+    wifi_config_t config = network(ssid, password);
+    if (esp_wifi_set_storage(WIFI_STORAGE_RAM) != ESP_OK) return false;
+    if (join(&config, timeout_ms)) return true;
+    ESP_LOGW(TAG, "can't join that network");
+    wifi_leave();
+    return false;
+}
+
+// See wifi.h.
+bool wifi_save(const char *ssid, const char *password)
+{
+    wifi_config_t none = {0}, config = network(ssid, password);
+    wifi_leave();
+    // The driver may skip writing settings it already has in RAM, so change them first.
+    esp_wifi_set_config(WIFI_IF_STA, &none);
+    esp_err_t err = esp_wifi_set_storage(WIFI_STORAGE_FLASH);
+    if (err == ESP_OK) err = esp_wifi_set_config(WIFI_IF_STA, &config);
+    if (err != ESP_OK) ESP_LOGE(TAG, "save network: %s", esp_err_to_name(err));
+    esp_wifi_set_storage(WIFI_STORAGE_RAM);
+    return err == ESP_OK;
+}
+
 // See wifi.h.
 bool wifi_switch(const char *ssid, const char *password, uint32_t timeout_ms)
 {
-    wifi_config_t before, after = {.sta = {.sae_pwe_h2e = WPA3_SAE_PWE_BOTH}};
+    wifi_config_t before, after = network(ssid, password);
     if (esp_wifi_get_config(WIFI_IF_STA, &before) != ESP_OK) return false;
-    // Neither field needs a NUL when it's full.
-    memcpy(after.sta.ssid, ssid, strnlen(ssid, sizeof(after.sta.ssid)));
-    memcpy(after.sta.password, password, strnlen(password, sizeof(after.sta.password)));
     if (join(&after, timeout_ms)) return true;
     ESP_LOGW(TAG, "can't join the new network; going back");
     join(&before, timeout_ms);

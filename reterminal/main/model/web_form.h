@@ -31,6 +31,9 @@
 #define WEB_WAIT_FIRST_S 60
 #define WEB_WAIT_LONGEST_S 3600
 
+// Characters in the password of the device's own network.
+#define SETUP_PASSWORD_LENGTH 10
+
 // The settings one form changes together.
 typedef struct {
     unit_preferences_t units;

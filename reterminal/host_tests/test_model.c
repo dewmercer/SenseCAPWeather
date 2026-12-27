@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "model/captive_dns.h"
 #include "format/forecast.h"
 #include "format/iso_time.h"
 #include "format/nws_alerts.h"
@@ -358,7 +359,36 @@ static void test_web(void)
     c.api_key[0] = '\0';
     OK(!web_form_station("eui=2CF7F1C0AABBCCDD&app_id=X&api_key=", &c)); // no key to keep
 
+    // A query for a.bc, type A then AAAA, with an extra record that the reply drops.
+    uint8_t dns[CAPTIVE_DNS_MAX] = {0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 'a', 2, 'b', 'c', 0, 0, 1, 0, 1, 0, 0, 41};
+    const uint8_t address[4] = {192, 168, 71, 1};
+    uint32_t raw_address;
+    memcpy(&raw_address, address, 4);
+    OK(captive_dns_reply(dns, 25, raw_address) == 22 + 16);
+    OK(dns[0] == 0x12 && dns[1] == 0x34 && dns[2] == 0x85 && dns[3] == 0x80 && dns[5] == 1 && dns[7] == 1 && dns[11] == 0);
+    OK(dns[22] == 0xC0 && dns[23] == 12 && dns[33] == 4 && memcmp(dns + 34, address, 4) == 0);
+    OK(captive_dns_reply(dns, 38, raw_address) == 0); // a response isn't answered
+    dns[2] = 1, dns[7] = 0, dns[19] = 28;
+    OK(captive_dns_reply(dns, 22, raw_address) == 22 && dns[7] == 0);
+    dns[2] = 1;
+    OK(captive_dns_reply(dns, 21, raw_address) == 0 && captive_dns_reply(dns, 11, raw_address) == 0); // cut short
+    dns[12] = 0xC0;
+    OK(captive_dns_reply(dns, 22, raw_address) == 0);
+    memset(dns, 63, sizeof(dns)); // a name that never ends
+    dns[2] = dns[4] = 0, dns[5] = 1;
+    OK(captive_dns_reply(dns, sizeof(dns), raw_address) == 0);
+
     static char html[WEB_PAGE_MAX];
+    const web_page_t setup = {.signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .ssid = "Caf\"", .password = "se<cret",
+                              .device_eui = "2CF7F1C0AABBCCDD", .api_id = "ID", .api_key = "KEY1"};
+    OK(web_page_render(&setup, html, sizeof(html)) > 0 && strstr(html, "value=setup") != NULL && strstr(html, "se&lt;cret") != NULL);
+    OK(strstr(html, "name=api_key") != NULL && strstr(html, "https://") == NULL && strstr(html, "http-equiv=refresh") == NULL);
+    web_page_t other = setup;
+    other.setup = WEB_SETUP_WORKING;
+    OK(web_page_render(&other, html, sizeof(html)) > 0 && strstr(html, "http-equiv=refresh") != NULL && strstr(html, "KEY1") == NULL);
+    other.signed_in = false;
+    other.setup = WEB_SETUP_ASK;
+    OK(web_page_render(&other, html, sizeof(html)) > 0 && strstr(html, "name=pin") != NULL && strstr(html, "2CF7F1C0") == NULL);
     web_page_t page = {.address = "192.0.2.7", .device_eui = "2CF7F1C0AABBCCDD", .api_id = "ID\"1", .ssid = "<script>\"'&", .settings = s};
     OK(web_page_render(&page, html, sizeof html) == strlen(html));
     OK(strstr(html, "/licenses.txt") != NULL);

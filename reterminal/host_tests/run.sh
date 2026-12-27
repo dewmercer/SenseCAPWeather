@@ -38,7 +38,7 @@ fi
 flags=(-Wall -Wextra -Werror -std=c11 -D_DEFAULT_SOURCE -g -fsanitize=address,undefined
     -I"$here/stub" -I"$main" -I"$main/compat" -I"$shared")
 # Sources both programs use.
-sources=("$main"/format/*.c "$main"/model/{charts,prefs,schedule,sensor_math,snapshot,tiles,web_form}.c "$main"/ui/*.c "$main"/fonts/*.c
+sources=("$main"/format/*.c "$main"/model/{captive_dns,charts,prefs,schedule,sensor_math,snapshot,tiles,web_form}.c "$main"/ui/*.c "$main"/fonts/*.c "$main"/third_party/qrcodegen/qrcodegen.c
     "$shared"/format/{astronomy,day_records,derived,feels_like,i18n,i18n_strings,measurement,station_health}.c
     "$shared"/format/{trend,unit_conversion,unit_preferences,wind_arrows,wind_rose}.c "$here/stub/unit_store_stub.c")
 cc "${flags[@]}" -o "$out/test_model" "$here/test_model.c" "${sources[@]}" "${cjson_args[@]}" -lm

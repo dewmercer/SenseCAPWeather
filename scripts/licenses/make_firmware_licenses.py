@@ -60,6 +60,7 @@ OWN = [
     ("TLSF memory allocator", TEXTS / "tlsf.txt", "", None),
     ("LVGL", SEEED / "lvgl/LICENCE.txt", "lvgl", "indicator"),
     ("Screen settings from Waveshare's e-Paper library", TEXTS / "waveshare.txt", "", "reterminal"),
+    ("QR Code generator library", TEXTS / "qrcodegen.txt", "", "reterminal"),
     ("Montserrat, the font", TEXTS / "montserrat.txt", "", None),
     ("Newlib, the C library", IDF / "components/newlib/COPYING.NEWLIB", "c m newlib", None),
 ]

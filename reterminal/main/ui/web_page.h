@@ -14,6 +14,14 @@
 // Room for the largest page, bytes.
 #define WEB_PAGE_MAX 16384
 
+// The setup page's progress.
+typedef enum {
+    WEB_SETUP_OFF = 0, // not the setup page but the settings page
+    WEB_SETUP_ASK,     // asks for the details
+    WEB_SETUP_WORKING, // is trying them out; the page reloads itself
+    WEB_SETUP_DONE,    // saved them; nothing left to fill in
+} web_setup_t;
+
 // What the page shows.
 typedef struct {
     bool signed_in;            // false for just the PIN form
@@ -24,7 +32,11 @@ typedef struct {
     const char *ssid;          // the current network's name
     const char *device_eui;    // the current station's EUI
     const char *api_id;        // the current SenseCAP Application ID
-    web_settings_t settings;   // the current settings
+    web_setup_t setup;         // whether it's the setup page, reached over the device's own network
+    bool has_key;              // setup: there's an API key already, so the field may stay empty
+    const char *password;      // setup: Wi-Fi password just typed, to correct, or ""
+    const char *api_key;       // setup: API key just typed, to correct, or ""
+    web_settings_t settings;   // the current settings; unused for setup
 } web_page_t;
 
 // Builds the page in the current language. Every value is escaped.

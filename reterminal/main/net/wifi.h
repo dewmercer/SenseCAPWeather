@@ -24,6 +24,18 @@ bool wifi_connect(uint32_t timeout_ms);
 // timeout_ms: longest wait to join. Returns: true if it joined the new one.
 bool wifi_switch(const char *ssid, const char *password, uint32_t timeout_ms);
 
+// Joins a network without saving it, for trying out details during setup. The
+// device's own network stays on. Arguments: as for wifi_switch().
+// Returns: true if it joined; otherwise it has stopped trying.
+bool wifi_try(const char *ssid, const char *password, uint32_t timeout_ms);
+
+// Leaves the network wifi_try() joined. Takes no arguments. Returns: nothing (void).
+void wifi_leave(void);
+
+// Leaves the current network and saves one to join from the next restart on.
+// ssid, password: as for wifi_switch(). Returns: true if it was saved.
+bool wifi_save(const char *ssid, const char *password);
+
 // The device's address. Safe on any task. Takes no arguments.
 // Returns: IPv4 in network byte order, or 0 when not connected.
 uint32_t wifi_address(void);

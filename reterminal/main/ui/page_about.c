@@ -11,14 +11,15 @@
 #include "format/i18n.h"
 #include "ui/gfx.h"
 #include "ui/pages.h"
+#include "ui/qr.h"
 #include "ui/text_format.h"
 
-// Where the source code is. SOURCE_QR encodes the same address with https:// in front.
+// Where the source code is.
 #define SOURCE_URL "github.com/dewmercer/SenseCAPWeather"
-// Modules along each side of the QR code.
-#define QR_SIZE 29
-// Pixels to a module.
-#define QR_SCALE 4
+// Longest side of the QR code for the web settings page, and the white margin
+// it needs around it, pixels.
+#define QR_BOX 125
+#define QR_QUIET 20
 // Left margin, and the second column's left edge, pixels.
 #define LEFT 12
 #define RIGHT 470
@@ -27,16 +28,6 @@
 #define RIGHT_WIDTH (GFX_WIDTH - RIGHT - LEFT)
 // Distance between lines of small text, pixels.
 #define LINE 18
-
-// QR code (version 3, error correction L) for https://SOURCE_URL. One row to
-// an entry; bit QR_SIZE - 1 is the leftmost module, and 1 is black.
-static const uint32_t SOURCE_QR[QR_SIZE] = {
-    0x1FD57F7F, 0x104F5C41, 0x175C955D, 0x175D695D, 0x17531A5D, 0x10464741,
-    0x1FD5557F, 0x00052C00, 0x1E575E9D, 0x0C253371, 0x17CF11A6, 0x0A0CC3D1,
-    0x015DE80C, 0x0B137A47, 0x0F568B47, 0x089243F2, 0x16E9971A, 0x0138E02E,
-    0x17F06174, 0x072A7C74, 0x0B607DFC, 0x0014911F, 0x1FC8535A, 0x10478119,
-    0x174BEDF5, 0x175E72B9, 0x175CCD25, 0x105F41AA, 0x1FDF9FC2,
-};
 
 // The data services, each with what it's used for (English, translated when
 // drawn). Keep in step with the other platforms' About pages. Open-Meteo's
@@ -58,20 +49,8 @@ static const char *const SOFTWARE[] = {
     "Zephyr Project: screen driver (Apache-2.0)",
     "Waveshare: screen settings (MIT)",
     "Montserrat font (SIL OFL 1.1)",
+    "QR Code generator, Project Nayuki (MIT)",
 };
-
-// Draws SOURCE_QR. x, y: its top left corner. The white page around it serves
-// as the quiet zone, which must be at least 4 modules. Returns: nothing (void).
-static void source_qr(int x, int y)
-{
-    for (int row = 0; row < QR_SIZE; row++) {
-        for (int column = 0; column < QR_SIZE; column++) {
-            if (SOURCE_QR[row] >> (QR_SIZE - 1 - column) & 1) {
-                gfx_rect(x + column * QR_SCALE, y + row * QR_SCALE, QR_SCALE, QR_SCALE, INK_BLACK);
-            }
-        }
-    }
-}
 
 // Draws where to change the settings in a web browser. top: first free y.
 // s: for the time zone. c: device state. Returns: nothing (void).
@@ -105,10 +84,14 @@ static void web_settings(int top, const snapshot_t *s, const page_context_t *c)
 void page_about_draw(int top, const snapshot_t *s, const page_context_t *c)
 {
     char text[64];
-    const int qr = QR_SIZE * QR_SCALE, quiet = 4 * QR_SCALE;
-    source_qr(GFX_WIDTH - quiet - qr, top + quiet);
-
-    const int width = GFX_WIDTH - 2 * quiet - qr - LEFT;
+    const int qr = GFX_WIDTH - QR_QUIET - QR_BOX;
+    int width = GFX_WIDTH - 2 * LEFT;
+    if (c->address[0] != '\0') { // over HTTP, as phones balk at the device's own certificate
+        snprintf(text, sizeof(text), "http://%s/", c->address);
+        qr_draw(qr, top + QR_QUIET - 4, QR_BOX, text);
+        gfx_text_fit(qr + QR_BOX / 2, top + 166, QR_BOX + 2 * QR_QUIET, &FONT_15, INK_BLACK, ALIGN_CENTER, tr("Settings"));
+        width = qr - QR_QUIET - LEFT;
+    }
     gfx_text(LEFT, top + 36, &FONT_36, INK_BLACK, ALIGN_LEFT, "SenseCAP Weather");
     snprintf(text, sizeof(text), tr("Version %s"), c->version);
     gfx_text(LEFT, top + 60, &FONT_18, INK_BLACK, ALIGN_LEFT, text);
@@ -136,7 +119,7 @@ void page_about_draw(int top, const snapshot_t *s, const page_context_t *c)
         y += LINE * gfx_text_wrap(LEFT, y, LEFT_WIDTH, 2, &FONT_15, INK_BLACK, ALIGN_LEFT, tr(SERVICES[i][1])) + 5;
     }
     y = top + 44;
-    for (size_t i = 0; i < sizeof(SOFTWARE) / sizeof(SOFTWARE[0]); i++, y += 19) {
+    for (size_t i = 0; i < sizeof(SOFTWARE) / sizeof(SOFTWARE[0]); i++, y += LINE) {
         gfx_text_fit(RIGHT, y, RIGHT_WIDTH, &FONT_15, INK_BLACK, ALIGN_LEFT, SOFTWARE[i]);
     }
 }

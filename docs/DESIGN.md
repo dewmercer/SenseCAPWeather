@@ -730,7 +730,8 @@ display. It compiles the Indicator's `net/`, `format/` and `storage/` sources in
 place, so a change to those must be built for both. It has its own screen code
 (no LVGL), a forecast page, and a deep-sleep cycle: wake → fetch → `snapshot_t` in
 RTC memory → draw → sleep. While awake it also serves a PIN-protected settings page over
-HTTP and HTTPS, with a self-signed certificate for its current IP address. See [reterminal/README.md](../reterminal/README.md).
+HTTP and HTTPS, with a self-signed certificate for its current IP address. Until it's set up it runs its own
+WPA2 network with a setup page, alongside Bluetooth pairing. See [reterminal/README.md](../reterminal/README.md).
 
 ---
 
