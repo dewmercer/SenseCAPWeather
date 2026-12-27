@@ -7,6 +7,8 @@
 
 #include "net/wifi.h"
 
+#include <stdio.h>
+#include <string.h>
 #include <time.h>
 
 #include "esp_event.h"
@@ -21,6 +23,10 @@
 static const char *TAG = "wifi";
 // Set in s_events while the station has an address.
 #define CONNECTED_BIT BIT0
+// Set in s_events once a connection has ended.
+#define DISCONNECTED_BIT BIT1
+// Longest wait for a connection to end, ms.
+#define DISCONNECT_MS 3000
 // Longest wait for the first NTP answer, ms.
 #define TIME_SYNC_MS 10000
 // 2025-01-01 UTC. An earlier clock has never been set.
@@ -31,19 +37,23 @@ static EventGroupHandle_t s_events;
 // Whether to connect, and reconnect after a drop. False during pairing, when
 // the provisioning component does the connecting.
 static volatile bool s_wanted;
+// The address, in network byte order; 0 when not connected.
+static volatile uint32_t s_address;
 
 // Handles Wi-Fi and address events. arg: unused. base, id: the event.
-// data: unused. Returns: nothing (void).
+// data: the address, for IP_EVENT_STA_GOT_IP. Returns: nothing (void).
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
-    (void)data;
     if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        s_address = ((const ip_event_got_ip_t *)data)->ip_info.ip.addr;
         xEventGroupSetBits(s_events, CONNECTED_BIT);
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
         if (s_wanted) esp_wifi_connect();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        s_address = 0;
         xEventGroupClearBits(s_events, CONNECTED_BIT);
+        xEventGroupSetBits(s_events, DISCONNECTED_BIT);
         if (s_wanted) esp_wifi_connect();
     }
 }
@@ -79,10 +89,66 @@ bool wifi_connect(uint32_t timeout_ms)
     return connected;
 }
 
+// Leaves the current network, saves another and joins it. config: the
+// network. timeout_ms: longest wait to join. Returns: true once connected.
+static bool join(wifi_config_t *config, uint32_t timeout_ms)
+{
+    s_wanted = false; // no reconnecting to the old one
+    xEventGroupClearBits(s_events, DISCONNECTED_BIT);
+    esp_wifi_disconnect();
+    xEventGroupWaitBits(s_events, DISCONNECTED_BIT, pdFALSE, pdTRUE, pdMS_TO_TICKS(DISCONNECT_MS));
+    xEventGroupClearBits(s_events, CONNECTED_BIT);
+    esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, config);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "set network: %s", esp_err_to_name(err));
+        return false;
+    }
+    s_wanted = true;
+    esp_wifi_connect();
+    return xEventGroupWaitBits(s_events, CONNECTED_BIT, pdFALSE, pdTRUE, pdMS_TO_TICKS(timeout_ms)) & CONNECTED_BIT;
+}
+
+// See wifi.h.
+bool wifi_switch(const char *ssid, const char *password, uint32_t timeout_ms)
+{
+    wifi_config_t before, after = {.sta = {.sae_pwe_h2e = WPA3_SAE_PWE_BOTH}};
+    if (esp_wifi_get_config(WIFI_IF_STA, &before) != ESP_OK) return false;
+    // Neither field needs a NUL when it's full.
+    memcpy(after.sta.ssid, ssid, strnlen(ssid, sizeof(after.sta.ssid)));
+    memcpy(after.sta.password, password, strnlen(password, sizeof(after.sta.password)));
+    if (join(&after, timeout_ms)) return true;
+    ESP_LOGW(TAG, "can't join the new network; going back");
+    join(&before, timeout_ms);
+    return false;
+}
+
+// See wifi.h.
+uint32_t wifi_address(void)
+{
+    return s_address;
+}
+
+// See wifi.h.
+void wifi_address_text(uint32_t address, char out[16])
+{
+    const esp_ip4_addr_t ip = {.addr = address};
+    if (address == 0) out[0] = '\0';
+    else snprintf(out, 16, IPSTR, IP2STR(&ip));
+}
+
+// See wifi.h.
+void wifi_ssid(char out[33])
+{
+    wifi_config_t config;
+    memset(out, 0, 33);
+    if (esp_wifi_get_config(WIFI_IF_STA, &config) == ESP_OK) memcpy(out, config.sta.ssid, sizeof(config.sta.ssid));
+}
+
 // See wifi.h.
 void wifi_stop(void)
 {
     s_wanted = false;
+    s_address = 0;
     if (s_events != NULL) esp_wifi_stop();
 }
 

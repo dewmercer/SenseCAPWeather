@@ -7,6 +7,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <time.h>
 
 #include "model/snapshot.h"
@@ -28,6 +29,9 @@ typedef struct {
     bool usb;                            // on USB power
     wind_arrow_convention_t wind_arrows; // which way wind arrows point
     const char *version;                 // the firmware's version, e.g. "1.4.0"
+    const char *address;                 // IP address the web settings page is at, or "" if it's off
+    const char *pin;                     // PIN to show for it, or "" if the user set their own
+    int64_t web_until;                   // when it goes off, Unix seconds, or 0 if it stays on
 } page_context_t;
 
 // Draws a page into gfx's current buffer. Uses the current language and units.

@@ -729,7 +729,8 @@ idf.py -p <PORT> flash monitor    # ESP32-S3 port = the CH340 1A86:7523 bridge, 
 display. It compiles the Indicator's `net/`, `format/` and `storage/` sources in
 place, so a change to those must be built for both. It has its own screen code
 (no LVGL), a forecast page, and a deep-sleep cycle: wake → fetch → `snapshot_t` in
-RTC memory → draw → sleep. See [reterminal/README.md](../reterminal/README.md).
+RTC memory → draw → sleep. While awake it also serves a PIN-protected settings page over
+HTTP and HTTPS, with a self-signed certificate for its current IP address. See [reterminal/README.md](../reterminal/README.md).
 
 ---
 

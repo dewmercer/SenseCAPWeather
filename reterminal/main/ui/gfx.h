@@ -31,6 +31,14 @@ typedef enum {
 // Which end of a text sits at the x given.
 typedef enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT } align_t;
 
+// Size of the header that turns a picture into a BMP file, bytes.
+#define GFX_BMP_HEADER 118
+
+// Writes the header of a 16-colour BMP file. A picture's GFX_BYTES bytes follow
+// it unchanged, as BMP packs pixels the same way. The colours are roughly the
+// panel's. out: receives it. Returns: nothing (void).
+void gfx_bmp_header(uint8_t out[GFX_BMP_HEADER]);
+
 // Sets the buffer later calls draw into.
 // buffer: GFX_BYTES bytes, owned by the caller. Returns: nothing (void).
 void gfx_set_target(uint8_t *buffer);

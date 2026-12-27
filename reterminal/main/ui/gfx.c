@@ -31,6 +31,34 @@ void gfx_clear(ink_t ink)
     memset(s_buffer, (int)ink << 4 | (int)ink, GFX_BYTES);
 }
 
+// Writes a 32-bit number, lowest byte first. out: 4 bytes. value: the number. Returns: nothing (void).
+static void little_endian(uint8_t *out, uint32_t value)
+{
+    for (int i = 0; i < 4; i++) out[i] = (uint8_t)(value >> 8 * i);
+}
+
+// See gfx.h.
+void gfx_bmp_header(uint8_t out[GFX_BMP_HEADER])
+{
+    // Blue, green, red for each ink, indexed by ink_t.
+    static const uint8_t COLOURS[][3] = {
+        [INK_BLACK] = {0, 0, 0},     [INK_WHITE] = {240, 245, 245}, [INK_YELLOW] = {40, 200, 230},
+        [INK_RED] = {58, 50, 196},   [INK_BLUE] = {180, 85, 40},    [INK_GREEN] = {75, 140, 60},
+    };
+    memset(out, 0, GFX_BMP_HEADER);
+    out[0] = 'B';
+    out[1] = 'M';
+    little_endian(out + 2, GFX_BMP_HEADER + GFX_BYTES); // file size
+    little_endian(out + 10, GFX_BMP_HEADER);            // where the pixels start
+    little_endian(out + 14, 40);                        // size of the rest of the header
+    little_endian(out + 18, GFX_WIDTH);
+    little_endian(out + 22, (uint32_t)-GFX_HEIGHT);     // negative: top row first
+    out[26] = 1;                                        // planes
+    out[28] = 4;                                        // bits per pixel
+    little_endian(out + 34, GFX_BYTES);
+    for (size_t i = 0; i < sizeof(COLOURS) / sizeof(COLOURS[0]); i++) memcpy(out + 54 + 4 * i, COLOURS[i], 3);
+}
+
 // See gfx.h.
 void gfx_pixel(int x, int y, ink_t ink)
 {

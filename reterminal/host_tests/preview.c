@@ -13,6 +13,7 @@
 #include "format/unit_preferences.h"
 #include "ui/gfx.h"
 #include "ui/pages.h"
+#include "ui/web_page.h"
 
 // The moment every preview pretends it is: 2026-12-26 14:40 in Seattle.
 #define NOW ((time_t)1798324800)
@@ -82,6 +83,7 @@ static void typical(snapshot_t *s)
     add(s, "indoor_humidity", "%", 41, 0, 0, 0, 0);
 
     s->chart_end = NOW - 240;
+    s->charts = charts_default();
     static sensecap_history_point_t p[4][288], direction[288];
     for (int i = 0; i < 288; i++) {
         double h = i / 12.0;
@@ -94,10 +96,10 @@ static void typical(snapshot_t *s)
         direction[i] = (sensecap_history_point_t){t, fmod(200 + 50 * sin(h / 4) + 720, 360)};
         wind_rose_add(&s->rose, direction[i].value + 25 * sin(h * 9), i % 17 == 0 ? 0.2 : wind);
     }
-    snapshot_series_build(p[0], 288, (time_t)s->chart_end, &s->temperature);
-    snapshot_series_build(p[1], 288, (time_t)s->chart_end, &s->pressure);
-    snapshot_series_build(p[2], 288, (time_t)s->chart_end, &s->rain);
-    snapshot_series_build(p[3], 288, (time_t)s->chart_end, &s->wind);
+    snapshot_series_build(p[0], 288, (time_t)s->chart_end, &s->series[0]);
+    snapshot_series_build(p[1], 288, (time_t)s->chart_end, &s->series[1]);
+    snapshot_series_build(p[2], 288, (time_t)s->chart_end, &s->series[2]);
+    snapshot_series_build(p[3], 288, (time_t)s->chart_end, &s->series[3]);
     snapshot_arrows_build(direction, 288, p[3], 288, (time_t)s->chart_end, s);
 
     forecast_t *f = &s->forecast;
@@ -132,6 +134,26 @@ static void draw_all(const char *name, const snapshot_t *s, const page_context_t
     }
 }
 
+// Writes the web settings page, signed in and not, over HTTPS and HTTP.
+// language: the current one, for the file names. Returns: nothing.
+static void save_web(i18n_lang_t language)
+{
+    static char html[WEB_PAGE_MAX];
+    for (int i = 0; i < 3; i++) {
+        const web_page_t page = {.signed_in = i > 0, .secure = i > 1, .address = "192.168.100.100", .error = i == 0,
+                                 .message = i == 0 ? tr("Wrong PIN.") : i == 1 ? tr("Saved. The device's screen will update in a minute or two.") : NULL,
+                                 .ssid = "Caf\xC3\xA9 <\"&'>", .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {30, 30}}};
+        size_t length = web_page_render(&page, html, sizeof(html));
+        char path[512];
+        snprintf(path, sizeof(path), "%s/web-%s-%d.html", s_directory, i18n_lang_tag(language), i);
+        FILE *f = fopen(path, "wb");
+        if (f == NULL) { perror(path); return; }
+        fwrite(html, 1, length, f);
+        fclose(f);
+        if (i > 0) printf("%s: %zu bytes\n", i18n_lang_tag(language), length);
+    }
+}
+
 // argv[1]: an existing directory for the pictures. Returns: 0, or 2 without it.
 int main(int argc, char **argv)
 {
@@ -140,10 +162,34 @@ int main(int argc, char **argv)
     gfx_set_target(s_picture);
     unit_preferences_init();
     static snapshot_t s;
-    page_context_t c = {.now = NOW, .battery_percent = 76, .version = "1.4.0"};
+    page_context_t c = {.now = NOW, .battery_percent = 76, .version = "1.4.0", .address = "", .pin = "4821"};
 
     typical(&s);
     draw_all("typical", &s, &c);
+    // The last of those the way the web page offers it.
+    char path[512];
+    uint8_t header[GFX_BMP_HEADER];
+    snprintf(path, sizeof(path), "%s/screen.bmp", s_directory);
+    FILE *bmp = fopen(path, "wb");
+    if (bmp == NULL) { perror(path); return 1; }
+    gfx_bmp_header(header);
+    fwrite(header, 1, sizeof(header), bmp);
+    fwrite(s_picture, 1, sizeof(s_picture), bmp);
+    fclose(bmp);
+
+    // The Charts page with one to three charts, wind among them.
+    static const uint8_t ORDER[] = {CHART_WIND, CHART_PRESSURE, CHART_TEMPERATURE};
+    const snapshot_series_t series[] = {s.series[3], s.series[1], s.series[0]};
+    for (int count = 1; count <= 3; count++) {
+        char file[32];
+        s.charts.count = (uint8_t)count;
+        memcpy(s.charts.kind, ORDER, (size_t)count);
+        memcpy(s.series, series, (size_t)count * sizeof(series[0]));
+        snprintf(file, sizeof(file), "charts-%d", count);
+        pages_draw(PAGE_CHARTS, &s, &c);
+        save(file);
+    }
+    typical(&s);
 
     // Long German text, metric units, alerts, station trouble and a named model.
     i18n_set_language(I18N_DE);
@@ -192,8 +238,12 @@ int main(int argc, char **argv)
         char file[32];
         i18n_set_language((i18n_lang_t)language);
         snprintf(file, sizeof(file), "about-%s", i18n_lang_tag((i18n_lang_t)language));
+        c.address = language % 2 ? "192.168.100.100" : "";
+        c.web_until = language == I18N_DE + 1 || language == I18N_FR ? NOW + 600 : 0;
+        c.pin = language == I18N_NL ? "" : "4821";
         pages_draw(PAGE_ABOUT, &s, &c);
         save(file);
+        save_web((i18n_lang_t)language);
     }
 
     char text[256];

@@ -5,7 +5,8 @@
 #   only; no ESP-IDF toolchain), and draws every page with made-up data to
 #   check that none of them crashes.
 #   Usage: bash reterminal/host_tests/run.sh [DIRECTORY]
-#   With DIRECTORY, the pages are kept there as PNG files (needs Pillow).
+#   With DIRECTORY, the pages are kept there as PNG files (needs Pillow),
+#   and the web settings page as HTML.
 #   Needs cJSON's source: CJSON_DIR if set, else ESP-IDF's copy, else the
 #   system's libcjson (Debian/Ubuntu: libcjson-dev).
 # Copyright (c) 2026 David Mercer
@@ -37,7 +38,7 @@ fi
 flags=(-Wall -Wextra -Werror -std=c11 -D_DEFAULT_SOURCE -g -fsanitize=address,undefined
     -I"$here/stub" -I"$main" -I"$main/compat" -I"$shared")
 # Sources both programs use.
-sources=("$main"/format/*.c "$main"/model/{prefs,schedule,sensor_math,snapshot,tiles}.c "$main"/ui/*.c "$main"/fonts/*.c
+sources=("$main"/format/*.c "$main"/model/{charts,prefs,schedule,sensor_math,snapshot,tiles,web_form}.c "$main"/ui/*.c "$main"/fonts/*.c
     "$shared"/format/{astronomy,day_records,derived,feels_like,i18n,i18n_strings,measurement,station_health}.c
     "$shared"/format/{trend,unit_conversion,unit_preferences,wind_arrows,wind_rose}.c "$here/stub/unit_store_stub.c")
 cc "${flags[@]}" -o "$out/test_model" "$here/test_model.c" "${sources[@]}" "${cjson_args[@]}" -lm
@@ -52,5 +53,6 @@ if [[ $# -gt 0 ]]; then
 from PIL import Image
 for page in sorted(pathlib.Path(sys.argv[1]).glob("*.ppm")):
     Image.open(page).save(pathlib.Path(sys.argv[2], page.stem + ".png"))' "$out/pages" "$1"
+    cp "$out"/pages/*.{html,bmp} "$1"
     echo "pages written to $1"
 fi

@@ -19,14 +19,18 @@ idf_component_register(
         "board/i2c_device.c"
         "board/power.c"
         "board/sht4x.c"
+        "model/charts.c"
         "model/prefs.c"
         "model/schedule.c"
         "model/sensor_math.c"
         "model/snapshot.c"
         "model/tiles.c"
+        "model/web_form.c"
+        "net/certificate.c"
         "net/forecast_client.c"
         "net/http_get.c"
         "net/nws_alerts_client.c"
+        "net/web_server.c"
         "net/wifi.c"
         "storage/settings.c"
         "format/forecast.c"
@@ -46,6 +50,7 @@ idf_component_register(
         "ui/page_about.c"
         "ui/text_format.c"
         "ui/weather_icon.c"
+        "ui/web_page.c"
         "${shared}/net/http_time.c"
         "${shared}/net/sensecap_client.c"
         "${shared}/net/air_quality_client.c"
@@ -82,6 +87,8 @@ idf_component_register(
         esp_app_format
         esp_event
         esp_http_client
+        esp_http_server
+        esp_https_server
         esp_netif
         esp_timer
         esp_wifi

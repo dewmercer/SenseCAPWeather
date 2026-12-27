@@ -7,9 +7,11 @@
 
 #include "storage/settings.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "format/unit_preferences.h"
+#include "esp_random.h"
 #include "nvs.h"
 #include "storage/tile_order_store.h"
 #include "storage/wind_arrow_store.h"
@@ -18,17 +20,40 @@
 #define NVS_NAMESPACE "reterminal"
 // NVS key of the forecast model id, a string.
 #define KEY_MODEL "model"
+// NVS key of the chosen charts, a string for charts_parse().
+#define KEY_CHARTS "charts"
+// NVS key of the refresh intervals, a string: minutes on battery, a comma, minutes on USB.
+#define KEY_REFRESH "refresh"
+// NVS keys of the PIN: one the device made up, and the user's own, which wins. Strings.
+#define KEY_PIN "pin"
+#define KEY_OWN_PIN "own_pin"
 
-// Saves the forecast model. model: its id, or "". Returns: ESP_OK or the NVS error.
-static esp_err_t save_model(const char *model)
+// Saves a string. key: one of the keys above. value: the string, or NULL to
+// remove it. Returns: ESP_OK or the NVS error.
+static esp_err_t save(const char *key, const char *value)
 {
     nvs_handle_t handle;
     esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &handle);
     if (err != ESP_OK) return err;
-    err = nvs_set_str(handle, KEY_MODEL, model);
+    err = value != NULL ? nvs_set_str(handle, key, value) : nvs_erase_key(handle, key);
+    if (value == NULL && err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
     if (err == ESP_OK) err = nvs_commit(handle);
     nvs_close(handle);
     return err;
+}
+
+// Reads a string. key: one of the keys above. out/size: receives it, or "" if
+// there is none. Returns: true if there was one.
+static bool load(const char *key, char *out, size_t size)
+{
+    nvs_handle_t handle;
+    bool found = false;
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &handle) == ESP_OK) {
+        found = nvs_get_str(handle, key, out, &size) == ESP_OK;
+        nvs_close(handle);
+    }
+    if (!found) out[0] = '\0';
+    return found;
 }
 
 // See settings.h.
@@ -53,16 +78,77 @@ esp_err_t settings_apply(const prefs_t *prefs)
         if ((err = tile_order_set_hidden(ids[0], true)) != ESP_OK && first == ESP_OK) first = err;
     }
     if ((err = wind_arrow_store_set(prefs->wind_arrows)) != ESP_OK && first == ESP_OK) first = err;
-    if ((err = save_model(prefs->forecast_model)) != ESP_OK && first == ESP_OK) first = err;
+    if ((err = settings_save_forecast_model(prefs->forecast_model)) != ESP_OK && first == ESP_OK) first = err;
     return first;
 }
 
 // See settings.h.
 void settings_forecast_model(char *out, size_t size)
 {
-    out[0] = '\0';
-    nvs_handle_t handle;
-    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &handle) != ESP_OK) return;
-    if (nvs_get_str(handle, KEY_MODEL, out, &size) != ESP_OK) out[0] = '\0';
-    nvs_close(handle);
+    load(KEY_MODEL, out, size);
+}
+
+// See settings.h.
+esp_err_t settings_save_forecast_model(const char *model)
+{
+    return save(KEY_MODEL, model);
+}
+
+// See settings.h.
+void settings_charts(charts_t *out)
+{
+    char text[CHARTS_TEXT_MAX];
+    load(KEY_CHARTS, text, sizeof(text));
+    *out = charts_parse(text);
+    if (out->count == 0) *out = charts_default();
+}
+
+// See settings.h.
+esp_err_t settings_save_charts(const charts_t *charts)
+{
+    char text[CHARTS_TEXT_MAX];
+    charts_format(charts, text);
+    return save(KEY_CHARTS, text);
+}
+
+// See settings.h.
+void settings_refresh(refresh_t *out)
+{
+    char text[16];
+    unsigned battery = 0, usb = 0;
+    load(KEY_REFRESH, text, sizeof(text));
+    sscanf(text, "%u,%u", &battery, &usb);
+    out->battery = schedule_refresh_valid((long)battery) ? (uint16_t)battery : SCHEDULE_REFRESH_DEFAULT_MIN;
+    out->usb = schedule_refresh_valid((long)usb) ? (uint16_t)usb : SCHEDULE_REFRESH_DEFAULT_MIN;
+}
+
+// See settings.h.
+esp_err_t settings_save_refresh(const refresh_t *refresh)
+{
+    char text[16];
+    snprintf(text, sizeof(text), "%u,%u", refresh->battery, refresh->usb);
+    return save(KEY_REFRESH, text);
+}
+
+// See settings.h.
+esp_err_t settings_pin(char out[WEB_PIN_DIGITS + 1], bool *own)
+{
+    *own = load(KEY_OWN_PIN, out, WEB_PIN_DIGITS + 1) && web_pin_valid(out);
+    if (*own || (load(KEY_PIN, out, WEB_PIN_DIGITS + 1) && web_pin_valid(out))) return ESP_OK;
+    for (int i = 0; i < WEB_PIN_DIGITS; i++) out[i] = (char)('0' + esp_random() % 10);
+    out[WEB_PIN_DIGITS] = '\0';
+    return save(KEY_PIN, out);
+}
+
+// See settings.h.
+esp_err_t settings_save_pin(const char *pin)
+{
+    return save(KEY_OWN_PIN, pin);
+}
+
+// See settings.h.
+esp_err_t settings_reset_pin(void)
+{
+    const esp_err_t own = save(KEY_OWN_PIN, NULL), made_up = save(KEY_PIN, NULL);
+    return own != ESP_OK ? own : made_up;
 }

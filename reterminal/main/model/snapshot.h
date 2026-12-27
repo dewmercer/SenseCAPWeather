@@ -17,6 +17,7 @@
 #include "format/nws_alerts.h"
 #include "format/wind_arrows.h"
 #include "format/wind_rose.h"
+#include "model/charts.h"
 #include "net/sensecap_client.h"
 
 // Points in one chart line: 24 hours at 15 minutes.
@@ -28,7 +29,7 @@
 // Longest tile ID, bytes including the NUL ("indoor_humidity" needs 16).
 #define SNAPSHOT_ID_MAX 20
 // Changes whenever the layout below does, so data from older firmware is dropped.
-#define SNAPSHOT_MAGIC 0x53435731u
+#define SNAPSHOT_MAGIC 0x53435732u
 // Largest snapshot allowed, bytes; RTC memory is 8 KB.
 #define SNAPSHOT_MAX_BYTES 6144
 // Arrows on the wind chart.
@@ -81,7 +82,8 @@ typedef struct {
     forecast_t forecast;     // the Forecast page
 
     int64_t chart_end;       // Unix seconds at the right edge of the charts
-    snapshot_series_t temperature, pressure, rain, wind; // °C, Pa, mm, m/s
+    charts_t charts;         // which charts `series` holds
+    snapshot_series_t series[CHARTS_MAX]; // one for each, in its raw unit
     uint8_t arrow_count;     // valid entries in arrows
     snapshot_arrow_t arrows[SNAPSHOT_ARROWS]; // wind direction, oldest first
 

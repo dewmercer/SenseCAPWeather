@@ -1,7 +1,7 @@
 // reterminal/main/ui/page_about.c
 // Purpose:
-//   The About page: what this is, its copyright and source code, and credits for
-//   the data services and open-source software it uses.
+//   The About page: what this is, its copyright and source code, where to change
+//   its settings, and credits for the data services and open-source software.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
@@ -11,18 +11,22 @@
 #include "format/i18n.h"
 #include "ui/gfx.h"
 #include "ui/pages.h"
+#include "ui/text_format.h"
 
 // Where the source code is. SOURCE_QR encodes the same address with https:// in front.
 #define SOURCE_URL "github.com/dewmercer/SenseCAPWeather"
 // Modules along each side of the QR code.
 #define QR_SIZE 29
 // Pixels to a module.
-#define QR_SCALE 6
+#define QR_SCALE 4
 // Left margin, and the second column's left edge, pixels.
 #define LEFT 12
-#define RIGHT 420
-// Width of a column, pixels.
-#define COLUMN 390
+#define RIGHT 470
+// Widths of the two columns, pixels.
+#define LEFT_WIDTH (RIGHT - LEFT - 16)
+#define RIGHT_WIDTH (GFX_WIDTH - RIGHT - LEFT)
+// Distance between lines of small text, pixels.
+#define LINE 18
 
 // QR code (version 3, error correction L) for https://SOURCE_URL. One row to
 // an entry; bit QR_SIZE - 1 is the leftmost module, and 1 is black.
@@ -69,40 +73,70 @@ static void source_qr(int x, int y)
     }
 }
 
+// Draws where to change the settings in a web browser. top: first free y.
+// s: for the time zone. c: device state. Returns: nothing (void).
+static void web_settings(int top, const snapshot_t *s, const page_context_t *c)
+{
+    const int width = GFX_WIDTH - 2 * LEFT;
+    char text[96], until[24];
+    gfx_text_fit(LEFT, top + 22, width / 2, &FONT_18, INK_RED, ALIGN_LEFT, tr("Settings in a Web Browser"));
+    if (c->address[0] == '\0') {
+        gfx_text_wrap(LEFT, top + 42, width, 2, &FONT_15, INK_BLACK, ALIGN_LEFT,
+                      c->usb ? tr("No Connection")
+                             : tr("To change settings in a web browser, press the green button on this page. Wi-Fi then "
+                                  "stays on for 10 minutes."));
+        return;
+    }
+    if (c->web_until > 0) {
+        text_time(c->web_until, s->utc_offset_s, until, sizeof(until));
+        snprintf(text, sizeof(text), tr("Until %s"), until);
+        gfx_text(LEFT + width, top + 22, &FONT_18, INK_BLACK, ALIGN_RIGHT, text);
+    }
+    snprintf(text, sizeof(text), "https://%s", c->address);
+    gfx_text(LEFT, top + 46, &FONT_18, INK_BLUE, ALIGN_LEFT, text);
+    snprintf(text, sizeof(text), "http://%s", c->address);
+    gfx_text(LEFT + 260, top + 46, &FONT_18, INK_BLUE, ALIGN_LEFT, text);
+    if (c->pin[0] != '\0') snprintf(text, sizeof(text), "PIN: %s", c->pin);
+    gfx_text_fit(LEFT + width, top + 46, width - 520, &FONT_18, INK_BLACK, ALIGN_RIGHT,
+                 c->pin[0] != '\0' ? text : tr("PIN: the one you set"));
+}
+
 // See pages.h.
 void page_about_draw(int top, const snapshot_t *s, const page_context_t *c)
 {
-    (void)s;
     char text[64];
     const int qr = QR_SIZE * QR_SCALE, quiet = 4 * QR_SCALE;
     source_qr(GFX_WIDTH - quiet - qr, top + quiet);
 
     const int width = GFX_WIDTH - 2 * quiet - qr - LEFT;
-    gfx_text(LEFT, top + 42, &FONT_36, INK_BLACK, ALIGN_LEFT, "SenseCAP Weather");
+    gfx_text(LEFT, top + 36, &FONT_36, INK_BLACK, ALIGN_LEFT, "SenseCAP Weather");
     snprintf(text, sizeof(text), tr("Version %s"), c->version);
-    gfx_text(LEFT, top + 68, &FONT_18, INK_BLACK, ALIGN_LEFT, text);
-    gfx_text(LEFT + width, top + 68, &FONT_18, INK_BLACK, ALIGN_RIGHT, "Copyright \xC2\xA9 2026 David Mercer");
-    int y = top + 98;
-    y += FONT_15.line_height * gfx_text_wrap(LEFT, y, width, 3, &FONT_15, INK_BLACK, ALIGN_LEFT,
+    gfx_text(LEFT, top + 60, &FONT_18, INK_BLACK, ALIGN_LEFT, text);
+    gfx_text(LEFT + width, top + 60, &FONT_18, INK_BLACK, ALIGN_RIGHT, "Copyright \xC2\xA9 2026 David Mercer");
+    int y = top + 84;
+    y += LINE * gfx_text_wrap(LEFT, y, width, 2, &FONT_15, INK_BLACK, ALIGN_LEFT,
         tr("See your SenseCAP weather station's live readings, with forecasts, weather alerts and air quality."));
-    y += 8;
-    y += FONT_15.line_height * gfx_text_wrap(LEFT, y, width, 3, &FONT_15, INK_BLACK, ALIGN_LEFT,
+    y += 4;
+    y += LINE * gfx_text_wrap(LEFT, y, width, 2, &FONT_15, INK_BLACK, ALIGN_LEFT,
         tr("SenseCAP Weather firmware is free for noncommercial use under the PolyForm Noncommercial License 1.0.0. "
            "Commercial use needs a separate agreement."));
-    gfx_text(LEFT, y + 6, &FONT_18, INK_BLUE, ALIGN_LEFT, SOURCE_URL);
+    gfx_text(LEFT, y + 4, &FONT_18, INK_BLUE, ALIGN_LEFT, SOURCE_URL);
 
-    top += 2 * quiet + qr + 8;
+    top += 176;
     gfx_rect(0, top, GFX_WIDTH, 1, INK_BLACK);
-    gfx_text_fit(LEFT, top + 26, COLUMN, &FONT_18, INK_RED, ALIGN_LEFT, tr("Data Sources"));
-    gfx_text_fit(RIGHT, top + 26, COLUMN, &FONT_18, INK_RED, ALIGN_LEFT, tr("Third-Party Software"));
-    y = top + 50;
+    web_settings(top, s, c);
+    top += 66;
+    gfx_rect(0, top, GFX_WIDTH, 1, INK_BLACK);
+    gfx_text_fit(LEFT, top + 22, LEFT_WIDTH, &FONT_18, INK_RED, ALIGN_LEFT, tr("Data Sources"));
+    gfx_text_fit(RIGHT, top + 22, RIGHT_WIDTH, &FONT_18, INK_RED, ALIGN_LEFT, tr("Third-Party Software"));
+    y = top + 44;
     for (size_t i = 0; i < sizeof(SERVICES) / sizeof(SERVICES[0]); i++) {
-        gfx_text_fit(LEFT, y, COLUMN, &FONT_18, INK_BLACK, ALIGN_LEFT, SERVICES[i][0]);
-        y += 19;
-        y += 18 * gfx_text_wrap(LEFT, y, COLUMN, 3, &FONT_15, INK_BLACK, ALIGN_LEFT, tr(SERVICES[i][1])) + 7;
+        gfx_text_fit(LEFT, y, LEFT_WIDTH, &FONT_18, INK_BLACK, ALIGN_LEFT, SERVICES[i][0]);
+        y += LINE;
+        y += LINE * gfx_text_wrap(LEFT, y, LEFT_WIDTH, 2, &FONT_15, INK_BLACK, ALIGN_LEFT, tr(SERVICES[i][1])) + 5;
     }
-    y = top + 50;
-    for (size_t i = 0; i < sizeof(SOFTWARE) / sizeof(SOFTWARE[0]); i++, y += 20) {
-        gfx_text_fit(RIGHT, y, COLUMN, &FONT_15, INK_BLACK, ALIGN_LEFT, SOFTWARE[i]);
+    y = top + 44;
+    for (size_t i = 0; i < sizeof(SOFTWARE) / sizeof(SOFTWARE[0]); i++, y += 19) {
+        gfx_text_fit(RIGHT, y, RIGHT_WIDTH, &FONT_15, INK_BLACK, ALIGN_LEFT, SOFTWARE[i]);
     }
 }

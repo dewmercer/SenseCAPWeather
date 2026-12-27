@@ -49,11 +49,13 @@ static const char *TAG = "update";
 // How long an old forecast is kept when a new one can't be fetched, seconds.
 #define FORECAST_MAX_AGE_S (6 * 60 * 60)
 
-// The histories the pages need: temperature, humidity, pressure, wind
-// direction, wind speed, gusts and rain.
+// The histories the pages always need: temperature, humidity, pressure, wind
+// direction, wind speed, gusts and rain. A chosen chart may add its own.
 static const char *const HISTORY_IDS[] = {"4097", "4098", "4101", "4104", "4105", "4191", "4213"};
 // Number of entries in HISTORY_IDS.
 #define HISTORY_COUNT (sizeof(HISTORY_IDS) / sizeof(HISTORY_IDS[0]))
+// Most histories fetched.
+#define HISTORY_MAX (HISTORY_COUNT + CHARTS_MAX)
 
 // When the position, and the forecast, were last fetched; Unix seconds, 0 for
 // never. Kept through deep sleep, like the snapshot they describe.
@@ -151,19 +153,16 @@ static bool measurement_tile(const sensecap_reading_t *reading, sensecap_history
 }
 
 // Fills in the charts and the wind rose from the cached histories. A missing
-// history leaves its chart empty. w: scratch. now: Unix seconds. s: updated.
+// history leaves its chart empty. w: scratch. charts: which to fill in. now: Unix seconds. s: updated.
 // Returns: nothing (void).
-static void update_charts(workspace_t *w, time_t now, snapshot_t *s)
+static void update_charts(workspace_t *w, const charts_t *charts, time_t now, snapshot_t *s)
 {
-    const struct {
-        const char *id;           // measurement
-        snapshot_series_t *series; // its chart
-    } CHARTS[] = {{"4097", &s->temperature}, {"4101", &s->pressure}, {"4213", &s->rain}, {"4105", &s->wind}};
     s->chart_end = now;
+    s->charts = *charts;
     size_t count = 0;
-    for (size_t i = 0; i < sizeof(CHARTS) / sizeof(CHARTS[0]); i++) {
-        if (!history_cache_get(CHARTS[i].id, w->points, HISTORY_CACHE_MAX_POINTS, &count)) count = 0;
-        snapshot_series_build(w->points, count, now, CHARTS[i].series);
+    for (int i = 0; i < charts->count; i++) {
+        if (!history_cache_get(CHARTS[charts->kind[i]].id, w->points, HISTORY_CACHE_MAX_POINTS, &count)) count = 0;
+        snapshot_series_build(w->points, count, now, &s->series[i]);
     }
     size_t speed_count = 0;
     if (!history_cache_get("4105", w->speeds, HISTORY_CACHE_MAX_POINTS, &speed_count)) speed_count = 0;
@@ -201,6 +200,19 @@ static void update_alerts(time_t now, snapshot_t *s)
     alerts->shown = kept;
 }
 
+// Whether a measurement's history is needed. id: must not be NULL.
+// charts: the chosen charts. Returns: true if so.
+static bool history_wanted(const char *id, const charts_t *charts)
+{
+    for (size_t i = 0; i < HISTORY_COUNT; i++) {
+        if (strcmp(id, HISTORY_IDS[i]) == 0) return true;
+    }
+    for (int i = 0; i < charts->count; i++) {
+        if (strcmp(id, CHARTS[charts->kind[i]].id) == 0) return true;
+    }
+    return false;
+}
+
 // Fetches everything, once online. creds, w: must not be NULL.
 // indoor: whether celsius and humidity hold indoor readings. s: updated.
 // Returns: true if the readings were fetched.
@@ -215,21 +227,21 @@ static bool fetch_all(const sensecap_credentials_t *creds, workspace_t *w, bool 
     s->has_status = sensecap_client_fetch_station_status(creds, &s->status) == ESP_OK;
 
     // Only ask for histories the station has; the function goes by the IDs alone.
-    sensecap_reading_t wanted[HISTORY_COUNT];
+    charts_t charts;
+    settings_charts(&charts);
+    sensecap_reading_t wanted[HISTORY_MAX];
     size_t wanted_count = 0;
     s->reading_time = 0;
     for (size_t i = 0; i < reading_count; i++) {
         if (w->readings[i].time > s->reading_time) s->reading_time = w->readings[i].time;
-        for (size_t j = 0; j < HISTORY_COUNT; j++) {
-            if (strcmp(w->readings[i].measurement_id, HISTORY_IDS[j]) == 0 && wanted_count < HISTORY_COUNT) {
-                wanted[wanted_count++] = w->readings[i];
-            }
+        if (history_wanted(w->readings[i].measurement_id, &charts) && wanted_count < HISTORY_MAX) {
+            wanted[wanted_count++] = w->readings[i];
         }
     }
     history_cache_refresh(creds, wanted, wanted_count, false, 0, 0);
     records_store_backfill_one(creds, s->utc_offset_s);
     records_store_compute(s->utc_offset_s, &s->records);
-    update_charts(w, now, s);
+    update_charts(w, &charts, now, s);
 
     size_t tile_count = 0;
     for (size_t i = 0; i < reading_count; i++) {

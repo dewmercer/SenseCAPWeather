@@ -32,5 +32,13 @@ CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=6144
 # Root certificates for the HTTPS services.
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 
+# The web settings page (net/web_server.c). Browsers send long headers, and two
+# servers plus the device's own requests need more sockets than the default 10.
+CONFIG_ESP_HTTPS_SERVER_ENABLE=y
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048
+CONFIG_LWIP_MAX_SOCKETS=16
+# Each TLS connection takes about 40 KB, too much for several in internal memory.
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+
 # Fetching and drawing run on the main task.
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384

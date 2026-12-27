@@ -18,6 +18,23 @@ void wifi_init(void);
 // timeout_ms: longest wait. Returns: true once connected.
 bool wifi_connect(uint32_t timeout_ms);
 
+// Switches to another network and saves it. Goes back to the current one if it
+// can't be joined, waiting up to timeout_ms again for that.
+// ssid: 1-32 bytes. password: 8-63 bytes, or "" for an open network.
+// timeout_ms: longest wait to join. Returns: true if it joined the new one.
+bool wifi_switch(const char *ssid, const char *password, uint32_t timeout_ms);
+
+// The device's address. Safe on any task. Takes no arguments.
+// Returns: IPv4 in network byte order, or 0 when not connected.
+uint32_t wifi_address(void);
+
+// Writes an address as text, e.g. "192.168.1.20", or "" for 0.
+// address: as from wifi_address(). out: receives it. Returns: nothing (void).
+void wifi_address_text(uint32_t address, char out[16]);
+
+// The saved network's name. out: receives it, or "". Returns: nothing (void).
+void wifi_ssid(char out[33]);
+
 // Disconnects and switches the radio off. Takes no arguments. Returns: nothing (void).
 void wifi_stop(void);
 

@@ -264,15 +264,23 @@ on the battery hasn't been tested yet.
 
 To set it up, wait for the setup screen, then follow steps 2 and 3 above and
 pick **reTerminal E1002** from the list. It uses the units, tile order,
-forecast source and wind-arrow setting of the phone that paired it. To change
-them later, change them in the app and pair it again.
+forecast source and wind-arrow setting of the phone that paired it.
 
 - The left and right buttons change page.
 - The green button fetches new readings. Hold it for 5 seconds to pair again.
 
+To change its units, forecast source, charts, refresh rate or Wi-Fi network later, go to its
+About page and open the address shown there in a web browser, on the same
+network. On battery, press the green button on that page first, which turns the
+address on for 10 minutes. Sign in with the PIN on the page; you can then set your own
+4-digit PIN. Prefer the `https` address: your browser will warn that it doesn't
+know the certificate, because the device made it itself. Wi-Fi can only be
+changed there. If you forget your PIN, pair the device again to get a new one.
+
 The screen takes about half a minute to change. The green light shows that
 your button press was noticed. It updates about every 30 minutes,
-and hourly at night. On USB power, a new weather alert appears on the
+and hourly at night. You can choose how often in the web page, separately for
+battery and USB power; more often drains the battery faster. On USB power, a new weather alert appears on the
 dashboard within a few minutes.
 
 ## Languages

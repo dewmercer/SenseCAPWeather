@@ -16,8 +16,10 @@
 #include "model/sensor_math.h"
 #include "model/snapshot.h"
 #include "model/tiles.h"
+#include "model/web_form.h"
 #include "net/position.h"
 #include "ui/gfx.h"
+#include "ui/web_page.h"
 
 // Failed checks so far.
 static int s_failures = 0;
@@ -119,19 +121,20 @@ static void test_alerts(void)
 static void test_schedule(void)
 {
     time_t noon = 1798286400; // 2026-12-26 12:00 UTC
-    OK(schedule_fetch_interval_s(true, noon, 0) == 300 && schedule_fetch_interval_s(false, noon, 0) == 1800);
-    OK(schedule_fetch_interval_s(false, noon, 10 * 3600) == 3600);     // 22:00 local
-    OK(schedule_fetch_interval_s(false, noon, 10 * 3600 - 1) == 1800); // 21:59:59
-    OK(schedule_fetch_interval_s(false, noon, -6 * 3600 - 1) == 3600); // 05:59:59
-    OK(schedule_fetch_interval_s(false, noon, -6 * 3600) == 1800);     // 06:00
-    OK(schedule_seconds_to_fetch(false, noon, 0, 0) == 0 && schedule_seconds_to_fetch(false, noon, 0, noon + 9) == 0);
-    OK(schedule_seconds_to_fetch(false, noon, 0, noon - 600) == 1200 && schedule_seconds_to_fetch(false, noon, 0, noon - 9999) == 0);
-    OK(schedule_should_draw(true, false, false, noon, 0, 0) && !schedule_should_draw(true, true, false, noon, 0, noon - 1649));
-    OK(schedule_should_draw(true, true, false, noon, 0, noon - 1650) && schedule_should_draw(false, true, false, noon, 0, noon - 60));
+    const refresh_t half = {30, 30};
+    OK(schedule_fetch_interval_s(&half, true, noon, 0) == 300 && schedule_fetch_interval_s(&half, false, noon, 0) == 1800);
+    OK(schedule_fetch_interval_s(&half, false, noon, 10 * 3600) == 3600);     // 22:00 local
+    OK(schedule_fetch_interval_s(&half, false, noon, 10 * 3600 - 1) == 1800); // 21:59:59
+    OK(schedule_fetch_interval_s(&half, false, noon, -6 * 3600 - 1) == 3600); // 05:59:59
+    OK(schedule_fetch_interval_s(&half, false, noon, -6 * 3600) == 1800);     // 06:00
+    OK(schedule_seconds_to_fetch(&half, false, noon, 0, 0) == 0 && schedule_seconds_to_fetch(&half, false, noon, 0, noon + 9) == 0);
+    OK(schedule_seconds_to_fetch(&half, false, noon, 0, noon - 600) == 1200 && schedule_seconds_to_fetch(&half, false, noon, 0, noon - 9999) == 0);
+    OK(schedule_should_draw(&half, true, false, false, noon, 0, 0) && !schedule_should_draw(&half, true, true, false, noon, 0, noon - 1649));
+    OK(schedule_should_draw(&half, true, true, false, noon, 0, noon - 1650) && schedule_should_draw(&half, false, true, false, noon, 0, noon - 60));
     // 22:00 local, so hourly.
-    OK(!schedule_should_draw(true, true, false, noon, 36000, noon - 3449) && schedule_should_draw(true, true, false, noon, 36000, noon - 3450));
+    OK(!schedule_should_draw(&half, true, true, false, noon, 36000, noon - 3449) && schedule_should_draw(&half, true, true, false, noon, 36000, noon - 3450));
     // A new alert doesn't wait, but needs a changed picture.
-    OK(schedule_should_draw(true, true, true, noon, 36000, noon - 60) && !schedule_should_draw(true, false, true, noon, 0, noon - 60));
+    OK(schedule_should_draw(&half, true, true, true, noon, 36000, noon - 60) && !schedule_should_draw(&half, true, false, true, noon, 0, noon - 60));
     nws_alerts_t before = {.shown = 1, .total = 1, .items = {{.event = "Wind Advisory", .ends = 5}}}, after = before;
     after.items[0].ends = 9;
     OK(!nws_alerts_has_new(&before, &after)); // only extended
@@ -144,7 +147,16 @@ static void test_schedule(void)
     after = before;
     after.total++;
     OK(nws_alerts_has_new(&before, &after)); // one more than fits
-    OK(!schedule_should_draw(false, false, false, noon, 0, noon - 3600) && schedule_should_draw(false, false, false, noon, 0, noon - 86400));
+    OK(!schedule_should_draw(&half, false, false, false, noon, 0, noon - 3600) && schedule_should_draw(&half, false, false, false, noon, 0, noon - 86400));
+    // The user's own intervals; at night never under an hour.
+    const refresh_t own = {5, 240};
+    OK(schedule_fetch_interval_s(&own, false, noon, 0) == 300 && schedule_fetch_interval_s(&own, false, noon, 36000) == 3600);
+    OK(schedule_fetch_interval_s(&own, true, noon, 0) == 300);
+    OK(schedule_refresh_interval_s(&own, true, noon, 0) == 14400 && schedule_refresh_interval_s(&own, true, noon, 36000) == 14400);
+    OK(!schedule_should_draw(&own, true, true, false, noon, 0, noon - 14249) && schedule_should_draw(&own, true, true, false, noon, 0, noon - 14250));
+    const refresh_t quick = {240, 5}; // a redraw at every fetch
+    OK(schedule_should_draw(&quick, true, true, false, noon, 0, noon - 270));
+    OK(schedule_refresh_valid(5) && schedule_refresh_valid(240) && !schedule_refresh_valid(0) && !schedule_refresh_valid(7) && !schedule_refresh_valid(-5));
     OK(schedule_battery_empty(false, 4) && !schedule_battery_empty(false, 5));
     OK(!schedule_battery_empty(true, 1) && !schedule_battery_empty(false, -1));
 }
@@ -176,17 +188,17 @@ static void test_snapshot(void)
     const time_t end = 1798286400;
     sensecap_history_point_t p[] = {{end - 90000, 500}, {end - 86399, 101000}, {end - 1200, 101325}, {end - 60, 100900}, {end, 101100}};
     static snapshot_t s;
-    snapshot_series_build(p, 5, end, &s.pressure);
+    snapshot_series_build(p, 5, end, &s.series[0]);
     double v = 0;
-    OK(snapshot_series_value(&s.pressure, 0, &v)); NEAR(v, 101000, 0.1);
-    OK(!snapshot_series_value(&s.pressure, 1, &v));
-    OK(snapshot_series_value(&s.pressure, 94, &v)); NEAR(v, 101325, 0.1);
-    OK(snapshot_series_value(&s.pressure, 95, &v)); NEAR(v, 101100, 0.1); // the slot's last reading
-    snapshot_series_build(p, 1, end, &s.pressure);
-    OK(!s.pressure.valid); // only a reading from before the window
+    OK(snapshot_series_value(&s.series[0], 0, &v)); NEAR(v, 101000, 0.1);
+    OK(!snapshot_series_value(&s.series[0], 1, &v));
+    OK(snapshot_series_value(&s.series[0], 94, &v)); NEAR(v, 101325, 0.1);
+    OK(snapshot_series_value(&s.series[0], 95, &v)); NEAR(v, 101100, 0.1); // the slot's last reading
+    snapshot_series_build(p, 1, end, &s.series[0]);
+    OK(!s.series[0].valid); // only a reading from before the window
     sensecap_history_point_t flat[] = {{end - 5000, 3}, {end, 3}};
-    snapshot_series_build(flat, 2, end, &s.rain);
-    OK(snapshot_series_value(&s.rain, 95, &v)); NEAR(v, 3, 1e-6);
+    snapshot_series_build(flat, 2, end, &s.series[1]);
+    OK(snapshot_series_value(&s.series[1], 95, &v)); NEAR(v, 3, 1e-6);
 
     sensecap_history_point_t d[] = {{end - 86000, 350}, {end - 85900, 10}, {end - 10, 90}}, w[] = {{end - 10, 6}};
     snapshot_arrows_build(d, 3, w, 1, end, &s);
@@ -203,6 +215,9 @@ static void test_gfx(void)
     static uint8_t picture[GFX_BYTES];
     gfx_set_target(picture);
     gfx_clear(INK_WHITE);
+    uint8_t bmp[GFX_BMP_HEADER];
+    gfx_bmp_header(bmp);
+    OK(memcmp(bmp, "BM\x76\xEE\x02", 5) == 0 && bmp[10] == GFX_BMP_HEADER && bmp[28] == 4);
     OK(picture[0] == 0x11 && picture[GFX_BYTES - 1] == 0x11);
     uint32_t blank = gfx_hash();
     gfx_pixel(0, 0, INK_GREEN); // the left pixel goes in the high half
@@ -285,6 +300,66 @@ static void test_device(void)
     OK(schedule_should_draw_failure(1, false, 1000, 0)); // nothing on the screen yet
 }
 
+// The choice of charts. Takes no arguments. Returns: nothing.
+static void test_charts(void)
+{
+    char text[CHARTS_TEXT_MAX];
+    charts_t c = charts_default();
+    charts_format(&c, text);
+    OK(strcmp(text, "4097,4101,4213,4105") == 0);
+    c = charts_parse("4190,9999,4190,,4099"); // unknown and repeated ones dropped
+    OK(c.count == 2 && c.kind[0] == CHART_UV && c.kind[1] == CHART_LIGHT);
+    OK(charts_parse("4097,4098,4101,4213,4105").count == CHARTS_MAX);
+    OK(charts_parse("").count == 0);
+}
+
+// The web page's rules and HTML. Takes no arguments. Returns: nothing.
+static void test_web(void)
+{
+    char v[16];
+    OK(web_form_value("a=1&ssid=My+Caf%C3%A9%26&b=", "ssid", v, sizeof v) && strcmp(v, "My Caf\xC3\xA9&") == 0);
+    OK(web_form_value("a=1&b=", "b", v, sizeof v) && v[0] == '\0');
+    OK(!web_form_value("xssid=1", "ssid", v, sizeof v) && !web_form_value("", "a", v, sizeof v));
+    OK(!web_form_value("a=%", "a", v, sizeof v) && !web_form_value("a=%4", "a", v, sizeof v));
+    OK(!web_form_value("a=%zz", "a", v, sizeof v) && !web_form_value("a=x%00y", "a", v, sizeof v));
+    OK(web_form_value("a=123456789012345", "a", v, sizeof v) && !web_form_value("a=1234567890123456", "a", v, sizeof v));
+
+    web_settings_t s = {.units = {UNIT_TEMPERATURE_FAHRENHEIT, UNIT_PRESSURE_INHG, UNIT_SPEED_KNOTS, UNIT_RAIN_MM},
+                        .model = "gfs_seamless", .charts = charts_default(), .refresh = {30, 30}};
+    OK(!web_form_settings("temperature=celsius&chart1=&chart2=", &s) && s.units.temperature == UNIT_TEMPERATURE_FAHRENHEIT);
+    OK(web_form_settings("temperature=celsius&pressure=bogus&speed=kph&chart1=&chart2=4190&chart3=4190&chart4=4097", &s));
+    OK(s.units.temperature == UNIT_TEMPERATURE_CELSIUS && s.units.pressure == UNIT_PRESSURE_INHG && s.units.speed == UNIT_SPEED_KPH);
+    OK(s.charts.count == 2 && s.charts.kind[0] == CHART_UV && s.charts.kind[1] == CHART_TEMPERATURE);
+    OK(strcmp(s.model, "gfs_seamless") == 0); // not in the form
+    OK(web_form_settings("model=icon_seamless&chart1=4097", &s) && strcmp(s.model, "icon_seamless") == 0);
+    OK(web_form_settings("model=bogus&chart1=4097", &s) && strcmp(s.model, "icon_seamless") == 0);
+    OK(web_form_settings("model=&chart1=4097", &s) && s.model[0] == '\0');
+
+    OK(web_form_settings("refresh_battery=60&refresh_usb=5&chart1=4097", &s) && s.refresh.battery == 60 && s.refresh.usb == 5);
+    OK(web_form_settings("refresh_battery=1&refresh_usb=x&chart1=4097", &s) && s.refresh.battery == 60 && s.refresh.usb == 5);
+
+    OK(web_pin_valid("0000") && web_pin_valid("9341"));
+    OK(!web_pin_valid("") && !web_pin_valid("123") && !web_pin_valid("12345") && !web_pin_valid("12a4") && !web_pin_valid(" 123"));
+    OK(web_wifi_valid("net", "") && web_wifi_valid("net", "12345678"));
+    OK(!web_wifi_valid("", "12345678") && !web_wifi_valid("net", "1234567"));
+    OK(!web_wifi_valid("123456789012345678901234567890123", ""));
+    OK(web_pin_wait_s(0) == 0 && web_pin_wait_s(4) == 0 && web_pin_wait_s(5) == 60 && web_pin_wait_s(6) == 120);
+    OK(web_pin_wait_s(11) == 3600 && web_pin_wait_s(4000000000u) == 3600);
+
+    static char html[WEB_PAGE_MAX];
+    web_page_t page = {.address = "192.0.2.7", .ssid = "<script>\"'&", .settings = s};
+    OK(web_page_render(&page, html, sizeof html) == strlen(html));
+    OK(strstr(html, "name=pin") != NULL && strstr(html, "name=model") == NULL && strstr(html, "name=ssid") == NULL);
+    page.signed_in = true;
+    OK(web_page_render(&page, html, sizeof html) > 0);
+    OK(strstr(html, "name=model") != NULL && strstr(html, "name=ssid") == NULL && strstr(html, "https://192.0.2.7/") != NULL);
+    page.secure = true;
+    OK(web_page_render(&page, html, sizeof html) > 0);
+    OK(strstr(html, "value=\"&lt;script&gt;&quot;&#39;&amp;\"") != NULL && strstr(html, "<script") == NULL);
+    OK(strstr(html, "<option value=\"4097\" selected>") != NULL);
+    OK(web_page_render(&page, html, 500) == 0);
+}
+
 // Runs every test. Takes no arguments. Returns: 0 if all passed, else 1.
 int main(void)
 {
@@ -297,6 +372,8 @@ int main(void)
     test_gfx();
     test_tiles();
     test_device();
+    test_charts();
+    test_web();
     printf("snapshot_t: %zu of %d bytes\n", sizeof(snapshot_t), SNAPSHOT_MAX_BYTES);
     printf(s_failures ? "%d FAILED\n" : "all passed\n", s_failures);
     return s_failures != 0;

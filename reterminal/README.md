@@ -17,20 +17,20 @@ what's still assumed.
 |---|---|
 | Dashboard | Temperature with feels-like, range and trend; the other readings in your tile order; air quality; indoor temperature and humidity; alerts and station warnings |
 | Forecast | The next 24 hours and 7 days |
-| Charts | 24 hours of temperature, pressure, rain and wind |
+| Charts | 24 hours of one to four measurements you choose; temperature, pressure, rain and wind to begin with |
 | Station | Sun & Moon, Derived, Records, Wind Rose |
-| About | Version, copyright, a QR code for the source code, and credits for data and software |
+| About | Version, copyright, the web settings page's addresses and PIN, a QR code for the source code, and credits for data and software |
 
 | | On battery | On USB |
 |---|---|---|
-| Fetches | every 30 minutes, hourly from 22:00 to 06:00 | every 5 minutes |
-| Redraws | after a fetch, if the picture changed | the same, but only about every 30 minutes (hourly from 22:00 to 06:00), or at once for a new alert if the Dashboard is showing |
+| Fetches | every 30 minutes, or as often as you choose; at most hourly from 22:00 to 06:00 | every 5 minutes |
+| Redraws | after a fetch, if the picture changed | the same, but only about every 30 minutes, or as often as you choose (at most hourly from 22:00 to 06:00), or at once for a new alert if the Dashboard is showing |
 | In between | deep sleep, Wi-Fi off | awake, Wi-Fi on |
 
 A redraw takes about 30 seconds, so the green LED lights as soon as a press is seen.
 
 - **Left / right:** change page. On battery this uses the saved data, without Wi-Fi.
-- **Green:** fetch now.
+- **Green:** fetch now. On battery, on the About page: turn on the web settings page for 10 minutes.
 - **Green, held for 5 seconds:** pair again. Any button cancels.
 
 If updates fail, the last page stays up; after three failures it's redrawn once
@@ -38,7 +38,41 @@ with "No connection since…". Below 5% battery it shows a charge notice and sto
 waking itself. After plugging it in, press green to switch to the USB schedule
 at once; otherwise it switches at its next wake.
 
-Not included: radar, settings on the device, SD card, microphone, updates over Wi-Fi.
+Not included: radar, settings on the device's own screen, SD card, microphone, updates over Wi-Fi.
+
+## Web settings page
+
+The About page shows its addresses, `https://` and `http://` followed by the
+device's IP address. It changes the units, the forecast source, the charts,
+how often the screen refreshes, the Wi-Fi network and the page's own PIN. On a device, the page and its certificate
+work over both protocols; "To check on a device" lists what hasn't been tried.
+
+- **When it's on:** always on USB; on battery, for 10 minutes after green is
+  pressed on the About page, because the device otherwise sleeps with Wi-Fi off.
+- **PIN:** four digits. The first is random and shown on the About page. Once
+  signed in you can set your own, which the About page doesn't show. If you
+  forget it, pair again: that makes a new random one.
+- **Guessing:** after five wrong PINs in a row it refuses more for a minute, then
+  for twice as long after each further one, up to an hour. A sign-in ends after
+  10 minutes without use, and each protocol has one at a time.
+- **HTTPS:** the certificate is made on the device once it has an IP address and
+  the clock is set, for that address. It's saved, and replaced (key included)
+  when the address changes or 30 days before its 397 days are up. It's
+  self-signed, so browsers warn about it, again after each replacement.
+- **HTTP** isn't encrypted: others on the network can read what's sent,
+  including the PIN. Wi-Fi can therefore only be changed over HTTPS.
+- **Changing Wi-Fi:** if the new network can't be joined within 20 seconds, the
+  device goes back to the old one and the page says so.
+
+- **Screen refresh:** 5, 10, 15 or 30 minutes, or 1, 2 or 4 hours, chosen
+  separately for battery and USB. On battery the device wakes and turns on
+  Wi-Fi for each one, so shorter intervals drain it faster; the page says so.
+
+- **Screen image:** a link, once signed in, to `/screen.bmp`: the picture last sent
+  to the panel. It can't show residue, or colours exactly as the panel does.
+
+Pairing again replaces the units and forecast source with the phone's, and keeps
+the charts and refresh intervals.
 
 ## Build
 
@@ -65,7 +99,7 @@ Tests, on any computer with a C compiler:
 bash reterminal/host_tests/run.sh [DIRECTORY]
 ```
 
-With `DIRECTORY`, every page is also saved there as a PNG (needs Pillow).
+With `DIRECTORY`, every page is also saved there as a PNG (needs Pillow), and the web page as HTML.
 
 ## Layout
 
@@ -78,11 +112,11 @@ change to one of those files must be built for both devices**.
 | `app_main.c` | The loop: buttons, updates, redraws, pairing, sleep |
 | `update.c` | One update: everything the pages show, into the snapshot |
 | `board/` | Panel, buttons, power, SHT40; pins in `board_pins.h` |
-| `net/` | Wi-Fi and clock, forecast, NWS alerts |
-| `model/` | The snapshot, schedule, tile order, pairing settings. Host-tested |
+| `net/` | Wi-Fi and clock, forecast, NWS alerts, the web server and its certificate |
+| `model/` | The snapshot, schedule, tile order, chart choice, pairing settings, web form rules. Host-tested |
 | `format/` | Forecast, alert and timestamp parsing. Host-tested |
-| `ui/`, `fonts/` | The pages, drawn straight into the panel's 4-bit buffer |
-| `storage/settings.c` | Saves the settings sent at pairing |
+| `ui/`, `fonts/` | The pages, drawn straight into the panel's 4-bit buffer; `web_page.c` builds the web page |
+| `storage/settings.c` | Saves the settings from pairing and the web page |
 
 The pages read only `snapshot_t`, which stays in RTC memory during deep sleep.
 Change `SNAPSHOT_MAGIC` whenever its layout changes. Fonts are generated by
@@ -102,7 +136,7 @@ two differences set through `provisioning_set_options()`:
   (`model/prefs.h` has the format). If that fails, pairing goes on and the
   device uses the defaults.
 
-To change a setting later, change it in the app and pair again. App versions
+To change a setting later, use the web settings page, or change it in the app and pair again. App versions
 from before the reTerminal was supported can still pair it, with default settings.
 
 On battery, pairing is offered for 10 minutes; then a button press starts it again.
@@ -112,6 +146,8 @@ On battery, pairing is offered for 10 minutes; then a button press starts it aga
 - That the charger chip reports USB power. If it doesn't, the device behaves as on battery.
 - The charging current. This firmware leaves the charger's own settings alone;
   Zephyr's sets 500 mA.
+- The web settings page: changing Wi-Fi and going back after a failure, a new
+  address, the user's own PIN, and the 10 minutes on battery.
 - Sleep current, and waking from deep sleep by timer and by button.
 - Battery life, which hasn't been measured or estimated.
 

@@ -29,6 +29,7 @@
 #include "model/prefs.h"
 #include "model/schedule.h"
 #include "net/provisioning.h"
+#include "net/web_server.h"
 #include "net/wifi.h"
 #include "nvs_flash.h"
 #include "storage/credentials_store.h"
@@ -54,8 +55,14 @@ static const char *TAG = "app_main";
 // Time for the phone to collect a "wrong password" answer before the device
 // accepts another attempt, ms.
 #define PAIRING_RETRY_MS 10000
-// How often USB power is checked while awake, ms.
-#define USB_POLL_MS 5000
+// How often USB power and the web page's changes are checked while awake, ms.
+#define AWAKE_POLL_MS 1000
+// How long the web page stays on after green is pressed on battery, seconds.
+#define WEB_BATTERY_S (10 * 60)
+// Longest wait to join Wi-Fi, ms.
+#define WIFI_TIMEOUT_MS 20000
+// Time for the browser to receive its answer before Wi-Fi changes, ms.
+#define WIFI_SWITCH_DELAY_MS 1500
 
 // Pairing events, in s_pairing.
 #define PAIRING_DONE BIT0
@@ -81,6 +88,19 @@ static RTC_DATA_ATTR snapshot_t s_snapshot;
 static uint8_t *s_picture;
 // Pairing progress; created when pairing starts.
 static EventGroupHandle_t s_pairing;
+// How often to refresh the screen; read at start-up and after a change.
+static refresh_t s_refresh;
+// When the web page goes off on battery, seconds since start-up; 0 when it isn't on.
+static int64_t s_web_until;
+// The address on the About page as last drawn, and as last put on the panel.
+static uint32_t s_drawn_address, s_shown_address;
+
+// Whether the web page was turned on, on battery, and its time isn't up.
+// Takes no arguments. Returns: true if so.
+static bool web_window(void)
+{
+    return s_web_until > esp_timer_get_time() / 1000000;
+}
 
 // Allocates cJSON's memory in PSRAM: a parsed NWS forecast takes several
 // hundred KB. size: bytes. Returns: the memory, or NULL.
@@ -95,12 +115,17 @@ static void *json_malloc(size_t size)
 static void show(bool force)
 {
     uint32_t picture = gfx_hash();
-    if (!force && s_state.last_draw != 0 && picture == s_state.picture) return;
+    s_shown_address = s_drawn_address;
+    if (!force && s_state.last_draw != 0 && picture == s_state.picture) {
+        web_server_set_screen(s_picture);
+        return;
+    }
     esp_err_t err = epd_show(s_picture);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "panel: %s", esp_err_to_name(err));
         return;
     }
+    web_server_set_screen(s_picture);
     s_state.picture = picture;
     s_state.alerts = s_snapshot.alerts;
     s_state.last_draw = time(NULL);
@@ -115,12 +140,23 @@ static void draw_page(bool usb, int battery)
                                                   "again, hold the green button for five seconds."));
         return;
     }
+    char address[16], pin[WEB_PIN_DIGITS + 1] = "";
+    bool own = false;
+    const bool web = usb || web_window();
+    s_drawn_address = web ? wifi_address() : 0;
+    wifi_address_text(s_drawn_address, address);
+    if (s_state.page == PAGE_ABOUT) settings_pin(pin, &own);
+    if (own) pin[0] = '\0'; // theirs may be one they use elsewhere
+    const time_t now = time(NULL);
     const page_context_t context = {
-        .now = time(NULL),
+        .now = now,
         .battery_percent = battery,
         .usb = usb,
         .wind_arrows = wind_arrow_store_get(),
         .version = esp_app_get_description()->version,
+        .address = address,
+        .pin = pin,
+        .web_until = usb || !web ? 0 : now + s_web_until - esp_timer_get_time() / 1000000,
     };
     pages_draw((page_t)s_state.page, &s_snapshot, &context);
 }
@@ -132,14 +168,14 @@ static void update(bool asked, bool usb, int battery)
     static sensecap_credentials_t creds;
     credentials_store_load(&creds);
     bool ok = update_run(&creds, &s_snapshot);
-    if (!usb) wifi_stop(); // the panel takes half a minute; don't power both
+    if (!usb && !web_window()) wifi_stop(); // the panel takes half a minute; don't power both
     time_t now = time(NULL);
     s_state.last_fetch = now > 0 ? now : 1;
     draw_page(usb, battery);
     // Only the Dashboard shows alerts.
     bool new_alert = s_state.page == PAGE_DASHBOARD && nws_alerts_has_new(&s_state.alerts, &s_snapshot.alerts);
-    bool draw = ok ? schedule_should_draw(usb, gfx_hash() != s_state.picture, new_alert, now, s_snapshot.utc_offset_s,
-                                          s_state.last_draw)
+    bool draw = ok ? schedule_should_draw(&s_refresh, usb, gfx_hash() != s_state.picture, new_alert, now,
+                                          s_snapshot.utc_offset_s, s_state.last_draw)
                    : schedule_should_draw_failure(s_snapshot.failures, s_state.notice_drawn, now, s_state.last_draw);
     if (asked || draw) {
         show(true);
@@ -162,6 +198,7 @@ static bool on_prefs(const char *message, size_t length)
 // Returns: nothing (void).
 static void on_paired(void)
 {
+    settings_reset_pin(); // the way back in for someone who forgot theirs
     xEventGroupSetBits(s_pairing, PAIRING_DONE);
 }
 
@@ -180,6 +217,7 @@ static void on_wifi_failed(void *arg, esp_event_base_t base, int32_t id, void *d
 static _Noreturn void pair(bool can_cancel)
 {
     s_state.paired = false;
+    web_server_stop();
     s_pairing = xEventGroupCreate();
     configASSERT(s_pairing != NULL);
     wifi_init();
@@ -217,6 +255,41 @@ static _Noreturn void pair(bool can_cancel)
     esp_restart();
 }
 
+// Turns the web page on for a while, on battery, and shows its address.
+// battery: the charge. Returns: nothing (void).
+static void open_web(int battery)
+{
+    s_web_until = esp_timer_get_time() / 1000000 + WEB_BATTERY_S;
+    if (wifi_connect(WIFI_TIMEOUT_MS)) {
+        wifi_sync_time();
+        web_server_service(); // before the slow redraw
+    }
+    draw_page(false, battery);
+    show(true);
+}
+
+// Does what the web page asked for. usb, battery: the power state. Returns: nothing (void).
+static void handle_web(bool usb, int battery)
+{
+    static web_wifi_t wifi;
+    const unsigned changes = web_server_take_changes(&wifi);
+    if (changes != 0) settings_refresh(&s_refresh);
+    if (changes & WEB_CHANGED_WIFI) {
+        vTaskDelay(pdMS_TO_TICKS(WIFI_SWITCH_DELAY_MS));
+        const bool joined = wifi_switch(wifi.ssid, wifi.password, WIFI_TIMEOUT_MS);
+        web_server_set_wifi_failed(joined ? "" : wifi.ssid);
+        memset(&wifi, 0, sizeof(wifi));
+        web_server_service();
+    }
+    if (changes & WEB_CHANGED_DATA) {
+        update(true, usb, battery);
+    } else if ((changes & WEB_CHANGED_DISPLAY) ||
+               (s_state.page == PAGE_ABOUT && wifi_address() != 0 && wifi_address() != s_shown_address)) {
+        draw_page(usb, battery);
+        show(false);
+    }
+}
+
 // The main loop. Returns only never: it sleeps or restarts.
 static _Noreturn void run(void)
 {
@@ -224,6 +297,7 @@ static _Noreturn void run(void)
         const bool usb = power_on_usb();
         const int battery = power_battery_percent();
         if (schedule_battery_empty(usb, battery)) {
+            web_server_stop();
             wifi_stop();
             if (!s_state.empty_drawn) {
                 pages_draw_notice(tr("Battery Empty"), tr("Charge the device, then press the green button."));
@@ -245,19 +319,26 @@ static _Noreturn void run(void)
         }
         time_t now = time(NULL);
         if (turn != 0) s_state.page = (uint8_t)(((s_state.page + turn) % PAGE_COUNT + PAGE_COUNT) % PAGE_COUNT);
-        if (asked || schedule_seconds_to_fetch(usb, now, s_snapshot.utc_offset_s, s_state.last_fetch) == 0) {
+        if (asked && !usb && turn == 0 && s_state.page == PAGE_ABOUT && s_snapshot.magic == SNAPSHOT_MAGIC) {
+            open_web(battery);
+        } else if (asked || schedule_seconds_to_fetch(&s_refresh, usb, now, s_snapshot.utc_offset_s, s_state.last_fetch) == 0) {
             update(asked || turn != 0, usb, battery);
         } else if (turn != 0) {
             draw_page(usb, battery);
             show(false);
         }
+        if (usb || web_window()) {
+            web_server_service();
+            handle_web(usb, battery);
+        }
         buttons_led(false);
 
         now = time(NULL);
-        long left = schedule_seconds_to_fetch(usb, now, s_snapshot.utc_offset_s, s_state.last_fetch);
-        if (usb) {
-            buttons_wait(left * 1000 < USB_POLL_MS ? (uint32_t)left * 1000 : USB_POLL_MS);
+        long left = schedule_seconds_to_fetch(&s_refresh, usb, now, s_snapshot.utc_offset_s, s_state.last_fetch);
+        if (usb || web_window()) {
+            buttons_wait(left * 1000 < AWAKE_POLL_MS ? (uint32_t)left * 1000 : AWAKE_POLL_MS);
         } else if (!buttons_wait(0)) {
+            web_server_stop();
             wifi_stop();
             power_sleep(left > 0 ? left : 1);
         }
@@ -282,6 +363,7 @@ static void load_settings(void)
     i18n_lang_t language;
     language_store_load(&language);
     i18n_set_language(language);
+    settings_refresh(&s_refresh);
 }
 
 // After a crash on battery, waits out a normal interval, so a fault that keeps
@@ -293,7 +375,7 @@ static void sleep_after_crash(void)
                    reason == ESP_RST_WDT || reason == ESP_RST_BROWNOUT;
     if (!crashed || power_on_usb()) return;
     ESP_LOGE(TAG, "restarted after a fault (%d)", (int)reason);
-    power_sleep(SCHEDULE_BATTERY_DAY_S);
+    power_sleep(SCHEDULE_FAULT_SLEEP_S);
 }
 
 // Entry point, called by ESP-IDF at power-on and after every deep sleep. Takes
@@ -312,7 +394,7 @@ void app_main(void)
     s_picture = heap_caps_malloc(GFX_BYTES, MALLOC_CAP_SPIRAM);
     if (s_picture == NULL) {
         ESP_LOGE(TAG, "no memory for the picture");
-        power_sleep(SCHEDULE_BATTERY_DAY_S);
+        power_sleep(SCHEDULE_FAULT_SLEEP_S);
     }
     gfx_set_target(s_picture);
 

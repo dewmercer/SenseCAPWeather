@@ -1,0 +1,59 @@
+// reterminal/main/model/web_form.h
+// Purpose:
+//   The rules behind the web settings page: reading its forms, checking what
+//   was typed, and slowing down PIN guessing.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "model/charts.h"
+#include "model/prefs.h"
+#include "model/schedule.h"
+
+// Digits in the PIN.
+#define WEB_PIN_DIGITS 4
+// Longest network name and password, bytes without the NUL (802.11's limits).
+#define WEB_SSID_MAX 32
+#define WEB_PASSWORD_MAX 63
+// Shortest WPA password, bytes.
+#define WEB_PASSWORD_MIN 8
+// Wrong PINs in a row before the first wait.
+#define WEB_FREE_ATTEMPTS 5
+// First and longest waits, seconds. Each further wrong PIN doubles the wait.
+#define WEB_WAIT_FIRST_S 60
+#define WEB_WAIT_LONGEST_S 3600
+
+// The settings one form changes together.
+typedef struct {
+    unit_preferences_t units;
+    char model[24]; // Open-Meteo model id, or "" for automatic
+    charts_t charts;
+    refresh_t refresh;
+} web_settings_t;
+
+// Reads one field of a posted form (application/x-www-form-urlencoded).
+// body: NUL-terminated. key: the field. out/size: receives the decoded value.
+// Returns: false, with out empty, if it's missing, too long or badly encoded.
+bool web_form_value(const char *body, const char *key, char *out, size_t size);
+
+// Reads the settings form. Fields that are missing or not one of the choices
+// keep their value. body: as above. settings: the current ones, updated.
+// Returns: false, leaving settings alone, if no chart was chosen.
+bool web_form_settings(const char *body, web_settings_t *settings);
+
+// Whether text is a PIN: exactly WEB_PIN_DIGITS digits, 0-9.
+// text: must not be NULL. Returns: true if so.
+bool web_pin_valid(const char *text);
+
+// Whether a network name and password could work. ssid: 1-32 bytes.
+// password: 8-63 bytes, or "" for an open network. Returns: true if so.
+bool web_wifi_valid(const char *ssid, const char *password);
+
+// How long to refuse PINs after a wrong one.
+// failures: wrong PINs in a row, this one included. Returns: seconds, or 0.
+long web_pin_wait_s(unsigned failures);

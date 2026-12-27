@@ -12,18 +12,19 @@
 
 #include "cJSON.h"
 
-// Raw unit names used by the phone apps, each in its enum's order.
-static const char *const TEMPERATURE[] = {"celsius", "fahrenheit"};
-static const char *const PRESSURE[] = {"inHg", "mmHg", "hPa"};
-static const char *const SPEED[] = {"metersPerSecond", "knots", "mph", "kph", "smootsPerFortnight"};
-static const char *const RAIN[] = {"mm", "in", "smoots"};
+// See prefs.h.
+const char *const PREFS_TEMPERATURE[PREFS_TEMPERATURE_COUNT] = {"celsius", "fahrenheit"};
+const char *const PREFS_PRESSURE[PREFS_PRESSURE_COUNT] = {"inHg", "mmHg", "hPa"};
+const char *const PREFS_SPEED[PREFS_SPEED_COUNT] = {"metersPerSecond", "knots", "mph", "kph", "smootsPerFortnight"};
+const char *const PREFS_RAIN[PREFS_RAIN_COUNT] = {"mm", "in", "smoots"};
+// Raw wind-arrow names, in wind_arrow_convention_t order.
 static const char *const ARROWS[] = {"from", "to"};
-// Open-Meteo model ids the phone apps offer (ForecastModel.swift).
-static const char *const MODELS[] = {"best_match", "ecmwf_ifs025", "gfs_seamless", "icon_seamless",
-                                     "gem_seamless", "meteofrance_seamless", "ukmo_seamless", "jma_seamless"};
+// See prefs.h.
+const char *const PREFS_MODELS[PREFS_MODEL_COUNT] = {"best_match", "ecmwf_ifs025", "gfs_seamless", "icon_seamless",
+                                                     "gem_seamless", "meteofrance_seamless", "ukmo_seamless", "jma_seamless"};
 
-// Number of entries in one of the arrays above.
-#define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
+// Number of entries in ARROWS.
+#define ARROWS_COUNT ((int)(sizeof(ARROWS) / sizeof(ARROWS[0])))
 
 // The index of a field's value in a list of names.
 // root: the message. key: field. names/count: allowed values.
@@ -63,13 +64,13 @@ bool prefs_parse(const char *json, size_t length, prefs_t *out)
     bool ok = cJSON_IsObject(root);
     if (ok) {
         unit_preferences_t *u = &out->units;
-        u->temperature = (unit_temperature_t)choice(root, "temperature", TEMPERATURE, COUNT(TEMPERATURE), (int)u->temperature);
-        u->pressure = (unit_pressure_t)choice(root, "pressure", PRESSURE, COUNT(PRESSURE), (int)u->pressure);
-        u->speed = (unit_speed_t)choice(root, "speed", SPEED, COUNT(SPEED), (int)u->speed);
-        u->rain = (unit_rain_t)choice(root, "rain", RAIN, COUNT(RAIN), (int)u->rain);
-        out->wind_arrows = (wind_arrow_convention_t)choice(root, "windArrowConvention", ARROWS, COUNT(ARROWS), WIND_ARROWS_FROM);
-        int model = choice(root, "forecastModel", MODELS, COUNT(MODELS), -1);
-        if (model >= 0) strcpy(out->forecast_model, MODELS[model]);
+        u->temperature = (unit_temperature_t)choice(root, "temperature", PREFS_TEMPERATURE, PREFS_TEMPERATURE_COUNT, (int)u->temperature);
+        u->pressure = (unit_pressure_t)choice(root, "pressure", PREFS_PRESSURE, PREFS_PRESSURE_COUNT, (int)u->pressure);
+        u->speed = (unit_speed_t)choice(root, "speed", PREFS_SPEED, PREFS_SPEED_COUNT, (int)u->speed);
+        u->rain = (unit_rain_t)choice(root, "rain", PREFS_RAIN, PREFS_RAIN_COUNT, (int)u->rain);
+        out->wind_arrows = (wind_arrow_convention_t)choice(root, "windArrowConvention", ARROWS, ARROWS_COUNT, WIND_ARROWS_FROM);
+        int model = choice(root, "forecastModel", PREFS_MODELS, PREFS_MODEL_COUNT, -1);
+        if (model >= 0) strcpy(out->forecast_model, PREFS_MODELS[model]);
         copy_text(root, "tileOrder", out->tile_order, sizeof(out->tile_order));
         copy_text(root, "hiddenTiles", out->hidden, sizeof(out->hidden));
     }
