@@ -299,7 +299,9 @@ Dutch, Brazilian Portuguese and European Portuguese. They follow your
 device's language, with no setting to change. The web page follows your
 browser's language, and the Indicator uses the language of the phone that
 paired it. On Android 13 and later you can also pick a language for just
-this app, in the system Settings → Apps → SenseCAP Weather → Language. Forecast and alert text from the National Weather Service stays
+this app, in the system Settings → Apps → SenseCAP Weather → Language. On a
+reTerminal, choose the language on its web page, which also offers Simplified
+Chinese. Forecast and alert text from the National Weather Service stays
 in English.
 
 ## Good to know

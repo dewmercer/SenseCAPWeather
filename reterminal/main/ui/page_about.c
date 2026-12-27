@@ -50,7 +50,7 @@ static const char *const SOFTWARE[] = {
     "lwIP, wpa_supplicant, protobuf-c (BSD)",
     "Zephyr Project: screen driver (Apache-2.0)",
     "Waveshare: screen settings (MIT)",
-    "Montserrat font (SIL OFL 1.1)",
+    "Montserrat, Noto Sans SC (SIL OFL 1.1)",
     "QR Code generator, Project Nayuki (MIT)",
 };
 

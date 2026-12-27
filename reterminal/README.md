@@ -83,7 +83,8 @@ work over both protocols; "To check on a device" lists what hasn't been tried.
   device goes back to the old one and the page says so.
 
 - **Language:** the first setting, with its own Save button. The page comes back in
-  the chosen language, and so do all the screens. Setting up again, or pairing with a
+  the chosen language, and so do all the screens. Except in English, it asks browsers
+  not to translate it, or some turn it straight back. Setting up again, or pairing with a
   phone, replaces it with the browser's or phone's language.
 - **SenseCAP station:** the device EUI, Application ID and API key. The device
   asks SenseCAP for that station's readings with them, and saves them only if it
@@ -217,6 +218,21 @@ distribution needs a separate written agreement with David Mercer:** ask through
 the [GitHub repo](https://github.com/dewmercer/SenseCAPWeather). Third-party parts
 keep their own licences.
 
+## Translations
+
+The Indicator's table (`indicator/main/format/i18n_strings.c`) holds the seven
+languages every platform has. The reTerminal also has Simplified Chinese, in
+`main/format/i18n_strings_zh.c`; other platforms don't yet. Choose it on the web
+settings page, or set the device up from a browser in Chinese. Pairing with a phone
+gives English instead, as the apps have no Chinese.
+
+- **Adding a string:** add it to both tables; the host tests fail if it's missing from
+  the Chinese one, out of order or changes a placeholder.
+- **Then run `tools/gen_fonts.py`:** the Chinese fonts only have the characters in use,
+  and the tests fail if one is missing. It needs Noto Sans SC; the script says where to
+  get it.
+- **Not checked by a native speaker yet.**
+
 ## Credits and licences
 
 - The panel's command sequence in `board/epd_ed2208.c` is ported from the
@@ -224,7 +240,8 @@ keep their own licences.
   `display_ed2208_gca.c`, and pins and registers come from its board files:
   Apache-2.0, see [LICENSE-Apache-2.0.txt](LICENSE-Apache-2.0.txt). Its start-up
   settings follow Waveshare's `epd7in3e.py`.
-- The fonts are generated from Montserrat (SIL Open Font License 1.1).
+- The fonts are generated from Montserrat and, for Chinese, Noto Sans SC (both SIL
+  Open Font License 1.1).
 - QR codes are drawn with Project Nayuki's [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)
   (MIT), copied with only trailing spaces removed into `main/third_party/qrcodegen/`.
 - Forecasts: National Weather Service and [Open-Meteo](https://open-meteo.com)

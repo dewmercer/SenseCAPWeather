@@ -362,4 +362,4 @@ static const font_glyph_t GLYPHS[] = {
 };
 
 // See fonts.h.
-const font_t FONT_104 = {BITMAP, GLYPHS, 15, 101, 128, 73};
+const font_t FONT_104 = {BITMAP, GLYPHS, 15, 101, 128, 73, NULL};

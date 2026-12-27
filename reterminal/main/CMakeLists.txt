@@ -44,7 +44,12 @@ idf_component_register(
         "fonts/font_18.c"
         "fonts/font_24.c"
         "fonts/font_36.c"
+        "format/i18n_strings_zh.c"
         "fonts/font_104.c"
+        "fonts/font_zh_15.c"
+        "fonts/font_zh_18.c"
+        "fonts/font_zh_24.c"
+        "fonts/font_zh_36.c"
         "ui/gfx.c"
         "ui/pages.c"
         "ui/page_dashboard.c"
@@ -107,3 +112,6 @@ idf_component_register(
         nvs_flash
         wifi_provisioning
 )
+
+# Simplified Chinese (format/i18n.h), which the Indicator doesn't have.
+target_compile_definitions(${COMPONENT_LIB} PRIVATE I18N_CHINESE=1)

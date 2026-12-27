@@ -24,7 +24,8 @@ static const char *const MODELS[] = {"Open-Meteo Best Match", "ECMWF IFS", "NOAA
                                      "Environment Canada GEM", "M\xC3\xA9t\xC3\xA9o-France", "UK Met Office", "JMA"};
 // Each language's name in itself, in i18n_lang_t order, so anyone can find theirs.
 static const char *const LANGUAGES[] = {"English", "Fran\303\247ais", "Deutsch", "Espa\xC3\xB1ol", "Italiano",
-                                        "Nederlands", "Portugu\xC3\xAAs (Brasil)", "Portugu\xC3\xAAs (Portugal)"};
+                                        "Nederlands", "Portugu\xC3\xAAs (Brasil)", "Portugu\xC3\xAAs (Portugal)",
+                                        "\347\256\200\344\275\223\344\270\255\346\226\207"};
 _Static_assert(sizeof(LANGUAGES) / sizeof(LANGUAGES[0]) == I18N_LANG_COUNT, "a name for each language");
 // Everything before the page's title.
 static const char HEAD[] =
@@ -243,8 +244,13 @@ size_t web_page_render(const web_page_t *page, char *out, size_t size)
     // Attributes shared by both PIN fields.
     static const char PIN_FIELD[] = "inputmode=numeric pattern='[0-9]{4}' maxlength=4 required autocomplete=off";
     writer_t w = {.out = out, .size = size};
-    add(&w, "<!doctype html><html lang=\"%\">", i18n_lang_tag(i18n_language()));
+    // Browsers may translate a page back out of the language just chosen, so ask
+    // them not to. English stays translatable, for languages this doesn't have.
+    const bool chosen = i18n_language() != I18N_EN;
+    add(&w, chosen ? "<!doctype html><html lang=\"%\" translate=no>" : "<!doctype html><html lang=\"%\">",
+        i18n_lang_tag(i18n_language()));
     raw(&w, HEAD);
+    if (chosen) raw(&w, "<meta name=google content=notranslate>");
     if (page->setup == WEB_SETUP_WORKING) raw(&w, "<meta http-equiv=refresh content='4;url=/'>");
     raw(&w, "<title>SenseCAP Weather</title><h1>SenseCAP Weather</h1>");
     if (page->message != NULL) add(&w, page->error ? "<p class='m e' role=alert>%</p>" : "<p class=m role=status>%</p>", page->message);

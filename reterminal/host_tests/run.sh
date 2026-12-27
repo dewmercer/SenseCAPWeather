@@ -35,7 +35,7 @@ else
     exit 1
 fi
 # Compiler flags for the firmware's own code; the sanitizers catch stray writes.
-flags=(-Wall -Wextra -Werror -std=c11 -D_DEFAULT_SOURCE -g -fsanitize=address,undefined
+flags=(-DI18N_CHINESE=1 -Wall -Wextra -Werror -std=c11 -D_DEFAULT_SOURCE -g -fsanitize=address,undefined
     -I"$here/stub" -I"$main" -I"$main/compat" -I"$shared")
 # Sources both programs use.
 sources=("$main"/format/*.c "$main"/model/{captive_dns,charts,page_order,prefs,schedule,sensor_math,snapshot,tiles,web_form}.c "$main"/ui/*.c "$main"/fonts/*.c "$main"/third_party/qrcodegen/qrcodegen.c

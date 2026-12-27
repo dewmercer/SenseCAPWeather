@@ -29,6 +29,37 @@ static int s_failures = 0;
 // Counts and prints a failure unless a and b are within d.
 #define NEAR(a, b, d) OK(fabs((double)(a) - (double)(b)) <= (d))
 
+// Whether two printf formats take the same arguments. a, b: the formats. Returns: true if so.
+static bool same_specifiers(const char *a, const char *b)
+{
+    for (;;) {
+        a += strcspn(a, "%");
+        b += strcspn(b, "%");
+        if (*a == '\0' || *b == '\0') return *a == *b;
+        const size_t n = a[1] == '%' ? 2 : strcspn(a, "dsf") + 1;
+        if (strncmp(a, b, n) != 0) return false;
+        a += n;
+        b += n;
+    }
+}
+
+// Whether every font but the largest has all of a text's characters.
+// text: UTF-8 of up to three bytes a character. Returns: true if so.
+static bool drawable(const char *text)
+{
+    static const font_t *const FONTS[] = {&FONT_15, &FONT_18, &FONT_24, &FONT_36};
+    while (*text != '\0') {
+        char one[4] = "";
+        const size_t length = (uint8_t)*text < 0x80 ? 1 : (uint8_t)*text < 0xE0 ? 2 : 3;
+        memcpy(one, text, length);
+        for (int i = 0; i < 4; i++) {
+            if (gfx_text_width(FONTS[i], one) == 0) return false;
+        }
+        text += length;
+    }
+    return true;
+}
+
 // Time parsing. Takes no arguments. Returns: nothing.
 static void test_iso_time(void)
 {
@@ -390,6 +421,26 @@ static void test_web(void)
         const page_order_t fallback = page_order_parse(BAD_ORDERS[i]), usual = page_order_default();
         OK(memcmp(&fallback, &usual, sizeof(usual)) == 0);
     }
+    // Chinese: tags, dates, and a table that is sorted, complete, keeps the
+    // specifiers and only uses characters the fonts have.
+    OK(i18n_lang_from_tag("zh") == I18N_ZH && i18n_lang_from_tag("zh-CN") == I18N_ZH && i18n_lang_from_tag("zh-Hans-CN") == I18N_ZH);
+    OK(i18n_lang_from_tag("zh-TW") == I18N_EN && i18n_lang_from_tag("zh-Hant-HK") == I18N_EN && i18n_lang_from_tag("zh_hk") == I18N_EN);
+    for (int i = 0; i < I18N_LANG_COUNT; i++) OK((int)i18n_lang_from_tag(i18n_lang_tag((i18n_lang_t)i)) == i);
+    i18n_set_language(I18N_ZH);
+    char date[32];
+    i18n_format_month_day(9, 4, 2024, date, sizeof(date));
+    OK(strcmp(date, "2024\345\271\26410\346\234\2104\346\227\245") == 0);
+    for (size_t i = 1; i < I18N_CHINESE_COUNT; i++) OK(strcmp(I18N_CHINESE_STRINGS[i - 1].english, I18N_CHINESE_STRINGS[i].english) < 0);
+    for (size_t i = 0; i < I18N_STRING_COUNT; i++) OK(tr(I18N_STRINGS[i].english) != I18N_STRINGS[i].english);
+    for (size_t i = 0; i < I18N_CHINESE_COUNT; i++) {
+        OK(same_specifiers(I18N_CHINESE_STRINGS[i].english, I18N_CHINESE_STRINGS[i].chinese));
+        OK(drawable(I18N_CHINESE_STRINGS[i].chinese));
+    }
+    for (int i = 0; i < 12; i++) {
+        i18n_format_month_day(i, 1, 2026, date, sizeof(date));
+        OK(drawable(date) && drawable(i18n_weekday(i)));
+    }
+    i18n_set_language(I18N_EN);
     i18n_lang_t language = I18N_NL;
     OK(web_form_language("action=language&language=pt-BR", &language) && language == I18N_PT_BR);
     OK(web_form_language("language=en", &language) && language == I18N_EN);

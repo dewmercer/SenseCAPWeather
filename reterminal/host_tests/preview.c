@@ -206,6 +206,11 @@ int main(int argc, char **argv)
     c.wind_arrows = WIND_ARROWS_TO;
     c.usb = true;
     draw_all("german", &s, &c);
+    // The same in Chinese, which has its own font and line breaks, with the web page on.
+    i18n_set_language(I18N_ZH);
+    c.address = "192.168.100.100";
+    draw_all("chinese", &s, &c);
+    c.address = "";
     c.usb = false;
 
     // Summer in the Far North in French: three-digit figures, sun up all day.

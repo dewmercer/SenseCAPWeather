@@ -80,7 +80,7 @@ void gfx_text(int x, int baseline, const font_t *font, ink_t ink, align_t align,
 // Returns: nothing (void).
 void gfx_text_fit(int x, int baseline, int max_width, const font_t *font, ink_t ink, align_t align, const char *text);
 
-// Draws text wrapped at spaces; the last allowed line is shortened to fit.
+// Draws text wrapped at spaces, and between Chinese characters; the last allowed line is shortened to fit.
 // baseline: of the first line. max_lines: 1 or more.
 // Returns: the number of lines drawn.
 int gfx_text_wrap(int x, int baseline, int max_width, int max_lines, const font_t *font, ink_t ink, align_t align,

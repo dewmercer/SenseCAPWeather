@@ -28,6 +28,9 @@
 //
 // Pure C with no ESP-IDF dependency, so host_tests/ can exercise it.
 
+// I18N_CHINESE adds Simplified Chinese, from a table of its own. Only the
+// reTerminal's build defines it: the Indicator has no Chinese font.
+
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -42,21 +45,37 @@ typedef enum {
     I18N_NL,
     I18N_PT_BR,
     I18N_PT_PT,
+#ifdef I18N_CHINESE
+    I18N_ZH, // Simplified Chinese
+#endif
     I18N_LANG_COUNT, // number of languages, English included; not a language itself
 } i18n_lang_t;
 
 // One translated string: its English text and one translation per
-// non-English language, in i18n_lang_t order (text[0] is French, text[6]
+// language with Latin letters but English, in i18n_lang_t order (text[0] is French, text[6]
 // European Portuguese). All strings are UTF-8.
 typedef struct {
     const char *english;
-    const char *text[I18N_LANG_COUNT - 1];
+    const char *text[I18N_PT_PT];
 } i18n_entry_t;
 
 // The generated table (i18n_strings.c), sorted by strcmp() on `english`
 // so tr() can binary-search it, and its length.
 extern const i18n_entry_t I18N_STRINGS[];
 extern const size_t I18N_STRING_COUNT;
+
+#ifdef I18N_CHINESE
+// One string in Simplified Chinese, UTF-8.
+typedef struct {
+    const char *english;
+    const char *chinese;
+} i18n_chinese_t;
+
+// The same for Chinese (the reTerminal's format/i18n_strings_zh.c), sorted
+// likewise, and its length.
+extern const i18n_chinese_t I18N_CHINESE_STRINGS[];
+extern const size_t I18N_CHINESE_COUNT;
+#endif
 
 // Sets the language every later tr()/date call uses. Called once at boot
 // from the stored setting, and again when pairing delivers a new one.
@@ -69,12 +88,15 @@ i18n_lang_t i18n_language(void);
 
 // Maps a BCP 47 language tag to a supported language: the primary
 // subtag decides ("fr-CA" is French), except Portuguese, where "pt-BR"
-// (either case, "-" or "_") is Brazilian and any other "pt" tag European.
+// (either case, "-" or "_") is Brazilian and any other "pt" tag European,
+// and, with I18N_CHINESE, "zh", where a tag for Traditional Chinese ("zh-Hant",
+// "zh-TW", "zh-HK", "zh-MO") gives English.
 // tag: e.g. "de", "pt-BR", "pt_PT"; NULL or "" gives English.
 // Returns: the matching i18n_lang_t, or I18N_EN for anything unsupported.
 i18n_lang_t i18n_lang_from_tag(const char *tag);
 
-// Returns: the canonical tag for `lang` ("en", "fr", …, "pt-BR", "pt-PT"),
+// Returns: the canonical tag for `lang` ("en", "fr", …, "pt-BR", "pt-PT",
+// "zh-Hans"),
 // the form language_store.c saves; "en" for an out-of-range value.
 const char *i18n_lang_tag(i18n_lang_t lang);
 

@@ -161,17 +161,22 @@ static uint32_t next_code(const char **text)
     return code;
 }
 
-// Finds a character's glyph. Returns: the glyph, or NULL if the font lacks it.
-static const font_glyph_t *find_glyph(const font_t *font, uint32_t code)
+// Finds a character's glyph. font: where to look; receives the one that has it,
+// which may be its `more`. code: the character.
+// Returns: the glyph, or NULL if neither has it.
+static const font_glyph_t *find_glyph(const font_t **font, uint32_t code)
 {
-    int low = 0, high = font->count - 1;
+    const font_glyph_t *glyphs = (*font)->glyphs;
+    int low = 0, high = (*font)->count - 1;
     while (low <= high) {
         int mid = (low + high) / 2;
-        if (font->glyphs[mid].code == code) return &font->glyphs[mid];
-        if (font->glyphs[mid].code < code) low = mid + 1;
+        if (glyphs[mid].code == code) return &glyphs[mid];
+        if (glyphs[mid].code < code) low = mid + 1;
         else high = mid - 1;
     }
-    return NULL;
+    if ((*font)->more == NULL) return NULL;
+    *font = (*font)->more;
+    return find_glyph(font, code);
 }
 
 // See gfx.h.
@@ -179,7 +184,8 @@ int gfx_text_width(const font_t *font, const char *text)
 {
     int width = 0;
     while (*text != '\0') {
-        const font_glyph_t *glyph = find_glyph(font, next_code(&text));
+        const font_t *from = font;
+        const font_glyph_t *glyph = find_glyph(&from, next_code(&text));
         if (glyph != NULL) width += glyph->advance;
     }
     return width;
@@ -190,11 +196,12 @@ void gfx_text(int x, int baseline, const font_t *font, ink_t ink, align_t align,
 {
     if (align != ALIGN_LEFT) x -= gfx_text_width(font, text) / (align == ALIGN_CENTER ? 2 : 1);
     while (*text != '\0') {
-        const font_glyph_t *glyph = find_glyph(font, next_code(&text));
+        const font_t *from = font;
+        const font_glyph_t *glyph = find_glyph(&from, next_code(&text));
         if (glyph == NULL) continue;
         const int stride = (glyph->w + 7) / 8;
         for (int row = 0; row < glyph->h; row++) {
-            const uint8_t *bits = font->bitmap + glyph->offset + row * stride;
+            const uint8_t *bits = from->bitmap + glyph->offset + row * stride;
             for (int column = 0; column < glyph->w; column++) {
                 if (bits[column / 8] & (0x80 >> (column % 8))) {
                     gfx_pixel(x + glyph->x + column, baseline + glyph->y + row, ink);
@@ -236,6 +243,36 @@ void gfx_text_fit(int x, int baseline, int max_width, const font_t *font, ink_t 
     gfx_text(x, baseline, font, ink, align, line);
 }
 
+// Whether a character is Chinese, or its punctuation, so that a line may break
+// beside it. code: the character. Returns: true if so.
+static bool chinese(uint32_t code)
+{
+    return code >= 0x2E80;
+}
+
+// Finds where the next piece of a text that can't be broken ends. Lines break at
+// spaces and beside Chinese characters, but not before closing punctuation or
+// after opening punctuation. text: the text. at: where the piece, or the spaces
+// before it, starts. Returns: its end, in bytes from the start of text.
+static size_t next_break(const char *text, size_t at)
+{
+    // Fullwidth ! ) , . : ; ? and the ideographic comma and full stop; ( and the left quote.
+    static const uint32_t CLOSING[] = {0xFF01, 0xFF09, 0xFF0C, 0xFF0E, 0xFF1A, 0xFF1B, 0xFF1F, 0x3001, 0x3002, 0x201D};
+    static const uint32_t OPENING[] = {0xFF08, 0x201C};
+    const char *p = text + at + strspn(text + at, " ");
+    while (*p != '\0' && *p != ' ') {
+        const uint32_t code = next_code(&p);
+        if (*p == '\0' || *p == ' ') break;
+        const char *after = p;
+        const uint32_t next = next_code(&after);
+        bool may = chinese(code) || chinese(next);
+        for (size_t i = 0; i < sizeof(CLOSING) / sizeof(CLOSING[0]); i++) may = may && next != CLOSING[i];
+        for (size_t i = 0; i < sizeof(OPENING) / sizeof(OPENING[0]); i++) may = may && code != OPENING[i];
+        if (may) break;
+    }
+    return (size_t)(p - text);
+}
+
 // See gfx.h.
 int gfx_text_wrap(int x, int baseline, int max_width, int max_lines, const font_t *font, ink_t ink, align_t align,
                   const char *text)
@@ -243,17 +280,16 @@ int gfx_text_wrap(int x, int baseline, int max_width, int max_lines, const font_
     int lines = 0;
     while (*text != '\0' && lines < max_lines) {
         char line[TEXT_MAX];
-        size_t used = 0; // bytes that fit on this line, up to a space or the end
-        for (size_t end = 0; lines + 1 < max_lines;) {
-            end += strcspn(text + end, " ");
+        size_t used = 0; // bytes that fit on this line, up to where it can break
+        while (lines + 1 < max_lines) {
+            const size_t end = next_break(text, used);
             copy(line, text, end);
             if (gfx_text_width(font, line) > max_width) break;
             used = end;
             if (text[end] == '\0') break;
-            end++;
         }
         // The last line takes everything left; a word too long for a line is cut.
-        if (used == 0) used = lines + 1 == max_lines ? strlen(text) : strcspn(text, " ");
+        if (used == 0) used = lines + 1 == max_lines ? strlen(text) : next_break(text, 0);
         copy(line, text, used);
         shorten(line, max_width, font);
         gfx_text(x, baseline + lines * font->line_height, font, ink, align, line);

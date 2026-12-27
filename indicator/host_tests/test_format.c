@@ -101,7 +101,7 @@ int main(void){
   for(size_t i=1;i<I18N_STRING_COUNT;i++) OK(strcmp(I18N_STRINGS[i-1].english,I18N_STRINGS[i].english)<0);
   for(size_t i=0;i<I18N_STRING_COUNT;i++){
     char want[64], got[64]; specifiers(I18N_STRINGS[i].english,want,sizeof want);
-    for(int l=0;l<I18N_LANG_COUNT-1;l++){ specifiers(I18N_STRINGS[i].text[l],got,sizeof got);
+    for(int l=0;l<I18N_PT_PT;l++){ specifiers(I18N_STRINGS[i].text[l],got,sizeof got);
       if(strcmp(want,got)){ printf("FAIL specifiers %s [%d]\n",I18N_STRINGS[i].english,l); fails++; } }
   }
   OK(strcmp(tr("Sunrise"),"Sunrise")==0);

@@ -18,7 +18,7 @@ static const char *TAG = "language_store";
 static const char *NVS_NAMESPACE = "sensecap_lang";
 
 // NVS key under NVS_NAMESPACE holding the language tag string (at most
-// "pt-BR" plus NUL). Fixed string.
+// "zh-Hans" plus NUL). Fixed string.
 static const char *KEY_LANGUAGE = "language";
 
 // See language_store.h for this function's full argument/return-value
@@ -31,7 +31,7 @@ esp_err_t language_store_load(i18n_lang_t *out)
     if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &handle) != ESP_OK) {
         return ESP_OK; // nothing saved yet (fresh device, or NVS erased): English
     }
-    char tag[8]; // "pt-BR" is the longest tag, 5 chars + NUL
+    char tag[8]; // "zh-Hans" (reTerminal only) is the longest tag, 7 chars + NUL
     size_t length = sizeof(tag);
     if (nvs_get_str(handle, KEY_LANGUAGE, tag, &length) == ESP_OK) {
         *out = i18n_lang_from_tag(tag);
