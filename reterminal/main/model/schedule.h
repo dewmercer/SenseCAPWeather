@@ -13,11 +13,12 @@
 
 // Seconds between fetches on USB: SenseCAP's own update interval.
 #define SCHEDULE_USB_FETCH_S (5 * 60)
-// Shortest time between automatic redraws on USB, seconds.
-#define SCHEDULE_USB_DRAW_S (15 * 60)
-// Seconds between fetches on battery by day.
+// How early an automatic redraw on USB may come, seconds. Half a fetch, so it
+// lands on whichever fetch is nearest the interval.
+#define SCHEDULE_USB_DRAW_EARLY_S (SCHEDULE_USB_FETCH_S / 2)
+// Seconds between fetches on battery by day, and between redraws on USB.
 #define SCHEDULE_BATTERY_DAY_S (30 * 60)
-// Seconds between fetches on battery at night.
+// The same at night.
 #define SCHEDULE_BATTERY_NIGHT_S (60 * 60)
 // Local hour the night interval starts, 0-23.
 #define SCHEDULE_NIGHT_START_HOUR 22
@@ -43,10 +44,13 @@ long schedule_fetch_interval_s(bool usb, time_t now, long utc_offset_s);
 long schedule_seconds_to_fetch(bool usb, time_t now, long utc_offset_s, time_t last_fetch);
 
 // Whether to redraw after an automatic update (button presses always redraw).
+// On battery that's whenever the picture changed. On USB it's no more often
+// than on battery, unless there's a new alert, as each redraw flashes for half a minute.
 // usb: on USB power. changed: the new picture differs from the one showing.
-// now, last_draw: Unix seconds; last_draw 0 for never.
+// new_alert: it shows an alert the last one didn't.
+// now, last_draw: Unix seconds; last_draw 0 for never. utc_offset_s: as above.
 // Returns: true to redraw.
-bool schedule_should_draw(bool usb, bool changed, time_t now, time_t last_draw);
+bool schedule_should_draw(bool usb, bool changed, bool new_alert, time_t now, long utc_offset_s, time_t last_draw);
 
 // Whether to redraw after a failed update. The last picture stays up until
 // SCHEDULE_FAILURES_BEFORE_NOTICE failures, then changes once.

@@ -108,3 +108,17 @@ void nws_alerts_parse(const char *json, time_t now, nws_alerts_t *out)
     }
     cJSON_Delete(root);
 }
+
+// See nws_alerts.h.
+bool nws_alerts_has_new(const nws_alerts_t *before, const nws_alerts_t *after)
+{
+    if (after->total > before->total) return true;
+    for (uint8_t i = 0; i < after->shown; i++) {
+        bool known = false;
+        for (uint8_t j = 0; j < before->shown && !known; j++) {
+            known = strcmp(after->items[i].event, before->items[j].event) == 0;
+        }
+        if (!known) return true;
+    }
+    return false;
+}

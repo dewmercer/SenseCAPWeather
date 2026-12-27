@@ -126,9 +126,25 @@ static void test_schedule(void)
     OK(schedule_fetch_interval_s(false, noon, -6 * 3600) == 1800);     // 06:00
     OK(schedule_seconds_to_fetch(false, noon, 0, 0) == 0 && schedule_seconds_to_fetch(false, noon, 0, noon + 9) == 0);
     OK(schedule_seconds_to_fetch(false, noon, 0, noon - 600) == 1200 && schedule_seconds_to_fetch(false, noon, 0, noon - 9999) == 0);
-    OK(schedule_should_draw(true, false, noon, 0) && !schedule_should_draw(true, true, noon, noon - 899));
-    OK(schedule_should_draw(true, true, noon, noon - 900) && schedule_should_draw(false, true, noon, noon - 60));
-    OK(!schedule_should_draw(false, false, noon, noon - 3600) && schedule_should_draw(false, false, noon, noon - 86400));
+    OK(schedule_should_draw(true, false, false, noon, 0, 0) && !schedule_should_draw(true, true, false, noon, 0, noon - 1649));
+    OK(schedule_should_draw(true, true, false, noon, 0, noon - 1650) && schedule_should_draw(false, true, false, noon, 0, noon - 60));
+    // 22:00 local, so hourly.
+    OK(!schedule_should_draw(true, true, false, noon, 36000, noon - 3449) && schedule_should_draw(true, true, false, noon, 36000, noon - 3450));
+    // A new alert doesn't wait, but needs a changed picture.
+    OK(schedule_should_draw(true, true, true, noon, 36000, noon - 60) && !schedule_should_draw(true, false, true, noon, 0, noon - 60));
+    nws_alerts_t before = {.shown = 1, .total = 1, .items = {{.event = "Wind Advisory", .ends = 5}}}, after = before;
+    after.items[0].ends = 9;
+    OK(!nws_alerts_has_new(&before, &after)); // only extended
+    strcpy(after.items[0].event, "Flood Watch");
+    OK(nws_alerts_has_new(&before, &after)); // one replaced by another
+    after.shown = after.total = 0;
+    OK(!nws_alerts_has_new(&before, &after) && nws_alerts_has_new(&after, &before)); // ended; issued
+    before.shown = after.shown = NWS_ALERTS_MAX;
+    before.total = NWS_ALERTS_MAX;
+    after = before;
+    after.total++;
+    OK(nws_alerts_has_new(&before, &after)); // one more than fits
+    OK(!schedule_should_draw(false, false, false, noon, 0, noon - 3600) && schedule_should_draw(false, false, false, noon, 0, noon - 86400));
     OK(schedule_battery_empty(false, 4) && !schedule_battery_empty(false, 5));
     OK(!schedule_battery_empty(true, 1) && !schedule_battery_empty(false, -1));
 }

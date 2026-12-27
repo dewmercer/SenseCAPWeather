@@ -271,8 +271,9 @@ them later, change them in the app and pair it again.
 - The green button fetches new readings. Hold it for 5 seconds to pair again.
 
 The screen takes about half a minute to change. The green light shows that
-your button press was noticed. On battery it updates every 30 minutes, and
-hourly at night; on USB power, every 15 minutes.
+your button press was noticed. It updates about every 30 minutes,
+and hourly at night. On USB power, a new weather alert appears on the
+dashboard within a few minutes.
 
 ## Languages
 

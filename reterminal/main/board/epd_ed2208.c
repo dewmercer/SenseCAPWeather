@@ -43,27 +43,24 @@ static const char *TAG = "epd";
 #define CMD_WRITE_PICTURE 0x10
 #define CMD_REFRESH 0x12
 
-// Start-up settings. Each entry is the command, its data length, then the data.
+// Start-up settings, as in Waveshare's epd7in3e.py for the same type of panel.
+// A refresh takes 28.9 s with these and 33.6 s with Zephyr's. A clock of 0x08,
+// which Seeed's library also uses, is no faster.
+// Each entry is the command, its data length, then the data.
 static const uint8_t SETUP[] = {
     0xAA, 6, 0x49, 0x55, 0x20, 0x08, 0x09, 0x18, // unlock the command set
-    0x01, 6, 0x3F, 0x00, 0x32, 0x2A, 0x0E, 0x2A, // supply voltages
+    0x01, 1, 0x3F,                               // supply voltages
     0x00, 2, 0x5F, 0x69,                         // panel settings
     0x03, 4, 0x00, 0x54, 0x00, 0x44,             // power-off sequence
     0x05, 4, 0x40, 0x1F, 0x1F, 0x2C,             // booster, phase 1
-    0x06, 4, 0x6F, 0x1F, 0x16, 0x25,             // booster, phase 2
+    0x06, 4, 0x6F, 0x1F, 0x17, 0x49,             // booster, phase 2
     0x08, 4, 0x6F, 0x1F, 0x1F, 0x22,             // booster, phase 3
-    0x13, 2, 0x00, 0x04,                         // reserved; as Zephyr sends it
-    0x30, 1, 0x02,                               // clock
-    0x41, 1, 0x00,                               // temperature sensor
+    0x30, 1, 0x03,                               // clock
     0x50, 1, 0x3F,                               // border and data interval
     0x60, 2, 0x02, 0x00,                         // gate and source timing
     0x61, 4, GFX_WIDTH >> 8, GFX_WIDTH & 0xFF, GFX_HEIGHT >> 8, GFX_HEIGHT & 0xFF, // resolution
-    0x82, 1, 0x1E,                               // common voltage
-    0x84, 1, 0x01,                               // reserved, and the four below
-    0x86, 1, 0x00,
-    0xE3, 1, 0x2F,
-    0xE0, 1, 0x00,
-    0xE6, 1, 0x00,
+    0x84, 1, 0x01,                               // reserved
+    0xE3, 1, 0x2F,                               // power saving
 };
 
 // The panel's SPI device; NULL until the first picture.
@@ -158,6 +155,7 @@ static esp_err_t start(void)
     vTaskDelay(pdMS_TO_TICKS(RESET_LOW_MS) + 1);
     gpio_set_level(PIN_EPD_RESET, 1);
     vTaskDelay(pdMS_TO_TICKS(RESET_WAIT_MS) + 1);
+    ESP_RETURN_ON_ERROR(wait_ready(POWER_TIMEOUT_MS), TAG, "reset");
     for (size_t i = 0; i < sizeof(SETUP); i += 2 + SETUP[i + 1]) {
         ESP_RETURN_ON_ERROR(command(SETUP[i], &SETUP[i + 2], SETUP[i + 1]), TAG, "setup");
     }

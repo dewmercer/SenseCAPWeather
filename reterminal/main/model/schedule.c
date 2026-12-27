@@ -25,17 +25,19 @@ long schedule_seconds_to_fetch(bool usb, time_t now, long utc_offset_s, time_t l
 }
 
 // See schedule.h.
-bool schedule_should_draw(bool usb, bool changed, time_t now, time_t last_draw)
+bool schedule_should_draw(bool usb, bool changed, bool new_alert, time_t now, long utc_offset_s, time_t last_draw)
 {
     if (last_draw == 0 || now < last_draw || now - last_draw >= SCHEDULE_FORCED_DRAW_S) return true;
-    return changed && (!usb || now - last_draw >= SCHEDULE_USB_DRAW_S);
+    if (!changed) return false;
+    long interval = schedule_fetch_interval_s(false, now, utc_offset_s) - SCHEDULE_USB_DRAW_EARLY_S;
+    return !usb || new_alert || now - last_draw >= interval;
 }
 
 // See schedule.h.
 bool schedule_should_draw_failure(int failures, bool notice_drawn, time_t now, time_t last_draw)
 {
     if (failures >= SCHEDULE_FAILURES_BEFORE_NOTICE && !notice_drawn) return true;
-    return schedule_should_draw(false, false, now, last_draw);
+    return schedule_should_draw(false, false, false, now, 0, last_draw);
 }
 
 // See schedule.h.

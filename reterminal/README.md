@@ -7,7 +7,7 @@ and a battery. It shows the same station data as the phone apps on four pages.
 ## Status
 
 **Runs on a device over USB**: it has been paired from an iPhone, has fetched the
-station's data and forecast, and redraws the screen (about 35 seconds).
+station's data and forecast, and redraws the screen (about 30 seconds).
 Running on battery hasn't been tested. "To check on a device" below lists
 what's still assumed.
 
@@ -23,10 +23,10 @@ what's still assumed.
 | | On battery | On USB |
 |---|---|---|
 | Fetches | every 30 minutes, hourly from 22:00 to 06:00 | every 5 minutes |
-| Redraws | after a fetch, if the picture changed | the same, at most every 15 minutes |
+| Redraws | after a fetch, if the picture changed | the same, but only about every 30 minutes (hourly from 22:00 to 06:00), or at once for a new alert if the Dashboard is showing |
 | In between | deep sleep, Wi-Fi off | awake, Wi-Fi on |
 
-A redraw takes about 35 seconds, so the green LED lights as soon as a press is seen.
+A redraw takes about 30 seconds, so the green LED lights as soon as a press is seen.
 
 - **Left / right:** change page. On battery this uses the saved data, without Wi-Fi.
 - **Green:** fetch now.
@@ -128,7 +128,8 @@ keep their own licences.
 - The panel's command sequence in `board/epd_ed2208.c` is ported from the
   [Zephyr Project](https://github.com/zephyrproject-rtos/zephyr)'s
   `display_ed2208_gca.c`, and pins and registers come from its board files:
-  Apache-2.0, see [LICENSE-Apache-2.0.txt](LICENSE-Apache-2.0.txt).
+  Apache-2.0, see [LICENSE-Apache-2.0.txt](LICENSE-Apache-2.0.txt). Its start-up
+  settings follow Waveshare's `epd7in3e.py`.
 - The fonts are generated from Montserrat (SIL Open Font License 1.1).
 - Forecasts: National Weather Service and [Open-Meteo](https://open-meteo.com)
   (CC BY 4.0), which also supplies air quality. Both are credited on the screen.

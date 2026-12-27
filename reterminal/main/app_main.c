@@ -69,6 +69,7 @@ typedef struct {
     int64_t last_fetch;   // Unix seconds of the last attempt, or 0
     int64_t last_draw;    // Unix seconds of the last redraw, or 0
     uint32_t picture;     // gfx_hash() of what's on the panel
+    nws_alerts_t alerts;  // the alerts when it was drawn
 } state_t;
 
 // The device's state.
@@ -100,6 +101,7 @@ static void show(bool force)
         return;
     }
     s_state.picture = picture;
+    s_state.alerts = s_snapshot.alerts;
     s_state.last_draw = time(NULL);
 }
 
@@ -132,7 +134,10 @@ static void update(bool asked, bool usb, int battery)
     time_t now = time(NULL);
     s_state.last_fetch = now > 0 ? now : 1;
     draw_page(usb, battery);
-    bool draw = ok ? schedule_should_draw(usb, gfx_hash() != s_state.picture, now, s_state.last_draw)
+    // Only the Dashboard shows alerts.
+    bool new_alert = s_state.page == PAGE_DASHBOARD && nws_alerts_has_new(&s_state.alerts, &s_snapshot.alerts);
+    bool draw = ok ? schedule_should_draw(usb, gfx_hash() != s_state.picture, new_alert, now, s_snapshot.utc_offset_s,
+                                          s_state.last_draw)
                    : schedule_should_draw_failure(s_snapshot.failures, s_state.notice_drawn, now, s_state.last_draw);
     if (asked || draw) {
         show(true);

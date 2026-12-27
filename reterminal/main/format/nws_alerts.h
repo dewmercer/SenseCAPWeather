@@ -6,6 +6,7 @@
 // Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <time.h>
 
@@ -46,3 +47,9 @@ typedef struct {
 // now: Unix seconds. out: overwritten; must not be NULL.
 // Returns: nothing (void).
 void nws_alerts_parse(const char *json, time_t now, nws_alerts_t *out);
+
+// Whether an alert has been issued since an earlier list. A changed end time,
+// or an alert ending, doesn't count.
+// before: the earlier list. after: the current one.
+// Returns: true if after lists an event that before doesn't, or counts more alerts.
+bool nws_alerts_has_new(const nws_alerts_t *before, const nws_alerts_t *after);
