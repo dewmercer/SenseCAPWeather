@@ -58,6 +58,32 @@ static const char *TAG = "provisioning";
 // ordering assumption this relies on).
 static provisioning_complete_cb_t s_on_complete = NULL;
 
+// Name of the optional settings endpoint. Fixed string; the phone apps use it.
+#define PREFS_ENDPOINT_NAME "sensecap-prefs"
+
+// Start of the advertised name; see provisioning_set_options().
+static const char *s_name_prefix = "PROV_";
+
+// Receives the phone's settings, or NULL (the Indicator) for no such endpoint.
+static provisioning_prefs_cb_t s_on_prefs = NULL;
+
+// Handler for PREFS_ENDPOINT_NAME: passes the message to s_on_prefs. Arguments
+// and return value are as for custom_prov_data_handler() below, including the
+// "SUCCESS"/"ERROR" reply.
+static esp_err_t prefs_handler(uint32_t session_id, const uint8_t *inbuf, ssize_t inlen, uint8_t **outbuf,
+                               ssize_t *outlen, void *priv_data)
+{
+    (void)session_id;
+    (void)priv_data;
+    bool ok = inbuf != NULL && inlen > 0 && s_on_prefs((const char *)inbuf, (size_t)inlen);
+    *outbuf = (uint8_t *)strdup(ok ? "SUCCESS" : "ERROR");
+    if (*outbuf == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+    *outlen = (ssize_t)strlen((const char *)*outbuf) + 1; // with the NUL, like the other endpoint
+    return ESP_OK;
+}
+
 // Handler for CUSTOM_ENDPOINT_NAME — receives one JSON object
 // {"device_eui": "...", "api_id": "...", "api_key": "..."} from the BLE
 // client over the already-established secure protocomm session, and
@@ -222,22 +248,23 @@ static void prov_event_handler(void *arg, esp_event_base_t event_base, int32_t e
     }
 }
 
-// Builds this device's BLE advertised name/service name: "PROV_" followed
-// by the last 3 bytes of its own Wi-Fi station MAC address, hex-encoded
-// — matches ESP-IDF's own wifi_prov_mgr example convention, and lets
-// IndicatorProvisioningClient.swift's BLE scan distinguish multiple
-// nearby Indicators from each other.
-// out: caller-owned buffer the NUL-terminated name is written into; must
-// not be NULL, and must have room for at least out_size bytes.
-// out_size: capacity of `out` in bytes; every call site in this file
-// passes 16, comfortably large enough for "PROV_XXXXXX" (11 chars) plus
-// the NUL.
-// Returns: nothing (void).
-static void build_service_name(char *out, size_t out_size)
+// See provisioning.h for this function's full argument/return-value
+// contract.
+void provisioning_set_options(const char *name_prefix, provisioning_prefs_cb_t on_prefs)
+{
+    s_name_prefix = name_prefix;
+    s_on_prefs = on_prefs;
+}
+
+// See provisioning.h for this function's full argument/return-value
+// contract. Matches ESP-IDF's own wifi_prov_mgr example convention, and lets
+// IndicatorProvisioningClient.swift's BLE scan distinguish multiple nearby
+// devices from each other.
+void provisioning_service_name(char *out, size_t out_size)
 {
     uint8_t mac[6] = {0};
     esp_wifi_get_mac(WIFI_IF_STA, mac);
-    snprintf(out, out_size, "PROV_%02X%02X%02X", mac[3], mac[4], mac[5]);
+    snprintf(out, out_size, "%s%02X%02X%02X", s_name_prefix, mac[3], mac[4], mac[5]);
 }
 
 // See provisioning.h for this function's full argument/return-value
@@ -309,8 +336,17 @@ esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete)
         return err;
     }
 
-    char service_name[16];
-    build_service_name(service_name, sizeof(service_name));
+    if (s_on_prefs != NULL) {
+        err = wifi_prov_mgr_endpoint_create(PREFS_ENDPOINT_NAME);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "wifi_prov_mgr_endpoint_create (settings) failed: %s", esp_err_to_name(err));
+            wifi_prov_mgr_deinit();
+            return err;
+        }
+    }
+
+    char service_name[PROVISIONING_NAME_MAX];
+    provisioning_service_name(service_name, sizeof(service_name));
 
     err = wifi_prov_mgr_start_provisioning(WIFI_PROV_SECURITY_1, (const void *)PROVISIONING_POP, service_name, NULL);
     if (err != ESP_OK) {
@@ -322,6 +358,9 @@ esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete)
     // Must be called after wifi_prov_mgr_start_provisioning() — see
     // wifi_prov_mgr_endpoint_register()'s own doc comment.
     wifi_prov_mgr_endpoint_register(CUSTOM_ENDPOINT_NAME, custom_prov_data_handler, NULL);
+    if (s_on_prefs != NULL) {
+        wifi_prov_mgr_endpoint_register(PREFS_ENDPOINT_NAME, prefs_handler, NULL);
+    }
 
     ESP_LOGI(TAG, "BLE provisioning started, advertising as \"%s\" (PoP required)", service_name);
     return ESP_OK;

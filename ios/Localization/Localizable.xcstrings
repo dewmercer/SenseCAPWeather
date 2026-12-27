@@ -957,48 +957,48 @@
         }
       }
     },
-    "Add SenseCAP Indicator" : {
+    "Add SenseCAP Indicator or reTerminal" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter un SenseCAP Indicator"
+            "value" : "Ajouter un SenseCAP Indicator ou reTerminal"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SenseCAP Indicator hinzufügen"
+            "value" : "SenseCAP Indicator oder reTerminal hinzufügen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadir SenseCAP Indicator"
+            "value" : "Añadir SenseCAP Indicator o reTerminal"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi SenseCAP Indicator"
+            "value" : "Aggiungi SenseCAP Indicator o reTerminal"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SenseCAP Indicator toevoegen"
+            "value" : "SenseCAP Indicator of reTerminal toevoegen"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar SenseCAP Indicator"
+            "value" : "Adicionar SenseCAP Indicator ou reTerminal"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar SenseCAP Indicator"
+            "value" : "Adicionar SenseCAP Indicator ou reTerminal"
           }
         }
       }
@@ -1926,48 +1926,48 @@
         }
       }
     },
-    "Could not connect to the Indicator: %@" : {
+    "Could not connect to the device: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de se connecter à l’Indicator : %@"
+            "value" : "Impossible de se connecter à l’appareil : %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbindung zum Indicator fehlgeschlagen: %@"
+            "value" : "Verbindung zum Gerät fehlgeschlagen: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo conectar con el Indicator: %@"
+            "value" : "No se pudo conectar con el dispositivo: %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile connettersi all’Indicator: %@"
+            "value" : "Impossibile connettersi al dispositivo: %@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kan geen verbinding maken met de Indicator: %@"
+            "value" : "Kan geen verbinding maken met het apparaat: %@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível conectar ao Indicator: %@"
+            "value" : "Não foi possível conectar ao dispositivo: %@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível ligar ao Indicator: %@"
+            "value" : "Não foi possível ligar ao dispositivo: %@"
           }
         }
       }
@@ -4939,48 +4939,48 @@
         }
       }
     },
-    "Looking for Indicators…" : {
+    "Looking for devices…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherche d’Indicators…"
+            "value" : "Recherche d’appareils…"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suche nach Indicators …"
+            "value" : "Suche nach Geräten …"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscando Indicators…"
+            "value" : "Buscando dispositivos…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ricerca di Indicator…"
+            "value" : "Ricerca di dispositivi…"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoeken naar Indicators…"
+            "value" : "Zoeken naar apparaten…"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Procurando Indicators…"
+            "value" : "Procurando dispositivos…"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A procurar Indicators…"
+            "value" : "A procurar dispositivos…"
           }
         }
       }
@@ -5125,48 +5125,48 @@
         }
       }
     },
-    "Make sure your SenseCAP Indicator is powered on and showing \"Set Up SenseCAP Indicator\" on its screen." : {
+    "Make sure your SenseCAP Indicator or reTerminal E1002 is powered on and showing its setup screen." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifiez que votre SenseCAP Indicator est allumé et affiche « Set Up SenseCAP Indicator » à l’écran."
+            "value" : "Vérifiez que votre SenseCAP Indicator ou reTerminal E1002 est allumé et affiche son écran de configuration."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stelle sicher, dass dein SenseCAP Indicator eingeschaltet ist und „Set Up SenseCAP Indicator“ auf dem Display zeigt."
+            "value" : "Stelle sicher, dass dein SenseCAP Indicator oder reTerminal E1002 eingeschaltet ist und den Einrichtungsbildschirm zeigt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Asegúrate de que tu SenseCAP Indicator está encendido y muestra «Set Up SenseCAP Indicator» en la pantalla."
+            "value" : "Asegúrate de que tu SenseCAP Indicator o reTerminal E1002 está encendido y muestra la pantalla de configuración."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Assicurati che il tuo SenseCAP Indicator sia acceso e mostri «Set Up SenseCAP Indicator» sullo schermo."
+            "value" : "Assicurati che il tuo SenseCAP Indicator o reTerminal E1002 sia acceso e mostri la schermata di configurazione."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zorg dat je SenseCAP Indicator aan staat en ‘Set Up SenseCAP Indicator’ op het scherm toont."
+            "value" : "Zorg dat je SenseCAP Indicator of reTerminal E1002 aan staat en het instelscherm toont."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifique se o seu SenseCAP Indicator está ligado e mostrando “Set Up SenseCAP Indicator” na tela."
+            "value" : "Verifique se o seu SenseCAP Indicator ou reTerminal E1002 está ligado e mostrando a tela de configuração."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifique se o seu SenseCAP Indicator está ligado e a mostrar “Set Up SenseCAP Indicator” no ecrã."
+            "value" : "Verifique se o seu SenseCAP Indicator ou reTerminal E1002 está ligado e a mostrar o ecrã de configuração."
           }
         }
       }
@@ -6242,48 +6242,48 @@
         }
       }
     },
-    "No Indicators Found" : {
+    "No Devices Found" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun Indicator trouvé"
+            "value" : "Aucun appareil trouvé"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Indicators gefunden"
+            "value" : "Keine Geräte gefunden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se encontraron Indicators"
+            "value" : "No se encontraron dispositivos"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun Indicator trovato"
+            "value" : "Nessun dispositivo trovato"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geen Indicators gevonden"
+            "value" : "Geen apparaten gevonden"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum Indicator encontrado"
+            "value" : "Nenhum dispositivo encontrado"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum Indicator encontrado"
+            "value" : "Nenhum dispositivo encontrado"
           }
         }
       }
@@ -7197,48 +7197,48 @@
         }
       }
     },
-    "Pair a SenseCAP Indicator on this Wi-Fi network to show your station's readings on it." : {
+    "Pair a SenseCAP Indicator or reTerminal E1002 to show your station's readings on it." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jumelez un SenseCAP Indicator sur ce réseau Wi-Fi pour y afficher les mesures de votre station."
+            "value" : "Jumelez un SenseCAP Indicator ou un reTerminal E1002 pour y afficher les mesures de votre station."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopple einen SenseCAP Indicator in diesem WLAN, um die Messwerte deiner Station darauf anzuzeigen."
+            "value" : "Kopple einen SenseCAP Indicator oder ein reTerminal E1002, um die Messwerte deiner Station darauf anzuzeigen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vincula un SenseCAP Indicator en esta red Wi-Fi para mostrar en él las lecturas de tu estación."
+            "value" : "Vincula un SenseCAP Indicator o un reTerminal E1002 para mostrar en él las lecturas de tu estación."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abbina un SenseCAP Indicator su questa rete Wi-Fi per mostrarvi le letture della tua stazione."
+            "value" : "Abbina un SenseCAP Indicator o un reTerminal E1002 per mostrarvi le letture della tua stazione."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koppel een SenseCAP Indicator op dit wifinetwerk om de metingen van je station erop te tonen."
+            "value" : "Koppel een SenseCAP Indicator of reTerminal E1002 om de metingen van je station erop te tonen."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pareie um SenseCAP Indicator nesta rede Wi-Fi para mostrar nele as leituras da sua estação."
+            "value" : "Pareie um SenseCAP Indicator ou reTerminal E1002 para mostrar nele as leituras da sua estação."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Emparelhe um SenseCAP Indicator nesta rede Wi-Fi para mostrar nele as leituras da sua estação."
+            "value" : "Emparelhe um SenseCAP Indicator ou reTerminal E1002 para mostrar nele as leituras da sua estação."
           }
         }
       }
@@ -10020,94 +10020,94 @@
         }
       }
     },
-    "The Indicator could not join that Wi-Fi network: %@" : {
+    "The device could not join that Wi-Fi network: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’Indicator n’a pas pu rejoindre ce réseau Wi-Fi : %@"
+            "value" : "L’appareil n’a pas pu rejoindre ce réseau Wi-Fi : %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Indicator konnte sich nicht mit diesem WLAN verbinden: %@"
+            "value" : "Das Gerät konnte sich nicht mit diesem WLAN verbinden: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Indicator no pudo conectarse a esa red Wi-Fi: %@"
+            "value" : "El dispositivo no pudo conectarse a esa red Wi-Fi: %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’Indicator non è riuscito a collegarsi a quella rete Wi-Fi: %@"
+            "value" : "Il dispositivo non è riuscito a collegarsi a quella rete Wi-Fi: %@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Indicator kon geen verbinding maken met dat wifinetwerk: %@"
+            "value" : "Het apparaat kon geen verbinding maken met dat wifinetwerk: %@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Indicator não conseguiu se conectar a essa rede Wi-Fi: %@"
+            "value" : "O dispositivo não conseguiu se conectar a essa rede Wi-Fi: %@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Indicator não conseguiu ligar-se a essa rede Wi-Fi: %@"
+            "value" : "O dispositivo não conseguiu ligar-se a essa rede Wi-Fi: %@"
           }
         }
       }
     },
-    "The Indicator rejected the SenseCAP credentials: %@" : {
+    "The device rejected the SenseCAP credentials: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’Indicator a refusé les identifiants SenseCAP : %@"
+            "value" : "L’appareil a refusé les identifiants SenseCAP : %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Indicator hat die SenseCAP-Zugangsdaten abgelehnt: %@"
+            "value" : "Das Gerät hat die SenseCAP-Zugangsdaten abgelehnt: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Indicator rechazó las credenciales de SenseCAP: %@"
+            "value" : "El dispositivo rechazó las credenciales de SenseCAP: %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’Indicator ha rifiutato le credenziali SenseCAP: %@"
+            "value" : "Il dispositivo ha rifiutato le credenziali SenseCAP: %@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Indicator heeft de SenseCAP-inloggegevens geweigerd: %@"
+            "value" : "Het apparaat heeft de SenseCAP-inloggegevens geweigerd: %@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Indicator rejeitou as credenciais do SenseCAP: %@"
+            "value" : "O dispositivo rejeitou as credenciais do SenseCAP: %@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Indicator rejeitou as credenciais do SenseCAP: %@"
+            "value" : "O dispositivo rejeitou as credenciais do SenseCAP: %@"
           }
         }
       }

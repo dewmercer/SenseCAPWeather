@@ -520,7 +520,7 @@ binding DashboardView passed in — that confirmationDialog is declared on
 DashboardView itself (not SettingsView), since it needs to still be visible
 once this sheet has closed.
 
-A third row, "Add SenseCAP Indicator," presents `AddIndicatorView.swift`
+A third row, "Add SenseCAP Indicator or reTerminal," presents `AddIndicatorView.swift`
 — a sheet that scans for a SenseCAP Indicator advertising over BLE in
 provisioning mode and pairs with it, pushing this app's saved SenseCAP
 credentials plus a Wi-Fi network/password the user enters. See

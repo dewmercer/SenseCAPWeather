@@ -1,0 +1,45 @@
+// reterminal/main/ui/pages.h
+// Purpose:
+//   The four pages and the full-screen notices.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+#pragma once
+
+#include <stdbool.h>
+#include <time.h>
+
+#include "model/snapshot.h"
+
+// The pages, in button order.
+typedef enum {
+    PAGE_DASHBOARD = 0,
+    PAGE_FORECAST,
+    PAGE_CHARTS,
+    PAGE_STATION,
+    PAGE_COUNT, // number of pages; not a page
+} page_t;
+
+// State of the device itself, as opposed to the station's.
+typedef struct {
+    time_t now;                          // Unix seconds
+    int battery_percent;                 // 0-100, or -1 if unknown
+    bool usb;                            // on USB power
+    wind_arrow_convention_t wind_arrows; // which way wind arrows point
+} page_context_t;
+
+// Draws a page into gfx's current buffer. Uses the current language and units.
+// page: below PAGE_COUNT. s: the data; tolerates every kind of missing value.
+// c: device state. Returns: nothing (void).
+void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c);
+
+// Draws a full-screen notice: a heading and a paragraph, both already translated.
+// Returns: nothing (void).
+void pages_draw_notice(const char *heading, const char *text);
+
+// The pages' own drawing functions, called by pages_draw() below the header.
+// top: first free y. s, c: as above. Return: nothing (void).
+void page_dashboard_draw(int top, const snapshot_t *s, const page_context_t *c);
+void page_forecast_draw(int top, const snapshot_t *s, const page_context_t *c);
+void page_charts_draw(int top, const snapshot_t *s, const page_context_t *c);
+void page_station_draw(int top, const snapshot_t *s, const page_context_t *c);

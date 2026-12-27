@@ -13,6 +13,7 @@ A multi-platform application that pulls weather data from the [SenseCAP Portal](
 | Windows app | Complete | [windows/README.md](windows/README.md) |
 | Android app | Complete; Indicator pairing not yet tested on hardware | [android/README.md](android/README.md) |
 | SenseCAP Indicator firmware (companion touchscreen display) | Complete, verified on hardware | [indicator/README.md](indicator/README.md) |
+| reTerminal E1002 firmware (e-paper display) | Complete, not yet tested on hardware | [reterminal/README.md](reterminal/README.md) |
 
 Every platform shows the station's latest readings as tiles with 24-hour charts, plus station cards: Sun & Moon (sunrise, sunset, moonrise, moonset, phase), Derived values (heat index, wind chill, degree days, evapotranspiration), Records (kept locally, so they outlast SenseCAP's ~3-month history), a Wind Rose (24 hours, 7 days or 30 days; 24 hours only on the Indicator), and an animated RainViewer Radar map. The web page and the iOS, macOS, watchOS, Windows and Android apps also show any National Weather Service alerts (watches, warnings, advisories) in force at the station's location. The watch shows the compact cards, and the Indicator everything but radar. iOS, macOS and watchOS also have WidgetKit widgets and complications, and Android a home-screen widget.
 
@@ -43,7 +44,7 @@ See [CLAUDE.md](CLAUDE.md) for commands (build/run/test) and architecture notes 
 
 The code here is under two licences:
 
-- **SenseCAP Indicator firmware** (everything in `indicator/`): [PolyForm Noncommercial 1.0.0](indicator/LICENSE). Free for noncommercial use; commercial use or distribution needs a separate written agreement with David Mercer. To ask for one, use this [GitHub repo](https://github.com/dewmercer/SenseCAPWeather). Indicator versions 1.0.0 to 1.3.0 remain available under MIT.
+- **SenseCAP Indicator and reTerminal firmware** (everything in `indicator/` and `reterminal/`): [PolyForm Noncommercial 1.0.0](indicator/LICENSE). Free for noncommercial use; commercial use or distribution needs a separate written agreement with David Mercer. To ask for one, use this [GitHub repo](https://github.com/dewmercer/SenseCAPWeather). Indicator versions 1.0.0 to 1.3.0 remain available under MIT.
 - **Everything else:** [MIT](LICENSE).
 
 Third-party parts keep their own licences. The Android app bundles third-party libraries under their own licences (Apache 2.0 and BSD 3-Clause); see [android/README.md](android/README.md#third-party-software).

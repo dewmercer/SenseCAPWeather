@@ -107,6 +107,7 @@ int main(void){
   OK(strcmp(tr("Sunrise"),"Sunrise")==0);
   i18n_set_language(I18N_DE); OK(strcmp(tr("Sunrise"),"Sonnenaufgang")==0); OK(strcmp(tr("Not in the table"),"Not in the table")==0);
   day_records_format_day(20757,20759,buf,sizeof buf); OK(strcmp(buf,"31. Okt.")==0); OK(strcmp(i18n_numeric_date_format(true),"%d.%m.%y")==0);
+  OK(strcmp(i18n_weekday(0),"So")==0&&strcmp(i18n_weekday(6),"Sa")==0&&strcmp(i18n_weekday(7),"So")==0);
   i18n_set_language(I18N_NL); OK(strcmp(tr("SW"),"ZW")==0);
   i18n_set_language(I18N_PT_BR); day_records_format_day(20000,20759,buf,sizeof buf); OK(strcmp(buf,"4 de out. de 2024")==0); OK(strcmp(tr("E"),"L")==0);
   i18n_set_language((i18n_lang_t)99); OK(i18n_language()==I18N_EN);

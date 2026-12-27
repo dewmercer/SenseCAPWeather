@@ -35,6 +35,18 @@ static const char *const MONTHS[I18N_LANG_COUNT][12] = {
     {"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."},
 };
 
+// Abbreviated weekday names per language, Sunday first.
+static const char *const WEEKDAYS[I18N_LANG_COUNT][7] = {
+    {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
+    {"dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."},
+    {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"},
+    {"dom", "lun", "mar", "mi\303\251", "jue", "vie", "s\303\241b"},
+    {"dom", "lun", "mar", "mer", "gio", "ven", "sab"},
+    {"zo", "ma", "di", "wo", "do", "vr", "za"},
+    {"dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "s\303\241b."},
+    {"dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "s\303\241b."},
+};
+
 // See i18n.h.
 void i18n_set_language(i18n_lang_t lang)
 {
@@ -134,4 +146,10 @@ const char *i18n_numeric_date_format(bool with_year)
     case I18N_NL: return with_year ? "%d-%m-%y" : "%d-%m";
     default: return with_year ? "%d/%m/%y" : "%d/%m";
     }
+}
+
+// See i18n.h.
+const char *i18n_weekday(int weekday)
+{
+    return WEEKDAYS[s_language][(weekday % 7 + 7) % 7];
 }

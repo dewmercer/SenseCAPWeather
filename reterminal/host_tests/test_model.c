@@ -1,0 +1,287 @@
+// reterminal/host_tests/test_model.c
+// Purpose:
+//   Host unit tests for the pure modules: time parsing, forecast, alerts, schedule, preferences and snapshot.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "format/forecast.h"
+#include "format/iso_time.h"
+#include "format/nws_alerts.h"
+#include "model/prefs.h"
+#include "model/schedule.h"
+#include "model/sensor_math.h"
+#include "model/snapshot.h"
+#include "model/tiles.h"
+#include "net/position.h"
+#include "ui/gfx.h"
+
+// Failed checks so far.
+static int s_failures = 0;
+// Counts and prints a failure unless the condition is true.
+#define OK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); s_failures++; } } while (0)
+// Counts and prints a failure unless a and b are within d.
+#define NEAR(a, b, d) OK(fabs((double)(a) - (double)(b)) <= (d))
+
+// Time parsing. Takes no arguments. Returns: nothing.
+static void test_iso_time(void)
+{
+    time_t t = 0;
+    int32_t day = 0;
+    OK(iso_time_parse("2024-02-29T00:00:00Z", &t, &day) && t == 1709164800 && day == 19782);
+    OK(iso_time_parse("2026-12-26T23:00:00-08:00", &t, &day) && t == 1798354800);
+    OK(day == iso_time_days(2026, 12, 26)); // the date as written, not the UTC one
+    OK(iso_time_parse("2026-12-26T05:30+05:30", &t, NULL) && t == 1798243200);
+    OK(iso_time_parse("2026-12-26T00:00:00.123Z", &t, NULL) && t == 1798243200);
+    OK(iso_time_parse("2026-12-26", &t, NULL) && t == 1798243200);
+    OK(!iso_time_parse("", &t, NULL) && !iso_time_parse(NULL, &t, NULL) && !iso_time_parse("2026-13-01", &t, NULL));
+    OK(!iso_time_parse("2026-12-26T25:00Z", &t, NULL) && !iso_time_parse("2026-12-26 junk", &t, NULL));
+}
+
+// Forecast icons and parsing. Takes no arguments. Returns: nothing.
+static void test_forecast(void)
+{
+    OK(forecast_icon_for_text("Chance Showers And Thunderstorms", true) == FORECAST_ICON_STORM);
+    OK(forecast_icon_for_text("Mostly Cloudy", false) == FORECAST_ICON_CLOUD_MOON);
+    OK(forecast_icon_for_text("Partly Sunny", true) == FORECAST_ICON_CLOUD_SUN);
+    OK(forecast_icon_for_text(NULL, false) == FORECAST_ICON_MOON);
+    OK(forecast_icon_for_wmo(63, true) == FORECAST_ICON_RAIN && forecast_icon_for_wmo(1234, true) == FORECAST_ICON_SUN);
+
+    char daily[64], hourly[64];
+    OK(forecast_parse_nws_points("{\"properties\":{\"forecast\":\"https://a/f\",\"forecastHourly\":\"https://a/h\"}}", daily, hourly, 64));
+    OK(strcmp(daily, "https://a/f") == 0 && strcmp(hourly, "https://a/h") == 0);
+    OK(!forecast_parse_nws_points("{\"title\":\"Data Unavailable For Requested Point\"}", daily, hourly, 64));
+
+    // 30 hourly periods from 08:00Z; `now` is 09:30Z, so the first is over.
+    static char json[16384];
+    size_t n = (size_t)snprintf(json, sizeof json, "{\"properties\":{\"periods\":[");
+    for (int i = 0; i < 30; i++) {
+        n += (size_t)snprintf(json + n, sizeof json - n,
+            "%s{\"startTime\":\"2026-12-%02dT%02d:00:00+00:00\",\"isDaytime\":true,\"temperature\":%d,\"temperatureUnit\":\"F\","
+            "\"probabilityOfPrecipitation\":{\"value\":%s},\"windSpeed\":\"5 to 10 mph\",\"windDirection\":\"SW\",\"shortForecast\":\"Rain\"}",
+            i ? "," : "", 26 + (8 + i) / 24, (8 + i) % 24, 40 + i, i == 3 ? "80" : i == 1 ? "null" : "20");
+    }
+    snprintf(json + n, sizeof json - n, "]}}");
+    time_t now = 0;
+    iso_time_parse("2026-12-26T09:30:00Z", &now, NULL);
+    forecast_t f = {0};
+    OK(forecast_parse_nws_hourly(json, now, &f) && f.hour_count == FORECAST_HOURS);
+    OK(f.hours[0].temp_f == 41 && f.hours[1].temp_f == 44 && f.hours[7].temp_f == 62);
+    OK(f.hours[0].pop == 80 && f.hours[1].pop == 20); // the highest of the three hours
+    OK(f.hours[0].wind_mph == 10 && strcmp(f.hours[0].wind_dir, "SW") == 0 && f.hours[0].icon == FORECAST_ICON_RAIN);
+    OK(!forecast_parse_nws_hourly("not json", now, &f) && f.hour_count == 0);
+
+    OK(forecast_parse_nws_daily("{\"properties\":{\"periods\":["
+        "{\"startTime\":\"2026-12-26T18:00:00-08:00\",\"isDaytime\":false,\"temperature\":35,\"temperatureUnit\":\"F\",\"windSpeed\":\"5 mph\",\"windDirection\":\"N\",\"shortForecast\":\"Clear\"},"
+        "{\"startTime\":\"2026-12-27T06:00:00-08:00\",\"isDaytime\":true,\"temperature\":10,\"temperatureUnit\":\"C\",\"windSpeed\":\"15 mph\",\"windDirection\":\"SSW\",\"shortForecast\":\"Snow\"},"
+        "{\"startTime\":\"2026-12-27T18:00:00-08:00\",\"isDaytime\":false,\"temperature\":30,\"temperatureUnit\":\"F\",\"windSpeed\":\"5 mph\",\"windDirection\":\"N\",\"shortForecast\":\"Clear\"}]}}", &f));
+    OK(f.day_count == 2 && f.days[0].high_f == FORECAST_NONE && f.days[0].low_f == 35 && f.days[0].icon == FORECAST_ICON_MOON);
+    OK(f.days[1].high_f == 50 && f.days[1].low_f == 30 && f.days[1].icon == FORECAST_ICON_SNOW && f.days[1].wind_mph == 15);
+
+    // Local times at UTC+1; the last hour is past the model's horizon.
+    iso_time_parse("2026-12-26T09:10:00Z", &now, NULL);
+    OK(forecast_parse_open_meteo("{\"utc_offset_seconds\":3600,\"hourly\":{\"time\":[\"2026-12-26T10:00\",\"2026-12-26T11:00\",\"2026-12-26T12:00\",\"2026-12-26T13:00\",\"2026-12-26T16:00\"],"
+        "\"temperature_2m\":[40.4,41,42,43.6,null],\"weather_code\":[3,3,3,95,null],\"is_day\":[1,1,1,0,0],\"precipitation_probability\":[0,10,5,60,null],"
+        "\"wind_speed_10m\":[5.2,5,5,9.9,null],\"wind_direction_10m\":[359,0,0,225,null]},"
+        "\"daily\":{\"time\":[\"2026-12-26\",\"2026-12-27\"],\"weather_code\":[61,null],\"temperature_2m_max\":[45.5,null],\"temperature_2m_min\":[33.2,null],\"wind_speed_10m_max\":[12,null],\"wind_direction_10m_dominant\":[180,null]}}", now, &f));
+    OK(f.hour_count == 2 && f.hours[0].time == 1798275600 && f.hours[0].temp_f == 40 && f.hours[0].pop == 10);
+    OK(strcmp(f.hours[0].wind_dir, "N") == 0 && strcmp(f.hours[1].wind_dir, "SW") == 0 && f.hours[1].icon == FORECAST_ICON_STORM);
+    OK(f.day_count == 1 && f.days[0].high_f == 46 && f.days[0].day == iso_time_days(2026, 12, 26));
+    OK(!forecast_parse_open_meteo("{\"error\":true}", now, &f));
+}
+
+// Alert filtering and order. Takes no arguments. Returns: nothing.
+static void test_alerts(void)
+{
+    time_t now = 0;
+    iso_time_parse("2026-12-26T12:00:00Z", &now, NULL);
+    nws_alerts_t a;
+    nws_alerts_parse("{\"features\":["
+        "{\"properties\":{\"event\":\"Wind Advisory\",\"headline\":\"h\",\"severity\":\"Moderate\",\"onset\":\"2026-12-26T14:00:00Z\",\"ends\":\"2026-12-27T00:00:00Z\"}},"
+        "{\"properties\":{\"event\":\"Wind Advisory\",\"headline\":\"h\",\"severity\":\"Moderate\"}},"
+        "{\"properties\":{\"event\":\"Old\",\"severity\":\"Extreme\",\"ends\":\"2026-12-26T11:00:00Z\"}},"
+        "{\"properties\":{\"event\":\"Gone\",\"severity\":\"Extreme\",\"messageType\":\"Cancel\"}},"
+        "{\"properties\":{\"event\":\"  \",\"severity\":\"Extreme\"}},"
+        "{\"properties\":{\"event\":\"Flood Watch\",\"severity\":\"Moderate\",\"onset\":\"2026-12-26T13:00:00Z\"}},"
+        "{\"properties\":{\"event\":\"Statement\"}},"
+        "{\"properties\":{\"event\":\"Storm Warning\",\"severity\":\"Severe\"}}]}", now, &a);
+    OK(a.total == 4 && a.shown == 3);
+    OK(strcmp(a.items[0].event, "Storm Warning") == 0 && strcmp(a.items[1].event, "Flood Watch") == 0);
+    OK(strcmp(a.items[2].event, "Wind Advisory") == 0 && a.items[2].ends == 1798329600);
+    nws_alerts_parse("oops", now, &a);
+    OK(a.total == 0 && a.shown == 0);
+}
+
+// Timing rules. Takes no arguments. Returns: nothing.
+static void test_schedule(void)
+{
+    time_t noon = 1798286400; // 2026-12-26 12:00 UTC
+    OK(schedule_fetch_interval_s(true, noon, 0) == 300 && schedule_fetch_interval_s(false, noon, 0) == 1800);
+    OK(schedule_fetch_interval_s(false, noon, 10 * 3600) == 3600);     // 22:00 local
+    OK(schedule_fetch_interval_s(false, noon, 10 * 3600 - 1) == 1800); // 21:59:59
+    OK(schedule_fetch_interval_s(false, noon, -6 * 3600 - 1) == 3600); // 05:59:59
+    OK(schedule_fetch_interval_s(false, noon, -6 * 3600) == 1800);     // 06:00
+    OK(schedule_seconds_to_fetch(false, noon, 0, 0) == 0 && schedule_seconds_to_fetch(false, noon, 0, noon + 9) == 0);
+    OK(schedule_seconds_to_fetch(false, noon, 0, noon - 600) == 1200 && schedule_seconds_to_fetch(false, noon, 0, noon - 9999) == 0);
+    OK(schedule_should_draw(true, false, noon, 0) && !schedule_should_draw(true, true, noon, noon - 899));
+    OK(schedule_should_draw(true, true, noon, noon - 900) && schedule_should_draw(false, true, noon, noon - 60));
+    OK(!schedule_should_draw(false, false, noon, noon - 3600) && schedule_should_draw(false, false, noon, noon - 86400));
+    OK(schedule_battery_empty(false, 4) && !schedule_battery_empty(false, 5));
+    OK(!schedule_battery_empty(true, 1) && !schedule_battery_empty(false, -1));
+}
+
+// Pairing settings. Takes no arguments. Returns: nothing.
+static void test_prefs(void)
+{
+    static prefs_t p;
+    const char *full = "{\"temperature\":\"celsius\",\"pressure\":\"hPa\",\"speed\":\"kph\",\"rain\":\"in\",\"tileOrder\":\"4105,4097\","
+                       "\"hiddenTiles\":\"4099\",\"forecastModel\":\"ecmwf_ifs025\",\"windArrowConvention\":\"to\"}";
+    OK(prefs_parse(full, strlen(full), &p));
+    OK(p.units.temperature == UNIT_TEMPERATURE_CELSIUS && p.units.pressure == UNIT_PRESSURE_HPA);
+    OK(p.units.speed == UNIT_SPEED_KPH && p.units.rain == UNIT_RAIN_INCHES && p.wind_arrows == WIND_ARROWS_TO);
+    OK(strcmp(p.forecast_model, "ecmwf_ifs025") == 0 && strcmp(p.tile_order, "4105,4097") == 0 && strcmp(p.hidden, "4099") == 0);
+    const char *odd = "{\"temperature\":\"kelvin\",\"speed\":7,\"forecastModel\":\"automatic\"}";
+    OK(prefs_parse(odd, strlen(odd), &p));
+    OK(p.units.temperature == UNIT_TEMPERATURE_FAHRENHEIT && p.units.speed == UNIT_SPEED_KNOTS && p.forecast_model[0] == '\0');
+    OK(!prefs_parse("[1]", 3, &p) && !prefs_parse("", 0, &p) && !prefs_parse(full, 20, &p) && !prefs_parse(full, 513, &p));
+    const char *cursor = "4097,,much_too_long_for_it,4105";
+    char id[8];
+    OK(prefs_next_id(&cursor, id, sizeof id) && strcmp(id, "4097") == 0);
+    OK(prefs_next_id(&cursor, id, sizeof id) && strcmp(id, "4105") == 0);
+    OK(!prefs_next_id(&cursor, id, sizeof id));
+}
+
+// Chart reduction. Takes no arguments. Returns: nothing.
+static void test_snapshot(void)
+{
+    const time_t end = 1798286400;
+    sensecap_history_point_t p[] = {{end - 90000, 500}, {end - 86399, 101000}, {end - 1200, 101325}, {end - 60, 100900}, {end, 101100}};
+    static snapshot_t s;
+    snapshot_series_build(p, 5, end, &s.pressure);
+    double v = 0;
+    OK(snapshot_series_value(&s.pressure, 0, &v)); NEAR(v, 101000, 0.1);
+    OK(!snapshot_series_value(&s.pressure, 1, &v));
+    OK(snapshot_series_value(&s.pressure, 94, &v)); NEAR(v, 101325, 0.1);
+    OK(snapshot_series_value(&s.pressure, 95, &v)); NEAR(v, 101100, 0.1); // the slot's last reading
+    snapshot_series_build(p, 1, end, &s.pressure);
+    OK(!s.pressure.valid); // only a reading from before the window
+    sensecap_history_point_t flat[] = {{end - 5000, 3}, {end, 3}};
+    snapshot_series_build(flat, 2, end, &s.rain);
+    OK(snapshot_series_value(&s.rain, 95, &v)); NEAR(v, 3, 1e-6);
+
+    sensecap_history_point_t d[] = {{end - 86000, 350}, {end - 85900, 10}, {end - 10, 90}}, w[] = {{end - 10, 6}};
+    snapshot_arrows_build(d, 3, w, 1, end, &s);
+    OK(s.arrow_count == 2 && s.arrows[0].degrees == 0 && s.arrows[0].band == -1 && s.arrows[0].slot == 0);
+    OK(s.arrows[1].degrees == 90 && s.arrows[1].band == 2 && s.arrows[1].slot == SNAPSHOT_ARROWS - 1);
+    s.tile_count = 1;
+    strcpy(s.tiles[0].id, "4097");
+    OK(snapshot_tile(&s, "4097") == &s.tiles[0] && snapshot_tile(&s, "4098") == NULL);
+}
+
+// Pixel packing, clipping and text. Takes no arguments. Returns: nothing.
+static void test_gfx(void)
+{
+    static uint8_t picture[GFX_BYTES];
+    gfx_set_target(picture);
+    gfx_clear(INK_WHITE);
+    OK(picture[0] == 0x11 && picture[GFX_BYTES - 1] == 0x11);
+    uint32_t blank = gfx_hash();
+    gfx_pixel(0, 0, INK_GREEN); // the left pixel goes in the high half
+    gfx_pixel(1, 0, INK_BLUE);
+    gfx_pixel(GFX_WIDTH - 1, GFX_HEIGHT - 1, INK_RED);
+    OK(picture[0] == 0x65 && picture[GFX_BYTES - 1] == 0x13);
+    OK(gfx_get(0, 0) == INK_GREEN && gfx_get(1, 0) == INK_BLUE && gfx_hash() != blank);
+    gfx_clear(INK_WHITE);
+    gfx_pixel(-1, 5, INK_RED);
+    gfx_pixel(GFX_WIDTH, 5, INK_RED);
+    gfx_pixel(5, GFX_HEIGHT, INK_RED);
+    OK(gfx_hash() == blank);
+    OK(gfx_text_width(&FONT_18, "\xC3\xA9") > 0 && gfx_text_width(&FONT_18, "\xF0\x9F\x98\x80") == 0);
+    OK(gfx_text_width(&FONT_18, "a\xC3") == gfx_text_width(&FONT_18, "a")); // cut mid-character
+    OK(gfx_text_wrap(0, 50, 100, 2, &FONT_18, INK_BLACK, ALIGN_LEFT, "one two three four five six seven") == 2);
+    OK(gfx_text_wrap(0, 50, 60, 3, &FONT_18, INK_BLACK, ALIGN_LEFT, "Windgeschwindigkeit") == 1);
+    bool inside = true;
+    for (int x = 100; x < 200; x++) {
+        for (int y = 0; y < 100; y++) inside = inside && gfx_get(x, y) == INK_WHITE;
+    }
+    OK(inside); // nothing drawn past the width asked for
+}
+
+// A saved order for test_tiles(): wind, then air quality.
+// id: tile ID. Returns: its position, or -1.
+static int saved_rank(const char *id)
+{
+    return strcmp(id, "4105") == 0 ? 0 : strcmp(id, "air_quality") == 0 ? 1 : -1;
+}
+
+// Hidden tiles for test_tiles(): the temperature and light.
+// id: tile ID. Returns: true if hidden.
+static bool is_hidden(const char *id)
+{
+    return strcmp(id, "4097") == 0 || strcmp(id, "4099") == 0;
+}
+
+// Tile order, hiding and overflow.
+static void test_tiles(void)
+{
+    snapshot_tile_t tiles[] = {{.id = "indoor_humidity"}, {.id = "indoor_temp"}, {.id = "air_quality"}, {.id = "9999"},
+                               {.id = "4099"},            {.id = "4105"},        {.id = "4098"},        {.id = "4097"}};
+    const char *expected[] = {"4105", "air_quality", "4097", "4098", "9999", "indoor_temp", "indoor_humidity"};
+    size_t n = tiles_arrange(tiles, 8, saved_rank, is_hidden);
+    OK(n == 7);
+    for (size_t i = 0; i < 7; i++) OK(strcmp(tiles[i].id, expected[i]) == 0);
+
+    static snapshot_t s;
+    snapshot_tile_t many[SNAPSHOT_TILES_MAX + 2] = {{.id = "1"}};
+    strcpy(many[SNAPSHOT_TILES_MAX + 1].id, "4097");
+    tiles_store(many, SNAPSHOT_TILES_MAX + 2, &s);
+    OK(s.tile_count == SNAPSHOT_TILES_MAX && snapshot_tile(&s, "4097") != NULL && snapshot_tile(&s, "1") != NULL);
+    tiles_store(many, 1, &s);
+    OK(s.tile_count == 1);
+}
+
+// Battery level, SHT40 decoding and redraws after failures.
+static void test_device(void)
+{
+    OK(battery_percent(0) == -1 && battery_percent(2499) == -1 && battery_percent(2500) == 0);
+    OK(battery_percent(4300) == 100 && battery_percent(4200) == 100 && battery_percent(3820) == 50);
+    OK(battery_percent(3805) == 45 && battery_percent(3000) == 0);
+    bool falling = true;
+    for (int mv = 2501; mv < 4300; mv++) falling = falling && battery_percent(mv) >= battery_percent(mv - 1);
+    OK(falling);
+
+    float c = 0, h = 0;
+    // 0xBEEF has checksum 0x92, the datasheet's example.
+    OK(sht4x_decode((const uint8_t[]){0xBE, 0xEF, 0x92, 0xBE, 0xEF, 0x92}, &c, &h));
+    OK(fabsf(c - 85.523f) < 0.01f && fabsf(h - 87.231f) < 0.01f);
+    OK(!sht4x_decode((const uint8_t[]){0xBE, 0xEF, 0x92, 0xBE, 0xEE, 0x92}, &c, &h));
+
+    char position[POSITION_BYTES];
+    OK(strcmp(position_format(39.7456, -97.0892, position), "39.7456,-97.0892") == 0);
+    OK(strcmp(position_format(40.10004, -100, position), "40.1,-100") == 0);
+    OK(strcmp(position_format(-0.00001, 0, position), "-0,0") == 0);
+
+    OK(!schedule_should_draw_failure(2, false, 1000, 900) && schedule_should_draw_failure(3, false, 1000, 900));
+    OK(!schedule_should_draw_failure(4, true, 1000, 900) && schedule_should_draw_failure(4, true, 90000, 900));
+    OK(schedule_should_draw_failure(1, false, 1000, 0)); // nothing on the screen yet
+}
+
+// Runs every test. Takes no arguments. Returns: 0 if all passed, else 1.
+int main(void)
+{
+    test_iso_time();
+    test_forecast();
+    test_alerts();
+    test_schedule();
+    test_prefs();
+    test_snapshot();
+    test_gfx();
+    test_tiles();
+    test_device();
+    printf("snapshot_t: %zu of %d bytes\n", sizeof(snapshot_t), SNAPSHOT_MAX_BYTES);
+    printf(s_failures ? "%d FAILED\n" : "all passed\n", s_failures);
+    return s_failures != 0;
+}

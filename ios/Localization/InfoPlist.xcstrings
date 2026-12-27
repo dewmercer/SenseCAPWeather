@@ -116,49 +116,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird verwendet, um einen SenseCAP Indicator per Bluetooth zu finden und zu koppeln, damit er mit deinem WLAN und deiner SenseCAP-Station eingerichtet werden kann (Einstellungen → SenseCAP Indicator hinzufügen)."
+            "value" : "Wird verwendet, um einen SenseCAP Indicator oder ein reTerminal per Bluetooth zu finden und zu koppeln, damit er mit deinem WLAN und deiner SenseCAP-Station eingerichtet werden kann (Einstellungen → SenseCAP Indicator oder reTerminal hinzufügen)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Used to find and pair with a SenseCAP Indicator over Bluetooth so it can be set up with your Wi-Fi network and SenseCAP station (Settings → Add SenseCAP Indicator)."
+            "value" : "Used to find and pair with a SenseCAP Indicator or reTerminal over Bluetooth so it can be set up with your Wi-Fi network and SenseCAP station (Settings → Add SenseCAP Indicator or reTerminal)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se usa para encontrar y vincular un SenseCAP Indicator por Bluetooth y configurarlo con tu red Wi-Fi y tu estación SenseCAP (Ajustes → Añadir SenseCAP Indicator)."
+            "value" : "Se usa para encontrar y vincular un SenseCAP Indicator o reTerminal por Bluetooth y configurarlo con tu red Wi-Fi y tu estación SenseCAP (Ajustes → Añadir SenseCAP Indicator o reTerminal)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sert à trouver et à jumeler un SenseCAP Indicator par Bluetooth afin de le configurer avec votre réseau Wi-Fi et votre station SenseCAP (Réglages → Ajouter un SenseCAP Indicator)."
+            "value" : "Sert à trouver et à jumeler un SenseCAP Indicator ou reTerminal par Bluetooth afin de le configurer avec votre réseau Wi-Fi et votre station SenseCAP (Réglages → Ajouter un SenseCAP Indicator ou reTerminal)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serve a trovare e abbinare un SenseCAP Indicator via Bluetooth per configurarlo con la tua rete Wi-Fi e la tua stazione SenseCAP (Impostazioni → Aggiungi SenseCAP Indicator)."
+            "value" : "Serve a trovare e abbinare un SenseCAP Indicator o reTerminal via Bluetooth per configurarlo con la tua rete Wi-Fi e la tua stazione SenseCAP (Impostazioni → Aggiungi SenseCAP Indicator o reTerminal)."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wordt gebruikt om een SenseCAP Indicator via Bluetooth te vinden en te koppelen, zodat hij met je wifinetwerk en SenseCAP-station kan worden ingesteld (Instellingen → SenseCAP Indicator toevoegen)."
+            "value" : "Wordt gebruikt om een SenseCAP Indicator of reTerminal via Bluetooth te vinden en te koppelen, zodat hij met je wifinetwerk en SenseCAP-station kan worden ingesteld (Instellingen → SenseCAP Indicator of reTerminal toevoegen)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usado para encontrar e parear um SenseCAP Indicator por Bluetooth para configurá-lo com sua rede Wi-Fi e sua estação SenseCAP (Ajustes → Adicionar SenseCAP Indicator)."
+            "value" : "Usado para encontrar e parear um SenseCAP Indicator ou reTerminal por Bluetooth para configurá-lo com sua rede Wi-Fi e sua estação SenseCAP (Ajustes → Adicionar SenseCAP Indicator ou reTerminal)."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilizado para encontrar e emparelhar um SenseCAP Indicator por Bluetooth, para o configurar com a sua rede Wi-Fi e a sua estação SenseCAP (Definições → Adicionar SenseCAP Indicator)."
+            "value" : "Utilizado para encontrar e emparelhar um SenseCAP Indicator ou reTerminal por Bluetooth, para o configurar com a sua rede Wi-Fi e a sua estação SenseCAP (Definições → Adicionar SenseCAP Indicator ou reTerminal)."
           }
         }
       }

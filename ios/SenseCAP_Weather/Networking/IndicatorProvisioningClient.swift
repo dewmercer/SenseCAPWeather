@@ -1,7 +1,7 @@
 // ios/SenseCAP_Weather/Networking/IndicatorProvisioningClient.swift
 //
 // Purpose:
-//   IndicatorProvisioningClient, which finds SenseCAP Indicators over BLE and
+//   IndicatorProvisioningClient, which finds SenseCAP Indicators and reTerminals over BLE and
 //   sends them the SenseCAP and Wi-Fi credentials, with its errors and helpers.
 //
 // Copyright (c) 2026 David Mercer
@@ -20,10 +20,35 @@ import ESPProvision
 struct DiscoveredIndicator: Identifiable {
     /// `Identifiable` conformance: the advertised BLE name.
     var id: String { name }
-    /// The advertised BLE device name, "PROV_xxxxxx".
+    /// The advertised BLE device name: "PROV_xxxxxx", or "PROV_E1002_xxxxxx" for a reTerminal E1002.
     let name: String
     /// The ESPProvision handle used to connect to and provision the device.
     let device: ESPDevice
+
+    /// The name to show the user.
+    var displayName: String { PairableDeviceName.display(name) }
+}
+
+/// Tells the two kinds of device that can be paired apart by the name they advertise.
+enum PairableDeviceName {
+    /// How a reTerminal E1002's name starts (NAME_PREFIX in
+    /// reterminal/main/app_main.c). The second underscore keeps it distinct
+    /// from an Indicator's "PROV_" and six digits.
+    private static let reTerminalPrefix = "PROV_E1002_"
+
+    /// Whether a device is a reTerminal E1002.
+    /// - Parameter name: The advertised name.
+    /// - Returns: False for an Indicator.
+    static func isReTerminal(_ name: String) -> Bool {
+        name.hasPrefix(reTerminalPrefix)
+    }
+
+    /// The name to show, matching the one on the device's setup screen.
+    /// - Parameter name: The advertised name.
+    /// - Returns: "reTerminal E1002 (A1B2C3)", or an Indicator's name unchanged.
+    static func display(_ name: String) -> String {
+        isReTerminal(name) ? "reTerminal E1002 (\(name.dropFirst(reTerminalPrefix.count)))" : name
+    }
 }
 
 /// Failure modes `IndicatorProvisioningClient.provision(_:ssid:passPhrase:to:)`
@@ -49,11 +74,11 @@ enum IndicatorProvisioningError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .connectionFailed(let message):
-            return String(localized: "Could not connect to the Indicator: \(message)")
+            return String(localized: "Could not connect to the device: \(message)")
         case .credentialsRejected(let message):
-            return String(localized: "The Indicator rejected the SenseCAP credentials: \(message)")
+            return String(localized: "The device rejected the SenseCAP credentials: \(message)")
         case .wifiProvisioningFailed(let message):
-            return String(localized: "The Indicator could not join that Wi-Fi network: \(message)")
+            return String(localized: "The device could not join that Wi-Fi network: \(message)")
         }
     }
 }
@@ -189,6 +214,9 @@ final class IndicatorProvisioningClient: NSObject {
     func provision(_ credentials: Credentials, ssid: String, passPhrase: String, to indicator: DiscoveredIndicator) async throws {
         let device = indicator.device
         try await connect(device)
+        if PairableDeviceName.isReTerminal(indicator.name) {
+            await sendPreferences(to: device)
+        }
         try await sendCredentials(credentials, to: device)
         try await provisionWiFi(ssid: ssid, passPhrase: passPhrase, on: device)
     }
@@ -230,6 +258,21 @@ final class IndicatorProvisioningClient: NSObject {
                 case .disconnected:
                     resume.resume(throwing: IndicatorProvisioningError.connectionFailed(String(localized: "Disconnected before pairing finished.")))
                 }
+            }
+        }
+    }
+
+    /// Sends this app's display settings to a reTerminal E1002. They're a
+    /// convenience, so a failure is ignored: pairing goes on and the device
+    /// uses its defaults.
+    /// - Parameter device: The already-connected reTerminal.
+    private func sendPreferences(to device: ESPDevice) async {
+        guard let payload = DevicePreferencesMessage.encode(DevicePreferencesMessage.fields()) else { return }
+        _ = try? await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let resume = ResumeOnce(continuation)
+            // `@Sendable` for the same reason as in `connect(_:)`.
+            device.sendData(path: DevicePreferencesMessage.endpointName, data: payload) { @Sendable _, _ in
+                resume.resume(returning: ())
             }
         }
     }

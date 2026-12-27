@@ -25,7 +25,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Used to find and pair with a SenseCAP Indicator over Bluetooth so it can be set up with your Wi-Fi network and SenseCAP station (Settings → Add SenseCAP Indicator).</string>
+	<string>Used to find and pair with a SenseCAP Indicator or reTerminal over Bluetooth so it can be set up with your Wi-Fi network and SenseCAP station (Settings → Add SenseCAP Indicator or reTerminal).</string>
 	<key>NSCameraUsageDescription</key>
 	<string>SenseCAP Weather doesn't use the camera. This permission is only listed because the SenseCAP Indicator pairing library includes a QR-code scanner the app never opens.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

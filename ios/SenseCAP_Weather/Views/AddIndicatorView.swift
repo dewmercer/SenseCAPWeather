@@ -1,7 +1,7 @@
 // ios/SenseCAP_Weather/Views/AddIndicatorView.swift
 //
 // Purpose:
-//   The sheet that pairs a SenseCAP Indicator over BLE: discovery list and the Wi-Fi
+//   The sheet that pairs a SenseCAP Indicator or reTerminal E1002 over BLE: discovery list and the Wi-Fi
 //   credentials step.
 //
 // Copyright (c) 2026 David Mercer
@@ -10,7 +10,7 @@
 import SwiftUI
 
 /// Discovery/pairing sheet for a SenseCAP Indicator — presented from
-/// SettingsView's "Add SenseCAP Indicator" row. Scans for Indicators
+/// SettingsView's "Add SenseCAP Indicator or reTerminal" row. Scans for Indicators
 /// advertising over BLE in provisioning mode
 /// (IndicatorProvisioningClient.swift) and, once one is picked, collects
 /// the Wi-Fi network to join before sending it that plus this app's
@@ -39,19 +39,19 @@ struct AddIndicatorView: View {
             List {
                 if client.discovered.isEmpty {
                     ContentUnavailableView(
-                        client.isScanning ? String(localized: "Looking for Indicators…") : String(localized: "No Indicators Found"),
+                        client.isScanning ? String(localized: "Looking for devices…") : String(localized: "No Devices Found"),
                         systemImage: "antenna.radiowaves.left.and.right",
-                        description: Text("Make sure your SenseCAP Indicator is powered on and showing \"Set Up SenseCAP Indicator\" on its screen.")
+                        description: Text("Make sure your SenseCAP Indicator or reTerminal E1002 is powered on and showing its setup screen.")
                     )
                 } else {
                     ForEach(client.discovered) { indicator in
                         NavigationLink(value: indicator) {
-                            Label(indicator.name, systemImage: "sun.max.fill")
+                            Label(indicator.displayName, systemImage: "sun.max.fill")
                         }
                     }
                 }
             }
-            .navigationTitle("Add SenseCAP Indicator")
+            .navigationTitle("Add SenseCAP Indicator or reTerminal")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: DiscoveredIndicator.self) { indicator in
                 WiFiCredentialsStep(client: client, indicator: indicator) {
@@ -114,7 +114,7 @@ private struct WiFiCredentialsStep: View {
                     .autocorrectionDisabled()
                 SecureField("Wi-Fi Password", text: $password)
             } footer: {
-                Text("\(indicator.name) will join this network to reach SenseCAP.")
+                Text("\(indicator.displayName) will join this network to reach SenseCAP.")
             }
             Section {
                 Button {
@@ -131,7 +131,7 @@ private struct WiFiCredentialsStep: View {
                 .disabled(ssid.isEmpty || isPairing)
             }
         }
-        .navigationTitle(indicator.name)
+        .navigationTitle(indicator.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .disabled(isPairing)
         .alert(

@@ -527,7 +527,7 @@ credentials AND this app's own SenseCAP credentials
    device's Wi-Fi station MAC, so multiple Indicators stay distinguishable)
    and registers a custom protocomm endpoint (`"sensecap-creds"`) alongside
    the component's own built-in Wi-Fi-config endpoint. The iOS app's
-   Settings screen has an "Add SenseCAP Indicator" row
+   Settings screen has an "Add SenseCAP Indicator or reTerminal" row
    (`ios/SenseCAP_Weather/Views/AddIndicatorView.swift`) that scans for
    `PROV_`-prefixed BLE devices, connects (gated by a proof-of-possession
    string both sides hardcode — see `PROVISIONING_POP`/

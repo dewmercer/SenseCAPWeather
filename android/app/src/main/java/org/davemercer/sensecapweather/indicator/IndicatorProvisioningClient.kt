@@ -65,7 +65,10 @@ class IndicatorProvisioningException(message: String) : Exception(message)
  * @property device the Bluetooth device to connect to.
  * @property serviceUuid the first service UUID it advertises, needed to connect.
  */
-data class DiscoveredIndicator(val name: String, val device: BluetoothDevice, val serviceUuid: String)
+data class DiscoveredIndicator(val name: String, val device: BluetoothDevice, val serviceUuid: String) {
+    /** The name to show the user. */
+    val displayName: String get() = PairableDeviceName.display(name)
+}
 
 /**
  * Pairs a SenseCAP Indicator over Espressif's BLE wifi_provisioning/protocomm protocol — the Android counterpart of
@@ -138,14 +141,16 @@ class IndicatorProvisioningClient(private val context: Context) {
      * @param ssid Wi-Fi network name the Indicator should join.
      * @param passPhrase that network's password.
      * @param indicator the scanned device to pair.
+     * @param preferences the settings message ([DevicePreferencesMessage]); sent only to a reTerminal E1002.
      * @throws IndicatorProvisioningException with a translated message when connecting, sending the credentials or
      *     joining Wi-Fi fails.
      */
-    suspend fun provision(credentials: Credentials, ssid: String, passPhrase: String, indicator: DiscoveredIndicator) {
+    suspend fun provision(credentials: Credentials, ssid: String, passPhrase: String, indicator: DiscoveredIndicator, preferences: ByteArray) {
         val device = manager.createESPDevice(ESPConstants.TransportType.TRANSPORT_BLE, ESPConstants.SecurityType.SECURITY_1)
         device.proofOfPossession = PROOF_OF_POSSESSION
         try {
             connect(device, indicator)
+            if (PairableDeviceName.isReTerminal(indicator.name)) sendPreferences(device, preferences)
             sendCredentials(device, credentials)
             provisionWiFi(device, ssid, passPhrase)
         } finally {
@@ -185,6 +190,28 @@ class IndicatorProvisioningClient(private val context: Context) {
         EventBus.getDefault().register(subscriber)
         continuation.invokeOnCancellation { runCatching { EventBus.getDefault().unregister(subscriber) } }
         device.connectBLEDevice(indicator.device, indicator.serviceUuid)
+    }
+
+    /**
+     * Sends the display settings to a reTerminal E1002. They're a convenience, so a failure is ignored: pairing goes on
+     * and the device uses its defaults.
+     * @param device a connected reTerminal.
+     * @param message from [DevicePreferencesMessage.encode].
+     */
+    private suspend fun sendPreferences(device: ESPDevice, message: ByteArray) = suspendCancellableCoroutine { continuation ->
+        device.sendDataToCustomEndPoint(DevicePreferencesMessage.ENDPOINT, message, object : ResponseListener {
+            /**
+             * The device answered; whether it accepted the settings doesn't matter here.
+             * @param returnData the reply (ignored).
+             */
+            override fun onSuccess(returnData: ByteArray?) { if (continuation.isActive) continuation.resume(Unit) }
+
+            /**
+             * The send itself failed.
+             * @param e the cause (ignored).
+             */
+            override fun onFailure(e: Exception) { if (continuation.isActive) continuation.resume(Unit) }
+        })
     }
 
     /**

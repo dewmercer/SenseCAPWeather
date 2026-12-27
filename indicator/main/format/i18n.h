@@ -99,3 +99,8 @@ void i18n_format_month_day(int month0, int day, int year, char *out, size_t out_
 // ("%d/%m/%y", German "%d.%m.%y", Dutch "%d-%m-%y"); with_year false drops
 // the year ("%m/%d", "%d/%m", "%d.%m.", "%d-%m"). Returns: a string literal.
 const char *i18n_numeric_date_format(bool with_year);
+
+// A weekday's usual short name in the current language, e.g. "Tue", "mar.".
+// weekday: 0 (Sunday) .. 6 (Saturday), like struct tm's tm_wday; other values wrap.
+// Returns: a string literal, never NULL.
+const char *i18n_weekday(int weekday);

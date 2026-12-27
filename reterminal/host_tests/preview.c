@@ -1,0 +1,196 @@
+// reterminal/host_tests/preview.c
+// Purpose:
+//   Draws every page with made-up data and writes it as a picture, to check the layout without a device.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "format/i18n.h"
+#include "format/iso_time.h"
+#include "format/unit_preferences.h"
+#include "ui/gfx.h"
+#include "ui/pages.h"
+
+// The moment every preview pretends it is: 2026-12-26 14:40 in Seattle.
+#define NOW ((time_t)1798324800)
+// Seattle's offset in winter, seconds.
+#define OFFSET (-8 * 3600)
+
+// The picture.
+static uint8_t s_picture[GFX_BYTES];
+// Where pictures go; set from the command line.
+static const char *s_directory;
+
+// Writes the picture as a PPM file in roughly the colours the panel shows.
+// name: file name without its extension. Returns: nothing.
+static void save(const char *name)
+{
+    static const uint8_t RGB[7][3] = {{0, 0, 0}, {245, 245, 240}, {230, 200, 40}, {196, 50, 58}, {255, 0, 255}, {40, 85, 180}, {60, 140, 75}};
+    char path[512];
+    snprintf(path, sizeof(path), "%s/%s.ppm", s_directory, name);
+    FILE *f = fopen(path, "wb");
+    if (f == NULL) { perror(path); return; }
+    fprintf(f, "P6 %d %d 255\n", GFX_WIDTH, GFX_HEIGHT);
+    for (int y = 0; y < GFX_HEIGHT; y++) {
+        for (int x = 0; x < GFX_WIDTH; x++) fwrite(RGB[gfx_get(x, y)], 1, 3, f);
+    }
+    fclose(f);
+}
+
+// Adds a tile. low/high and from/to: range and trend, left out when both are equal.
+static void add(snapshot_t *s, const char *id, const char *unit, double value, double low, double high, double from, double to)
+{
+    snapshot_tile_t *t = &s->tiles[s->tile_count++];
+    snprintf(t->id, sizeof(t->id), "%s", id);
+    snprintf(t->unit, sizeof(t->unit), "%s", unit);
+    t->value = (float)value;
+    t->low = (float)low;
+    t->high = (float)high;
+    t->trend_from = (float)from;
+    t->trend_to = (float)to;
+    t->flags = (uint8_t)((low < high ? SNAPSHOT_TILE_HAS_RANGE : 0) | (from < to || from > to ? SNAPSHOT_TILE_HAS_TREND : 0));
+}
+
+// Fills in a normal winter day. s: overwritten. Returns: nothing.
+static void typical(snapshot_t *s)
+{
+    memset(s, 0, sizeof(*s));
+    s->magic = SNAPSHOT_MAGIC;
+    s->updated = NOW;
+    s->reading_time = NOW - 240;
+    s->utc_offset_s = OFFSET;
+    s->has_position = true;
+    s->latitude = 47.6062;
+    s->longitude = -122.3321;
+    s->has_status = true;
+    s->status = (sensecap_station_status_t){.online = true, .battery_percent = 90, .report_interval_minutes = 5};
+    add(s, "4097", "\xC2\xB0" "C", 7.3, 2.8, 8.9, 6.6, 7.3);
+    add(s, "4113", "mm", 0.6, 0, 2.2, 0, 0);
+    add(s, "4105", "m/s", 5.8, 0, 9.4, 0, 0);
+    add(s, "4213", "mm", 11.4, 0, 0, 0, 0);
+    add(s, "4191", "m/s", 11.2, 0.4, 14.9, 0, 0);
+    add(s, "4098", "%", 86, 71, 95, 91, 86);
+    add(s, "4101", "Pa", 100820, 100610, 101490, 100990, 100820);
+    add(s, "4104", "\xC2\xB0", 225, 0, 0, 0, 0);
+    add(s, "4099", "Lux", 8450, 0, 23110, 0, 0);
+    add(s, "4190", "", 0.4, 0, 1.2, 0, 0);
+    add(s, "air_quality", "", 42, 18, 57, 0, 0);
+    add(s, "indoor_temp", "\xC2\xB0" "C", 21.4, 0, 0, 0, 0);
+    add(s, "indoor_humidity", "%", 41, 0, 0, 0, 0);
+
+    s->chart_end = NOW - 240;
+    static sensecap_history_point_t p[4][288], direction[288];
+    for (int i = 0; i < 288; i++) {
+        double h = i / 12.0;
+        time_t t = (time_t)s->chart_end - (287 - i) * 300;
+        double wind = fabs(4 + 3 * sin(h / 2.1) + 1.2 * sin(h * 5));
+        p[0][i] = (sensecap_history_point_t){t, 6 - 3 * cos((h - 0) * 3.14159265358979 / 12) + 0.2 * sin(h * 7)};
+        p[1][i] = (sensecap_history_point_t){t, 101490 - 30 * h + 60 * sin(h / 3)};
+        p[2][i] = (sensecap_history_point_t){t, h < 6 ? 2 : h < 15 ? 2 + (h - 6) * 1.4 : 14.6 - (h - 15) * 0.35};
+        p[3][i] = (sensecap_history_point_t){t, wind};
+        direction[i] = (sensecap_history_point_t){t, fmod(200 + 50 * sin(h / 4) + 720, 360)};
+        wind_rose_add(&s->rose, direction[i].value + 25 * sin(h * 9), i % 17 == 0 ? 0.2 : wind);
+    }
+    snapshot_series_build(p[0], 288, (time_t)s->chart_end, &s->temperature);
+    snapshot_series_build(p[1], 288, (time_t)s->chart_end, &s->pressure);
+    snapshot_series_build(p[2], 288, (time_t)s->chart_end, &s->rain);
+    snapshot_series_build(p[3], 288, (time_t)s->chart_end, &s->wind);
+    snapshot_arrows_build(direction, 288, p[3], 288, (time_t)s->chart_end, s);
+
+    forecast_t *f = &s->forecast;
+    f->source = FORECAST_SOURCE_NWS;
+    static const uint8_t HOUR_ICONS[] = {FORECAST_ICON_RAIN, FORECAST_ICON_CLOUD, FORECAST_ICON_CLOUD_MOON, FORECAST_ICON_MOON,
+                                         FORECAST_ICON_FOG, FORECAST_ICON_STORM, FORECAST_ICON_CLOUD_SUN, FORECAST_ICON_SUN};
+    static const uint8_t DAY_ICONS[] = {FORECAST_ICON_RAIN, FORECAST_ICON_SNOW, FORECAST_ICON_CLOUD_SUN, FORECAST_ICON_SUN,
+                                        FORECAST_ICON_STORM, FORECAST_ICON_FOG, FORECAST_ICON_CLOUD};
+    for (int i = 0; i < FORECAST_HOURS; i++) {
+        f->hours[f->hour_count++] = (forecast_hour_t){.time = NOW - 2400 + i * 10800, .temp_f = (int16_t)(45 - i), .pop = (int16_t)(80 - 11 * i),
+                                                      .wind_mph = (int16_t)(12 + i), .icon = HOUR_ICONS[i], .wind_dir = "SSW"};
+    }
+    for (int i = 0; i < FORECAST_DAYS; i++) {
+        f->days[f->day_count++] = (forecast_day_t){.day = iso_time_days(2026, 12, 26) + i, .high_f = (int16_t)(47 - i), .low_f = (int16_t)(38 - 2 * i),
+                                                   .wind_mph = 15, .icon = DAY_ICONS[i], .wind_dir = "SW"};
+    }
+    const int32_t today = iso_time_days(2026, 12, 26);
+    s->records = (station_records_t){.high = {true, 34.6, today - 130}, .low = {true, -3.9, today - 9}, .gust = {true, 21.7, today - 40},
+                                     .wettest = {true, 48.3, today - 22}, .since_day = today - 150, .day_count = 120,
+                                     .month_heating = 312.4, .month_cooling = 0};
+}
+
+// Draws and saves every page. name: prefix. Returns: nothing.
+static void draw_all(const char *name, const snapshot_t *s, const page_context_t *c)
+{
+    static const char *const PAGES[] = {"1-dashboard", "2-forecast", "3-charts", "4-station"};
+    for (int i = 0; i < PAGE_COUNT; i++) {
+        char file[64];
+        snprintf(file, sizeof(file), "%s-%s", name, PAGES[i]);
+        pages_draw((page_t)i, s, c);
+        save(file);
+    }
+}
+
+// argv[1]: an existing directory for the pictures. Returns: 0, or 2 without it.
+int main(int argc, char **argv)
+{
+    if (argc != 2) return 2;
+    s_directory = argv[1];
+    gfx_set_target(s_picture);
+    unit_preferences_init();
+    static snapshot_t s;
+    page_context_t c = {.now = NOW, .battery_percent = 76};
+
+    typical(&s);
+    draw_all("typical", &s, &c);
+
+    // Long German text, metric units, alerts, station trouble and a named model.
+    i18n_set_language(I18N_DE);
+    unit_preferences_t metric = {UNIT_TEMPERATURE_CELSIUS, UNIT_PRESSURE_HPA, UNIT_SPEED_KPH, UNIT_RAIN_MM};
+    unit_preferences_set(&metric);
+    s.alerts = (nws_alerts_t){.shown = 3, .total = 5, .items = {{"High Wind Warning", NWS_SEVERITY_SEVERE, NOW + 30000},
+                              {"Winter Weather Advisory", NWS_SEVERITY_MODERATE, NOW + 90000}, {"Flood Watch", NWS_SEVERITY_MODERATE, 0}}};
+    s.status.battery_low = true;
+    s.status.battery_percent = 12;
+    s.forecast.source = FORECAST_SOURCE_OPEN_METEO;
+    strcpy(s.forecast.model, "meteofrance_seamless");
+    c.wind_arrows = WIND_ARROWS_TO;
+    c.usb = true;
+    draw_all("german", &s, &c);
+    c.usb = false;
+
+    // Summer in the Far North in French: three-digit figures, sun up all day.
+    i18n_set_language(I18N_FR);
+    unit_preferences_t odd = {UNIT_TEMPERATURE_FAHRENHEIT, UNIT_PRESSURE_MMHG, UNIT_SPEED_SMOOTS_PER_FORTNIGHT, UNIT_RAIN_SMOOTS};
+    unit_preferences_set(&odd);
+    typical(&s);
+    s.tiles[0].value = 40.3f;
+    s.tiles[0].high = 41.2f;
+    s.latitude = 78.2;
+    s.failures = 3;
+    s.updated = NOW - 100000;
+    s.reading_time = NOW - 100000;
+    draw_all("extreme", &s, &c);
+
+    // Nothing but a temperature: new station, no position, no history.
+    i18n_set_language(I18N_EN);
+    unit_preferences_t us = {UNIT_TEMPERATURE_FAHRENHEIT, UNIT_PRESSURE_INHG, UNIT_SPEED_KNOTS, UNIT_RAIN_MM};
+    unit_preferences_set(&us);
+    memset(&s, 0, sizeof(s));
+    add(&s, "4097", "\xC2\xB0" "C", -23.4, 0, 0, 0, 0);
+    s.reading_time = NOW;
+    c.battery_percent = 9;
+    draw_all("sparse", &s, &c);
+    s.tile_count = 0;
+    s.reading_time = 0;
+    pages_draw(PAGE_DASHBOARD, &s, &c);
+    save("empty-1-dashboard");
+
+    char text[256];
+    i18n_set_language(I18N_FR);
+    snprintf(text, sizeof(text), tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."), "reTerminal E1002 (A1B2C3)");
+    pages_draw_notice(tr("Set Up reTerminal E1002"), text);
+    save("notice-setup");
+    return 0;
+}

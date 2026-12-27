@@ -1,0 +1,318 @@
+// reterminal/main/app_main.c
+// Purpose:
+//   Firmware entry point: decides after each wake whether to change page, update,
+//   redraw, pair or go back to sleep.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#include "board/buttons.h"
+#include "board/epd_ed2208.h"
+#include "board/power.h"
+#include "cJSON.h"
+#include "esp_attr.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_system.h"
+#include "esp_timer.h"
+#include "format/i18n.h"
+#include "format/unit_preferences.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
+#include "freertos/task.h"
+#include "model/prefs.h"
+#include "model/schedule.h"
+#include "net/provisioning.h"
+#include "net/wifi.h"
+#include "nvs_flash.h"
+#include "storage/credentials_store.h"
+#include "storage/language_store.h"
+#include "storage/settings.h"
+#include "storage/tile_order_store.h"
+#include "storage/wind_arrow_store.h"
+#include "ui/gfx.h"
+#include "ui/pages.h"
+#include "update.h"
+#include "wifi_provisioning/manager.h"
+
+// On battery the chip is in deep sleep except while it works: a timer or a
+// button restarts it here, with s_state and the snapshot kept in RTC memory. On
+// USB the loop in run() keeps going instead.
+
+// Log tag.
+static const char *TAG = "app_main";
+// Bluetooth name prefix; the phone apps go by it (IndicatorProvisioningClient).
+#define NAME_PREFIX "PROV_E1002_"
+// How long pairing stays on offer on battery, seconds.
+#define PAIRING_BATTERY_S (10 * 60)
+// Time for the phone to collect a "wrong password" answer before the device
+// accepts another attempt, ms.
+#define PAIRING_RETRY_MS 10000
+// How often USB power is checked while awake, ms.
+#define USB_POLL_MS 5000
+
+// Pairing events, in s_pairing.
+#define PAIRING_DONE BIT0
+#define PAIRING_WIFI_FAILED BIT1
+
+// What the device remembers through deep sleep. Zeroed by any other restart.
+typedef struct {
+    bool paired;          // pairing was complete when last checked
+    uint8_t page;         // the page_t on show
+    bool notice_drawn;    // the picture has the "no connection" notice
+    bool empty_drawn;     // the picture is the "battery empty" notice
+    int64_t last_fetch;   // Unix seconds of the last attempt, or 0
+    int64_t last_draw;    // Unix seconds of the last redraw, or 0
+    uint32_t picture;     // gfx_hash() of what's on the panel
+} state_t;
+
+// The device's state.
+static RTC_DATA_ATTR state_t s_state;
+// What the pages show.
+static RTC_DATA_ATTR snapshot_t s_snapshot;
+// The picture being drawn, GFX_BYTES in PSRAM.
+static uint8_t *s_picture;
+// Pairing progress; created when pairing starts.
+static EventGroupHandle_t s_pairing;
+
+// Allocates cJSON's memory in PSRAM: a parsed NWS forecast takes several
+// hundred KB. size: bytes. Returns: the memory, or NULL.
+static void *json_malloc(size_t size)
+{
+    return heap_caps_malloc(size, MALLOC_CAP_SPIRAM);
+}
+
+// Puts the drawn picture on the panel.
+// force: refresh even if it's what the panel already shows.
+// Returns: nothing (void); a failure is logged and retried at the next draw.
+static void show(bool force)
+{
+    uint32_t picture = gfx_hash();
+    if (!force && s_state.last_draw != 0 && picture == s_state.picture) return;
+    esp_err_t err = epd_show(s_picture);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "panel: %s", esp_err_to_name(err));
+        return;
+    }
+    s_state.picture = picture;
+    s_state.last_draw = time(NULL);
+}
+
+// Draws the current page, or a notice if there has never been any data.
+// usb, battery: the power state. Returns: nothing (void); nothing is shown yet.
+static void draw_page(bool usb, int battery)
+{
+    if (s_snapshot.magic != SNAPSHOT_MAGIC) {
+        pages_draw_notice(tr("No Connection"), tr("Check your Wi-Fi network, then press the green button. To set up "
+                                                  "again, hold the green button for five seconds."));
+        return;
+    }
+    const page_context_t context = {
+        .now = time(NULL),
+        .battery_percent = battery,
+        .usb = usb,
+        .wind_arrows = wind_arrow_store_get(),
+    };
+    pages_draw((page_t)s_state.page, &s_snapshot, &context);
+}
+
+// Updates, then redraws if it's worth it. asked: the user pressed green, so
+// always redraw. usb, battery: the power state. Returns: nothing (void).
+static void update(bool asked, bool usb, int battery)
+{
+    static sensecap_credentials_t creds;
+    credentials_store_load(&creds);
+    bool ok = update_run(&creds, &s_snapshot);
+    if (!usb) wifi_stop(); // the panel takes half a minute; don't power both
+    time_t now = time(NULL);
+    s_state.last_fetch = now > 0 ? now : 1;
+    draw_page(usb, battery);
+    bool draw = ok ? schedule_should_draw(usb, gfx_hash() != s_state.picture, now, s_state.last_draw)
+                   : schedule_should_draw_failure(s_snapshot.failures, s_state.notice_drawn, now, s_state.last_draw);
+    if (asked || draw) {
+        show(true);
+        s_state.notice_drawn = s_snapshot.failures >= SCHEDULE_FAILURES_BEFORE_NOTICE;
+    }
+}
+
+// provisioning.h's callback for the phone's settings; runs on the Bluetooth task.
+// message/length: the JSON. Returns: true if it was understood and saved.
+static bool on_prefs(const char *message, size_t length)
+{
+    prefs_t *prefs = malloc(sizeof(*prefs)); // 1 KB is a lot for that stack
+    bool ok = prefs != NULL && prefs_parse(message, length, prefs) && settings_apply(prefs) == ESP_OK;
+    free(prefs);
+    ESP_LOGI(TAG, "settings from the phone: %s", ok ? "saved" : "refused");
+    return ok;
+}
+
+// provisioning.h's callback for the end of pairing. Takes no arguments.
+// Returns: nothing (void).
+static void on_paired(void)
+{
+    xEventGroupSetBits(s_pairing, PAIRING_DONE);
+}
+
+// Notes that the device couldn't join the Wi-Fi network it was given. All
+// arguments are unused. Returns: nothing (void).
+static void on_wifi_failed(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg, (void)base, (void)id, (void)data;
+    xEventGroupSetBits(s_pairing, PAIRING_WIFI_FAILED);
+}
+
+// Offers pairing until a phone completes it, then restarts with clean memory.
+// On battery it gives up after a while and sleeps until a button is pressed.
+// can_cancel: a button press goes back to the pages, because the device is
+// already paired. Doesn't return.
+static _Noreturn void pair(bool can_cancel)
+{
+    s_state.paired = false;
+    s_pairing = xEventGroupCreate();
+    configASSERT(s_pairing != NULL);
+    wifi_init();
+    wifi_stop();
+    provisioning_set_options(NAME_PREFIX, on_prefs);
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_PROV_EVENT, WIFI_PROV_CRED_FAIL, on_wifi_failed, NULL));
+    ESP_ERROR_CHECK(provisioning_start_ble(on_paired));
+
+    // Named as the phone apps list it: "reTerminal E1002 (A1B2C3)".
+    char service[PROVISIONING_NAME_MAX], name[40], text[320];
+    provisioning_service_name(service, sizeof(service));
+    snprintf(name, sizeof(name), "reTerminal E1002 (%s)", service + strlen(NAME_PREFIX));
+    snprintf(text, sizeof(text),
+             tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."),
+             name);
+    pages_draw_notice(tr("Set Up reTerminal E1002"), text);
+    show(false);
+    buttons_led(false);
+
+    const int64_t start = esp_timer_get_time();
+    for (;;) {
+        EventBits_t bits = xEventGroupWaitBits(s_pairing, PAIRING_DONE | PAIRING_WIFI_FAILED, pdTRUE, pdFALSE,
+                                               pdMS_TO_TICKS(500));
+        if (bits & PAIRING_DONE) break;
+        if (bits & PAIRING_WIFI_FAILED) {
+            vTaskDelay(pdMS_TO_TICKS(PAIRING_RETRY_MS));
+            wifi_prov_mgr_reset_sm_state_on_failure();
+        }
+        if (buttons_next(0) != BUTTON_NONE) {
+            if (can_cancel) break;
+            buttons_led(false);
+        }
+        if (esp_timer_get_time() - start > PAIRING_BATTERY_S * 1000000LL && !power_on_usb()) power_sleep(0);
+    }
+    esp_restart();
+}
+
+// The main loop. Returns only never: it sleeps or restarts.
+static _Noreturn void run(void)
+{
+    for (;;) {
+        const bool usb = power_on_usb();
+        const int battery = power_battery_percent();
+        if (schedule_battery_empty(usb, battery)) {
+            wifi_stop();
+            if (!s_state.empty_drawn) {
+                pages_draw_notice(tr("Battery Empty"), tr("Charge the device, then press the green button."));
+                show(false);
+                s_state.empty_drawn = true;
+            }
+            power_sleep(0);
+        }
+
+        // Several quick presses make one redraw.
+        int turn = 0;
+        bool asked = s_state.empty_drawn; // replace the notice once charged
+        s_state.empty_drawn = false;
+        for (button_t button; (button = buttons_next(0)) != BUTTON_NONE;) {
+            if (button == BUTTON_LEFT) turn--;
+            if (button == BUTTON_RIGHT) turn++;
+            if (button == BUTTON_GREEN) asked = true;
+            if (button == BUTTON_GREEN_HELD) pair(true);
+        }
+        time_t now = time(NULL);
+        if (turn != 0) s_state.page = (uint8_t)(((s_state.page + turn) % PAGE_COUNT + PAGE_COUNT) % PAGE_COUNT);
+        if (asked || schedule_seconds_to_fetch(usb, now, s_snapshot.utc_offset_s, s_state.last_fetch) == 0) {
+            update(asked || turn != 0, usb, battery);
+        } else if (turn != 0) {
+            draw_page(usb, battery);
+            show(false);
+        }
+        buttons_led(false);
+
+        now = time(NULL);
+        long left = schedule_seconds_to_fetch(usb, now, s_snapshot.utc_offset_s, s_state.last_fetch);
+        if (usb) {
+            buttons_wait(left * 1000 < USB_POLL_MS ? (uint32_t)left * 1000 : USB_POLL_MS);
+        } else if (!buttons_wait(0)) {
+            wifi_stop();
+            power_sleep(left > 0 ? left : 1);
+        }
+    }
+}
+
+// Opens NVS and loads the saved settings. Takes no arguments.
+// Returns: nothing (void); aborts if NVS can't be used at all.
+static void load_settings(void)
+{
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        // Unreadable, so there's nothing to lose; the user has to pair again.
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        err = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(err);
+    ESP_ERROR_CHECK(credentials_store_init());
+    ESP_ERROR_CHECK(unit_preferences_store_init());
+    unit_preferences_init();
+    ESP_ERROR_CHECK(tile_order_store_init());
+    i18n_lang_t language;
+    language_store_load(&language);
+    i18n_set_language(language);
+}
+
+// After a crash on battery, waits out a normal interval, so a fault that keeps
+// happening can't drain the battery. Takes no arguments. Returns: nothing (void).
+static void sleep_after_crash(void)
+{
+    esp_reset_reason_t reason = esp_reset_reason();
+    bool crashed = reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT || reason == ESP_RST_TASK_WDT ||
+                   reason == ESP_RST_WDT || reason == ESP_RST_BROWNOUT;
+    if (!crashed || power_on_usb()) return;
+    ESP_LOGE(TAG, "restarted after a fault (%d)", (int)reason);
+    power_sleep(SCHEDULE_BATTERY_DAY_S);
+}
+
+// Entry point, called by ESP-IDF at power-on and after every deep sleep. Takes
+// no arguments. Returns: never.
+void app_main(void)
+{
+    // The shared timestamp parsing (http_time.c) assumes UTC.
+    setenv("TZ", "UTC0", 1);
+    tzset();
+    cJSON_InitHooks(&(cJSON_Hooks){.malloc_fn = json_malloc, .free_fn = free});
+    power_init();
+    buttons_init();
+    sleep_after_crash();
+    load_settings();
+
+    s_picture = heap_caps_malloc(GFX_BYTES, MALLOC_CAP_SPIRAM);
+    if (s_picture == NULL) {
+        ESP_LOGE(TAG, "no memory for the picture");
+        power_sleep(SCHEDULE_BATTERY_DAY_S);
+    }
+    gfx_set_target(s_picture);
+
+    if (!s_state.paired) {
+        wifi_init();
+        if (!provisioning_is_complete()) pair(false);
+        s_state.paired = true;
+    }
+    run();
+}

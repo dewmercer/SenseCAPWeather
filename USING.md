@@ -213,21 +213,21 @@ the gear button.
 - **Tile Order:** drag tiles into the order you want (on Android, move them
   with the up and down arrows), and switch off any you don't need. **Reset
   to Default** brings them all back.
-- **Add SenseCAP Indicator:** pair an Indicator display (iPhone and
-  Android).
+- **Add SenseCAP Indicator or reTerminal:** pair one of those displays
+  (iPhone and Android).
 - **Change Device / Credentials:** clears the saved credentials so you can
   enter new ones, for example to switch to a different station. It also
   resets the widgets.
 - **About:** the app's version and build number, and a link to its source
   code on GitHub. The app is open source, under the MIT License. The
-  Indicator firmware is free for noncommercial use only,
+  Indicator and reTerminal firmware is free for noncommercial use only,
   under the PolyForm Noncommercial License.
   On Android, About also lists the open-source libraries the app is built
   with and the map, radar and forecast services it uses, with their
   licences.
 
 The Mac app has the same Settings, from the **⋯** button in its toolbar
-(apart from Add SenseCAP Indicator).
+(apart from Add SenseCAP Indicator or reTerminal).
 
 ## The SenseCAP Indicator
 
@@ -241,8 +241,8 @@ To set it up:
 1. On first start, the Indicator offers a choice of setup methods. Choose
    **Pair with Phone**.
 2. On your iPhone, open SenseCAP Weather, tap **⋯**, then **Add SenseCAP
-   Indicator**. On Android, tap the gear button, then **Add SenseCAP
-   Indicator**, and allow **Nearby devices** when asked.
+   Indicator or reTerminal**. On Android, tap the gear button, then **Add
+   SenseCAP Indicator or reTerminal**, and allow **Nearby devices** when asked.
 3. Pick the Indicator from the list, then enter the Wi-Fi network and
    password it should use.
 
@@ -254,6 +254,25 @@ The Indicator has its own settings for units, light or dark appearance,
 brightness, night-time dimming, tile order, and a clock screen that
 appears after a period of inactivity. It also shows readings from its own
 built-in sensors.
+
+## The reTerminal E1002
+
+The [reTerminal E1002](https://wiki.seeedstudio.com/getting_started_with_reterminal_e1002/)
+is Seeed's 7.3-inch colour e-paper display. With this project's firmware it
+shows your station on four pages, on its battery or on USB power. This
+firmware hasn't been tested on a device yet.
+
+To set it up, wait for the setup screen, then follow steps 2 and 3 above and
+pick **reTerminal E1002** from the list. It uses the units, tile order,
+forecast source and wind-arrow setting of the phone that paired it. To change
+them later, change them in the app and pair it again.
+
+- The left and right buttons change page.
+- The green button fetches new readings. Hold it for 5 seconds to pair again.
+
+The screen takes about half a minute to change. The green light shows that
+your button press was noticed. On battery it updates every 30 minutes, and
+hourly at night; on USB power, every 15 minutes.
 
 ## Languages
 

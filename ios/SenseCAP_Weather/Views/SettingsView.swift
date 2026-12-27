@@ -31,7 +31,7 @@ struct SettingsView: View {
     /// page — passed in from DashboardView, which knows which tiles exist.
     let tiles: [TileOrderItem]
 
-    /// Whether the "Add SenseCAP Indicator" sheet (device discovery/pairing
+    /// Whether the "Add SenseCAP Indicator or reTerminal" sheet (device discovery/pairing
     /// — see AddIndicatorView.swift) is open.
     @State private var showingAddIndicator = false
 
@@ -70,10 +70,10 @@ struct SettingsView: View {
                     Button {
                         showingAddIndicator = true
                     } label: {
-                        Label("Add SenseCAP Indicator", systemImage: "antenna.radiowaves.left.and.right")
+                        Label("Add SenseCAP Indicator or reTerminal", systemImage: "antenna.radiowaves.left.and.right")
                     }
                 } footer: {
-                    Text("Pair a SenseCAP Indicator on this Wi-Fi network to show your station's readings on it.")
+                    Text("Pair a SenseCAP Indicator or reTerminal E1002 to show your station's readings on it.")
                 }
                 Section {
                     Toggle(isOn: Binding(get: { credentialsStore.isSharing },
