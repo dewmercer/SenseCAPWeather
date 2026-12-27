@@ -2,7 +2,8 @@
 // Purpose:
 //   Implementation of sensor/onboard_sensor.h: the RP2040 UART link and packet parsing.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "onboard_sensor.h"
 

@@ -2,7 +2,8 @@
 // Purpose:
 //   Interface for Consistent Overhead Byte Stuffing encode and decode.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 // Consistent Overhead Byte Stuffing (COBS) — encode/decode a byte string

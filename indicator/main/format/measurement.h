@@ -2,7 +2,8 @@
 // Purpose:
 //   Label, unit, tile order and icon metadata for SenseCAP measurement_ids.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 // Label/unit metadata for SenseCAP measurement_ids — mirrors

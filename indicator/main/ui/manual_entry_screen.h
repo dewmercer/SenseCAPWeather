@@ -2,7 +2,8 @@
 // Purpose:
 //   Interface to the on-screen Wi-Fi and SenseCAP credential entry wizard.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 // Full-screen, on-device credential entry — the second of this app's two

@@ -58,7 +58,8 @@
 //        anyway), first seeded immediately in step 5 itself rather than
 //        waiting for the timer's first tick.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include <string.h>
 #include <time.h>

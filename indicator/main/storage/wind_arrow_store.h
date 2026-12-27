@@ -3,7 +3,8 @@
 //   Persists the user's Wind Arrows choice (which way the Wind Direction chart's arrows
 //   point) in NVS, with a RAM copy so the chart can read it without touching flash.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 #include "esp_err.h"

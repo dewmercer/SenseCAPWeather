@@ -41,4 +41,9 @@ See [CLAUDE.md](CLAUDE.md) for commands (build/run/test) and architecture notes 
 
 ## License
 
-[MIT](LICENSE). The Android app bundles third-party libraries under their own licences (Apache 2.0 and BSD 3-Clause); see [android/README.md](android/README.md#third-party-software).
+The code here is under two licences:
+
+- **SenseCAP Indicator firmware** (everything in `indicator/`): [PolyForm Noncommercial 1.0.0](indicator/LICENSE). Free for noncommercial use; commercial use or distribution needs a separate written agreement with David Mercer. To ask for one, use this [GitHub repo](https://github.com/dewmercer/SenseCAPWeather). Indicator versions 1.0.0 to 1.3.0 remain available under MIT.
+- **Everything else:** [MIT](LICENSE).
+
+Third-party parts keep their own licences. The Android app bundles third-party libraries under their own licences (Apache 2.0 and BSD 3-Clause); see [android/README.md](android/README.md#third-party-software).

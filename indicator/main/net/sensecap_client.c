@@ -2,7 +2,8 @@
 // Purpose:
 //   Implementation of net/sensecap_client.h: authorization, HTTPS requests and JSON parsing.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "sensecap_client.h"
 

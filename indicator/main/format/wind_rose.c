@@ -3,7 +3,8 @@
 //   Implementation of format/wind_rose.h: speed bands, sector names, binning and the
 //   prevailing sector.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "wind_rose.h"
 

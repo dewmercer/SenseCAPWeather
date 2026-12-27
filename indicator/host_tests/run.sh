@@ -4,7 +4,8 @@
 #   Builds and runs the Indicator's host-side unit tests (pure-maths
 #   modules only; no ESP-IDF required). Usage: bash indicator/host_tests/run.sh
 # Copyright (c) 2026 David Mercer
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 set -euo pipefail
 # Arguments: none. Exit status: 0 if every test passes; non-zero if compilation
 # or a test fails.

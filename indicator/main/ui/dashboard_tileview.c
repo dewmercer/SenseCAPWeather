@@ -3,7 +3,8 @@
 //   Implementation of ui/dashboard_tileview.h: cached data, tile layout and ordering,
 //   date/time label and warning banner.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "dashboard_tileview.h"
 

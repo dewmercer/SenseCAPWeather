@@ -2,7 +2,8 @@
 // Purpose:
 //   NVS persistence of the display-unit choices; see storage/unit_preferences_store.h.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "unit_preferences_store.h"
 

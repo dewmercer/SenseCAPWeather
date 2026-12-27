@@ -7,7 +7,8 @@
 //   for Seattle, published 2024 full/new moon times, NWS heat-index and
 //   wind-chill charts, FAO-56 example 8.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>

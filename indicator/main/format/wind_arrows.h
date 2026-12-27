@@ -5,7 +5,8 @@
 //   direction readings into a few arrows (circular averaging). Pure C — no ESP-IDF or LVGL —
 //   so host_tests/ can check it. Port of ios/SenseCAP_Weather/Models/WindArrows.swift.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 #include <stdbool.h>

@@ -2,7 +2,8 @@
 // Purpose:
 //   Implementation of ui/settings_screen.h: option rows, their handlers and persistence.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "settings_screen.h"
 

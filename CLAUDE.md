@@ -26,6 +26,7 @@ Every platform and daemon below is feature-complete; [README.md](README.md)'s pl
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 ```
+  **Except in `indicator/`**, which is under the PolyForm Noncommercial License: use `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0` there, followed by the line `Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather`. Generated Montserrat fonts are `OFL-1.1`, and code ported from another project adds that project's licence (`PolyForm-Noncommercial-1.0.0 AND Apache-2.0`).
 
 * All static variables, constants, defines, etc. shall be commented and, where appropriate, should have their valid ranges specified.  For example:
 ```

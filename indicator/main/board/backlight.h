@@ -2,7 +2,8 @@
 // Purpose:
 //   Interface for setting the LCD backlight's brightness by PWM.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 // Dimmable LCD backlight. Seeed's BSP (bsp_lcd.c) only drives the

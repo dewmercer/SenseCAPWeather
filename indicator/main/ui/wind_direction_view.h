@@ -5,7 +5,8 @@
 //   ui/history_chart.c in place of the line chart, because a bearing wraps at north and a line
 //   through 350 and 10 degrees misleads. Port of ios/.../Views/WindDirectionViews.swift.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 #include <stddef.h>

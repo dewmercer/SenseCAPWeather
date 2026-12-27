@@ -1,3 +1,9 @@
+# indicator/sdkconfig.defaults
+# Purpose:
+#   The project's ESP-IDF settings.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 # Board/IDF defaults for this project. Flash/PSRAM/partition/LVGL-font
 # settings below are copied from Seeed's own examples/indicator_basis/
 # sdkconfig.defaults in SenseCAP_Indicator_ESP32 (see ../CMakeLists.txt) —

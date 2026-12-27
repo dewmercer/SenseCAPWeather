@@ -1510,3 +1510,13 @@ that on-phone test surfaced). What's left:
    independently re-confirmed by looking at the screen, only reported as
    fixed based on the description of what was
    wrong.
+
+## Licence
+
+This firmware is under the [PolyForm Noncommercial License 1.0.0](LICENSE), with
+the notices in [NOTICE](NOTICE), unlike the rest of the repo, which is MIT. You can
+use, change and share it for noncommercial purposes. **Commercial use or
+distribution needs a separate written agreement with David Mercer:** ask through
+the [GitHub repo](https://github.com/dewmercer/SenseCAPWeather). Third-party parts
+keep their own licences. Versions 1.0.0 to 1.3.0 were
+released under the MIT License, which still applies to those versions.

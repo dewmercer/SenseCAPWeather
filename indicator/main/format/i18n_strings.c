@@ -10,7 +10,8 @@
 //   are written as octal UTF-8 escapes; every one must be in
 //   fonts/sensecap_latin_*.c's character set or it renders blank.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "format/i18n.h"
 

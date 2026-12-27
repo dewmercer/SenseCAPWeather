@@ -3,7 +3,8 @@
 //   Implementation of net/provisioning.h using ESP-IDF's wifi_provisioning component and a
 //   custom credentials endpoint.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "provisioning.h"
 

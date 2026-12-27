@@ -2,7 +2,8 @@
 // Purpose:
 //   Implementation of ui/provisioning_choice_screen.h: the two setup buttons.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "provisioning_choice_screen.h"
 

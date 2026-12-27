@@ -219,7 +219,9 @@ the gear button.
   enter new ones, for example to switch to a different station. It also
   resets the widgets.
 - **About:** the app's version and build number, and a link to its source
-  code on GitHub. SenseCAP Weather is open source, under the MIT License.
+  code on GitHub. The app is open source, under the MIT License. The
+  Indicator firmware is free for noncommercial use only,
+  under the PolyForm Noncommercial License.
   On Android, About also lists the open-source libraries the app is built
   with and the map, radar and forecast services it uses, with their
   licences.
