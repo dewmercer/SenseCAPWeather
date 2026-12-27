@@ -7,7 +7,8 @@
 //   it's already proven correct against this exact RP2040 firmware; only
 //   doc comments have been rewritten to this project's own verbose style.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "cobs.h"
 

@@ -1,13 +1,15 @@
 // indicator/host_tests/test_format.c
 // Purpose:
 //   Host-side unit tests for the Indicator's pure-maths modules —
-//   main/format/{astronomy,derived,wind_rose,wind_arrows,day_records,i18n}.c — compiled with
+//   main/format/{astronomy,derived,wind_rose,wind_arrows,day_records,i18n}.c and
+//   main/net/retry.c — compiled with
 //   the host's C compiler, no ESP-IDF needed (run host_tests/run.sh).
 //   Reference values match the other platforms' suites: USNO sunrise/sunset
 //   for Seattle, published 2024 full/new moon times, NWS heat-index and
 //   wind-chill charts, FAO-56 example 8.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -19,6 +21,7 @@
 #include "format/wind_arrows.h"
 #include "format/day_records.h"
 #include "format/i18n.h"
+#include "net/retry.h"
 // Fails (prints and counts) unless a and b differ by at most d.
 #define NEAR(a,b,d) do{ if(fabs((double)(a)-(double)(b))>(d)){printf("FAIL %s:%d %g vs %g\n",__FILE__,__LINE__,(double)(a),(double)(b));fails++;} }while(0)
 // Fails (prints and counts) unless the condition c is true.
@@ -100,14 +103,22 @@ int main(void){
   for(size_t i=1;i<I18N_STRING_COUNT;i++) OK(strcmp(I18N_STRINGS[i-1].english,I18N_STRINGS[i].english)<0);
   for(size_t i=0;i<I18N_STRING_COUNT;i++){
     char want[64], got[64]; specifiers(I18N_STRINGS[i].english,want,sizeof want);
-    for(int l=0;l<I18N_LANG_COUNT-1;l++){ specifiers(I18N_STRINGS[i].text[l],got,sizeof got);
+    for(int l=0;l<I18N_PT_PT;l++){ specifiers(I18N_STRINGS[i].text[l],got,sizeof got);
       if(strcmp(want,got)){ printf("FAIL specifiers %s [%d]\n",I18N_STRINGS[i].english,l); fails++; } }
   }
   OK(strcmp(tr("Sunrise"),"Sunrise")==0);
   i18n_set_language(I18N_DE); OK(strcmp(tr("Sunrise"),"Sonnenaufgang")==0); OK(strcmp(tr("Not in the table"),"Not in the table")==0);
   day_records_format_day(20757,20759,buf,sizeof buf); OK(strcmp(buf,"31. Okt.")==0); OK(strcmp(i18n_numeric_date_format(true),"%d.%m.%y")==0);
+  OK(strcmp(i18n_weekday(0),"So")==0&&strcmp(i18n_weekday(6),"Sa")==0&&strcmp(i18n_weekday(7),"So")==0);
   i18n_set_language(I18N_NL); OK(strcmp(tr("SW"),"ZW")==0);
   i18n_set_language(I18N_PT_BR); day_records_format_day(20000,20759,buf,sizeof buf); OK(strcmp(buf,"4 de out. de 2024")==0); OK(strcmp(tr("E"),"L")==0);
   i18n_set_language((i18n_lang_t)99); OK(i18n_language()==I18N_EN);
+  // Wi-Fi reconnecting: at once at first, then ever less often, but never giving up.
+  OK(retry_wifi_delay_ms(1)==0); OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK)==0); OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK+1)==5000);
+  OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK+2)==10000); OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK+4)==40000);
+  OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK+5)==60000); OK(retry_wifi_delay_ms(4000000000u)==60000);
+  // Repeating a lookup: never done is due at once; done is due after the interval.
+  OK(retry_due(RETRY_NEVER,0,3600)); OK(retry_due(RETRY_NEVER,50,3600)); OK(!retry_due(0,0,3600));
+  OK(!retry_due(100,3699,3600)); OK(retry_due(100,3700,3600));
   printf(fails?"%d FAILED\n":"all passed\n",fails); return fails!=0;
 }

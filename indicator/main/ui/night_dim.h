@@ -2,7 +2,8 @@
 // Purpose:
 //   Interface for applying backlight brightness and night dimming.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 // Applies the Settings screen's Brightness and Night Dimming choices to

@@ -2,10 +2,12 @@
 // Purpose:
 //   Interface for BLE provisioning of Wi-Fi and SenseCAP credentials.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include "esp_err.h"
 
 // BLE-based Wi-Fi + SenseCAP credential provisioning, using ESP-IDF's
@@ -42,6 +44,34 @@
 // layer from scratch was judged not worth the risk for what Espressif
 // already maintains as the reference implementation of their own
 // protocol.
+
+// Longest advertised name this file builds, in bytes including the NUL. The
+// Bluetooth name itself may be up to 29 characters.
+#define PROVISIONING_NAME_MAX 24
+
+// Handler for the optional settings message (see provisioning_set_options()).
+// Runs on the Bluetooth task, so it must not use much stack.
+// message: the bytes received, not NUL-terminated. length: their count, 1-512.
+// Returns: true if the settings were accepted.
+typedef bool (*provisioning_prefs_cb_t)(const char *message, size_t length);
+
+// Changes how the device pairs. For the reTerminal firmware, which compiles
+// this file too (../../../reterminal); the Indicator never calls it. Call
+// before provisioning_start_ble().
+// name_prefix: advertised name before the MAC digits, instead of "PROV_". Must
+// stay valid, start with "PROV_" for the phone apps to find it, and leave room
+// for 6 digits in PROVISIONING_NAME_MAX.
+// on_prefs: if not NULL, adds a "sensecap-prefs" endpoint that passes the
+// phone's display settings to it.
+// Returns: nothing (void).
+void provisioning_set_options(const char *name_prefix, provisioning_prefs_cb_t on_prefs);
+
+// Writes the name this device advertises while pairing: the prefix, then the
+// last 3 bytes of its Wi-Fi station MAC address in hex. Needs esp_wifi_init().
+// out: receives the NUL-terminated name; must not be NULL.
+// out_size: its capacity, bytes; PROVISIONING_NAME_MAX is always enough.
+// Returns: nothing (void).
+void provisioning_service_name(char *out, size_t out_size);
 
 // Called once both Wi-Fi (ESP-IDF's own Wi-Fi driver, which persists
 // received STA credentials into NVS itself — see
@@ -97,3 +127,11 @@ bool provisioning_is_complete(void);
 // service started successfully, or an esp_err_t (e.g. from
 // wifi_prov_mgr_init()/wifi_prov_mgr_start_provisioning()) on failure.
 esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete);
+
+// Stops pairing and its Bluetooth advertising without completing it, so that
+// nobody can go on sending settings to a device that's being set up another
+// way. provisioning_start_ble() may be called again afterward. Waits for the
+// service to stop, about a second, so don't call it from an event handler or
+// the LVGL task. Harmless if pairing isn't running.
+// Takes no arguments. Returns: nothing (void).
+void provisioning_stop_ble(void);

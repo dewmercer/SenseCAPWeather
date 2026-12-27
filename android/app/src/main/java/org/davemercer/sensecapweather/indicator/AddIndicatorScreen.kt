@@ -83,7 +83,7 @@ fun AddIndicatorScreen(onBack: () -> Unit) {
         WiFiStep(client, indicator, onBack = { selected = null }, onComplete = onBack)
         return
     }
-    SubPage(stringResource(R.string.add_sensecap_indicator), onBack) { modifier ->
+    SubPage(stringResource(R.string.add_sensecap_indicator_or_reterminal), onBack) { modifier ->
         Column(modifier) {
             when {
                 !granted -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -95,14 +95,14 @@ fun AddIndicatorScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(Icons.Filled.SettingsInputAntenna, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(if (scanning) R.string.looking_for_indicators else R.string.no_indicators_found), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(if (scanning) R.string.looking_for_devices else R.string.no_devices_found), style = MaterialTheme.typography.titleMedium)
                     Caption(stringResource(R.string.indicator_make_sure))
                     if (scanning) CircularProgressIndicator() else OutlinedButton({ client.startScanning() }) { Text(stringResource(R.string.rescan)) }
                 }
                 else -> LazyColumn {
                     items(discovered, key = { it.name }) { found ->
                         ListItem(
-                            headlineContent = { Text(found.name) },
+                            headlineContent = { Text(found.displayName) },
                             leadingContent = { Icon(Icons.Filled.WbSunny, null) },
                             modifier = Modifier.clickable { client.stopScanning(); selected = found },
                         )
@@ -132,20 +132,25 @@ private fun WiFiStep(client: IndicatorProvisioningClient, indicator: DiscoveredI
     var pairing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    SubPage(indicator.name, onBack) { modifier ->
+    SubPage(indicator.displayName, onBack) { modifier ->
         Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(ssid, { ssid = it }, Modifier.fillMaxWidth(), enabled = !pairing, singleLine = true,
                 label = { Text(stringResource(R.string.wifi_network_name)) }, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
             OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), enabled = !pairing, singleLine = true,
                 label = { Text(stringResource(R.string.wifi_password)) }, visualTransformation = PasswordVisualTransformation())
-            Caption(stringResource(R.string.indicator_will_join, indicator.name))
+            Caption(stringResource(R.string.indicator_will_join, indicator.displayName))
             Button(
                 onClick = {
                     val credentials = app.credentials.credentials.value ?: return@Button
                     pairing = true
                     scope.launch {
                         try {
-                            client.provision(credentials, ssid, password, indicator)
+                            val settings = app.settings
+                            val preferences = DevicePreferencesMessage.encode(
+                                settings.units.value, settings.tileOrder.value, settings.hiddenTiles.value,
+                                settings.forecastModel.value, settings.windArrowConvention.value,
+                            )
+                            client.provision(credentials, ssid, password, indicator, preferences)
                             onComplete()
                         } catch (e: CancellationException) {
                             throw e

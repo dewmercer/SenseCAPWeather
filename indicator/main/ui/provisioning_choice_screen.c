@@ -2,7 +2,8 @@
 // Purpose:
 //   Implementation of ui/provisioning_choice_screen.h: the two setup buttons.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "provisioning_choice_screen.h"
 
@@ -48,13 +49,14 @@ static void pair_btn_cb(lv_event_t *e)
     }
 }
 
-// LV_EVENT_CLICKED handler for the "Enter Manually" button.
-// e: the LVGL click event; unused.
+// LV_EVENT_CLICKED handler for the "Enter Manually" button — disables it, as
+// the form takes a moment to appear if pairing has to be stopped first.
+// e: the LVGL click event; its target is the tapped button.
 // Returns: nothing (void) — matches lv_obj_add_event_cb()'s callback
 // signature.
 static void manual_btn_cb(lv_event_t *e)
 {
-    (void)e;
+    lv_obj_add_state(lv_event_get_target(e), LV_STATE_DISABLED);
     if (s_on_manual != NULL) {
         s_on_manual();
     }

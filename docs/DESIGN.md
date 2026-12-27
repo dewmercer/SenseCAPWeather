@@ -2,7 +2,7 @@
 
 **Rev. 2026-12-11**
 
-One weather-station data set, nine independent clients and a set of server-side
+One weather-station data set, ten independent clients and a set of server-side
 daemons. This document explains how each one is built, what they share, what they
 deliberately don't, and what a maintainer needs to keep any of them running.
 
@@ -69,12 +69,12 @@ position on SenseCAP*, never a separate configured coordinate.
 
 ### How the pieces relate
 
-There is **no shared server and no shared runtime** between any of the nine
-clients. Each is an independent client of SenseCAP (and NWS / Open-Meteo). Two of
+There is **no shared server and no shared runtime** between any of the ten
+clients. Each is an independent client of SenseCAP (and NWS / Open-Meteo). Three of
 them are companions rather than independent targets: the **watchOS** app (an
 embedded target inside the iOS Xcode project, credentialed over WatchConnectivity)
-and the **SenseCAP Indicator** firmware (a separate ESP32-S3 device, credentialed
-over BLE pairing initiated by the iOS or Android app). The server **daemons** are a separate
+and the **SenseCAP Indicator** and **reTerminal E1002** firmwares (separate ESP32-S3
+devices, credentialed over BLE pairing initiated by the iOS or Android app). The server **daemons** are a separate
 concern again: a producer/consumer pipeline on one host, connected only by a
 shared file.
 
@@ -159,7 +159,7 @@ period-pairing — rather than calling a shared library or backend. This is
 intentional: it keeps each target buildable and shippable on its own toolchain
 with no cross-repo coupling, and it is the reason most platforms need no third-party dependencies (Android's
 libraries replace missing *platform* pieces, never shared logic). The cost is real:
-**a change to shared behaviour must be applied in up to nine places.** Section 13
+**a change to shared behaviour must be applied in up to ten places.** Section 13
 lists those places
 for the common change types.
 
@@ -458,7 +458,7 @@ Indicator all mirror:
   CoreLocation fix; the only place the app asks for location permission.
 - **Settings** (⋯) — Appearance (Light/Dark/System via `@AppStorage("appTheme")` +
   a `.id(theme)` hierarchy rebuild to defeat a `UIPageViewController`
-  trait-collection bug), Units, "Add SenseCAP Indicator", "Change Device /
+  trait-collection bug), Units, "Add SenseCAP Indicator or reTerminal", "Change Device /
   Credentials".
 
 ### SenseCAPClient contract
@@ -723,6 +723,16 @@ cd indicator && idf.py set-target esp32s3 && idf.py build
 idf.py -p <PORT> flash monitor    # ESP32-S3 port = the CH340 1A86:7523 bridge, not the RP2040's native USB
 ```
 
+### reTerminal E1002
+
+`reterminal/` is a second ESP-IDF firmware, for a battery-powered e-paper
+display. It compiles the Indicator's `net/`, `format/` and `storage/` sources in
+place, so a change to those must be built for both. It has its own screen code
+(no LVGL), a forecast page, and a deep-sleep cycle: wake → fetch → `snapshot_t` in
+RTC memory → draw → sleep. While awake it also serves a PIN-protected settings page over
+HTTP and HTTPS, with a self-signed certificate for its current IP address. Until it's set up it runs its own
+WPA2 network with a setup page, alongside Bluetooth pairing. See [reterminal/README.md](../reterminal/README.md).
+
 ---
 
 ## 11 · Server daemons
@@ -828,6 +838,7 @@ SENSECAP_POLLER_CONFIG=/path/poller.ini SENSECAP_POLLER_LOG_DIR=/tmp/log \
 | macOS | `cd macos && xcodegen generate` | `xcodebuild -target SenseCAP_Weather -sdk macosx CODE_SIGNING_ALLOWED=NO build` | `xcodebuild -scheme SenseCAP_Weather -sdk macosx test` |
 | Windows | — (plain `.csproj`) | `dotnet build windows/SenseCAP_Weather/SenseCAP_Weather.csproj` | `dotnet test windows/SenseCAP_WeatherTests/SenseCAP_WeatherTests.csproj` |
 | Android | — (Gradle) | `cd android && ./gradlew assembleRelease` | `./gradlew testDebugUnitTest`; `./gradlew connectedDebugAndroidTest` (emulator) |
+| reTerminal | `idf.py set-target esp32s3` | `idf.py build` | `bash reterminal/host_tests/run.sh` |
 | Indicator | `idf.py set-target esp32s3` | `idf.py build` | — (verified on hardware; `-Wall -Wextra` clean on touched files) |
 | Daemons | — | `python3 -m py_compile daemons/**/src/*.py` | `unittest discover` per component (include, poller, WU, CWOP) |
 

@@ -3,7 +3,8 @@
 //   Implementation of net/provisioning.h using ESP-IDF's wifi_provisioning component and a
 //   custom credentials endpoint.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "provisioning.h"
 
@@ -56,6 +57,32 @@ static const char *TAG = "provisioning";
 // see provisioning_start_ble()'s doc comment for the SenseCAP-credential
 // ordering assumption this relies on).
 static provisioning_complete_cb_t s_on_complete = NULL;
+
+// Name of the optional settings endpoint. Fixed string; the phone apps use it.
+#define PREFS_ENDPOINT_NAME "sensecap-prefs"
+
+// Start of the advertised name; see provisioning_set_options().
+static const char *s_name_prefix = "PROV_";
+
+// Receives the phone's settings, or NULL (the Indicator) for no such endpoint.
+static provisioning_prefs_cb_t s_on_prefs = NULL;
+
+// Handler for PREFS_ENDPOINT_NAME: passes the message to s_on_prefs. Arguments
+// and return value are as for custom_prov_data_handler() below, including the
+// "SUCCESS"/"ERROR" reply.
+static esp_err_t prefs_handler(uint32_t session_id, const uint8_t *inbuf, ssize_t inlen, uint8_t **outbuf,
+                               ssize_t *outlen, void *priv_data)
+{
+    (void)session_id;
+    (void)priv_data;
+    bool ok = inbuf != NULL && inlen > 0 && s_on_prefs((const char *)inbuf, (size_t)inlen);
+    *outbuf = (uint8_t *)strdup(ok ? "SUCCESS" : "ERROR");
+    if (*outbuf == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+    *outlen = (ssize_t)strlen((const char *)*outbuf) + 1; // with the NUL, like the other endpoint
+    return ESP_OK;
+}
 
 // Handler for CUSTOM_ENDPOINT_NAME — receives one JSON object
 // {"device_eui": "...", "api_id": "...", "api_key": "..."} from the BLE
@@ -186,6 +213,10 @@ static void prov_event_handler(void *arg, esp_event_base_t event_base, int32_t e
             // doc comment on why the BLE client must send SenseCAP
             // credentials before triggering this.
             wifi_prov_mgr_deinit();
+            // Pairing is over for good, so give its memory back. Not left to the
+            // manager's own FREE_BTDM handler, which also does it when pairing is only
+            // stopped, and Bluetooth can't start again without that memory.
+            wifi_prov_scheme_ble_event_cb_free_btdm(NULL, WIFI_PROV_DEINIT, NULL);
             if (s_on_complete != NULL) {
                 s_on_complete();
             }
@@ -221,44 +252,32 @@ static void prov_event_handler(void *arg, esp_event_base_t event_base, int32_t e
     }
 }
 
-// Builds this device's BLE advertised name/service name: "PROV_" followed
-// by the last 3 bytes of its own Wi-Fi station MAC address, hex-encoded
-// — matches ESP-IDF's own wifi_prov_mgr example convention, and lets
-// IndicatorProvisioningClient.swift's BLE scan distinguish multiple
-// nearby Indicators from each other.
-// out: caller-owned buffer the NUL-terminated name is written into; must
-// not be NULL, and must have room for at least out_size bytes.
-// out_size: capacity of `out` in bytes; every call site in this file
-// passes 16, comfortably large enough for "PROV_XXXXXX" (11 chars) plus
-// the NUL.
-// Returns: nothing (void).
-static void build_service_name(char *out, size_t out_size)
+// See provisioning.h for this function's full argument/return-value
+// contract.
+void provisioning_set_options(const char *name_prefix, provisioning_prefs_cb_t on_prefs)
+{
+    s_name_prefix = name_prefix;
+    s_on_prefs = on_prefs;
+}
+
+// See provisioning.h for this function's full argument/return-value
+// contract. Matches ESP-IDF's own wifi_prov_mgr example convention, and lets
+// IndicatorProvisioningClient.swift's BLE scan distinguish multiple nearby
+// devices from each other.
+void provisioning_service_name(char *out, size_t out_size)
 {
     uint8_t mac[6] = {0};
     esp_wifi_get_mac(WIFI_IF_STA, mac);
-    snprintf(out, out_size, "PROV_%02X%02X%02X", mac[3], mac[4], mac[5]);
+    snprintf(out, out_size, "%s%02X%02X%02X", s_name_prefix, mac[3], mac[4], mac[5]);
 }
 
 // See provisioning.h for this function's full argument/return-value
 // contract.
 //
-// Uses WIFI_PROV_EVENT_HANDLER_NONE here, deliberately NOT
-// WIFI_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BTDM (the handler
-// provisioning_start_ble() uses for its own, real provisioning session) —
-// a real, reproduced-on-hardware bug taught why. FREE_BTDM calls
-// esp_bt_controller_mem_release() on every wifi_prov_mgr_deinit(), and
-// that call is one-way per boot (ESP-IDF's own doc comment on it: "the
-// mode of the controller in this and future initialisation cannot use
-// the mode released by this API"). Since this function always deinits
-// again immediately after checking, using FREE_BTDM here permanently
-// destroyed the BT controller's memory before provisioning_start_ble()
-// ever got a chance to actually use it — every subsequent "Pair with
-// Phone" tap crashed deep inside esp_bt_controller_init() (Guru
-// Meditation Error, LoadProhibited) with no indication at this call site
-// of what had gone wrong minutes earlier. WIFI_PROV_EVENT_HANDLER_NONE
-// leaves the controller machinery untouched, so a later real
-// provisioning_start_ble() call still gets a pristine BT controller to
-// initialize.
+// Uses WIFI_PROV_EVENT_HANDLER_NONE, so that this check doesn't release any
+// Bluetooth memory. That can't be undone until the device restarts: when this
+// check released it, as it once did, the next provisioning_start_ble() crashed
+// inside esp_bt_controller_init(). Reproduced on hardware.
 bool provisioning_is_complete(void)
 {
     wifi_prov_mgr_config_t config = {
@@ -293,7 +312,7 @@ esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete)
 
     wifi_prov_mgr_config_t config = {
         .scheme = wifi_prov_scheme_ble,
-        .scheme_event_handler = WIFI_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BTDM,
+        .scheme_event_handler = WIFI_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BT, // see WIFI_PROV_END above
     };
     esp_err_t err = wifi_prov_mgr_init(config);
     if (err != ESP_OK) {
@@ -308,8 +327,17 @@ esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete)
         return err;
     }
 
-    char service_name[16];
-    build_service_name(service_name, sizeof(service_name));
+    if (s_on_prefs != NULL) {
+        err = wifi_prov_mgr_endpoint_create(PREFS_ENDPOINT_NAME);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "wifi_prov_mgr_endpoint_create (settings) failed: %s", esp_err_to_name(err));
+            wifi_prov_mgr_deinit();
+            return err;
+        }
+    }
+
+    char service_name[PROVISIONING_NAME_MAX];
+    provisioning_service_name(service_name, sizeof(service_name));
 
     err = wifi_prov_mgr_start_provisioning(WIFI_PROV_SECURITY_1, (const void *)PROVISIONING_POP, service_name, NULL);
     if (err != ESP_OK) {
@@ -321,7 +349,22 @@ esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete)
     // Must be called after wifi_prov_mgr_start_provisioning() — see
     // wifi_prov_mgr_endpoint_register()'s own doc comment.
     wifi_prov_mgr_endpoint_register(CUSTOM_ENDPOINT_NAME, custom_prov_data_handler, NULL);
+    if (s_on_prefs != NULL) {
+        wifi_prov_mgr_endpoint_register(PREFS_ENDPOINT_NAME, prefs_handler, NULL);
+    }
 
     ESP_LOGI(TAG, "BLE provisioning started, advertising as \"%s\" (PoP required)", service_name);
     return ESP_OK;
+}
+
+// See provisioning.h for this function's full argument/return-value
+// contract. The handler goes first, because stopping the manager posts
+// WIFI_PROV_END, which would otherwise be taken for a completed pairing.
+void provisioning_stop_ble(void)
+{
+    esp_event_handler_unregister(WIFI_PROV_EVENT, ESP_EVENT_ANY_ID, &prov_event_handler);
+    esp_event_handler_unregister(PROTOCOMM_TRANSPORT_BLE_EVENT, ESP_EVENT_ANY_ID, &prov_event_handler);
+    esp_event_handler_unregister(PROTOCOMM_SECURITY_SESSION_EVENT, ESP_EVENT_ANY_ID, &prov_event_handler);
+    s_on_complete = NULL;
+    wifi_prov_mgr_deinit();
 }

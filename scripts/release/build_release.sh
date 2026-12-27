@@ -16,13 +16,18 @@
 #   SenseCAP-Weather-<version>-Indicator-app.bin   just the app, to update a
 #                                               device running it (flash at
 #                                               0x10000; keeps its settings)
+#   SenseCAP-Weather-<version>-reTerminal-E1002-full.bin, -app.bin
+#                                               the same two for the reTerminal
+#                                               E1002; only built when asked for
+#   SenseCAP-Weather-<version>-<device>-licenses.txt  its own and third-party licences, one
+#                                               for each firmware
 #   SHA256SUMS.txt                              checksums of all of these
 #
 # It doesn't publish anything; see scripts/release/README.md for creating
 # the GitHub release from these.
 #
-# Usage: bash scripts/release/build_release.sh [mac] [windows] [android] [indicator]
-#   With none, builds all four.
+# Usage: bash scripts/release/build_release.sh [mac] [windows] [android] [indicator] [reterminal]
+#   With none, builds all but reterminal, which hasn't been tested on a device.
 #
 # Notarization: set NOTARY_PROFILE to the name of a notarytool keychain
 # profile (created once with `xcrun notarytool store-credentials`) and the
@@ -42,17 +47,19 @@
 # The firmware is built from scratch in build/release/<version>/work, with
 # an sdkconfig generated from the committed indicator/sdkconfig.defaults,
 # never your local indicator/sdkconfig, so a release can be reproduced from
-# its tag. If your default python3 is newer than the one ESP-IDF's Python
+# its tag. The reTerminal is built the same way, without Seeed's repo. If your default python3 is newer than the one ESP-IDF's Python
 # environment was installed for, set IDF_PYTHON to that older python3.
 #
 # The version is MARKETING_VERSION in macos/project.yml, which must match
 # <Version> in windows/SenseCAP_Weather/SenseCAP_Weather.csproj, versionName
-# in android/app/build.gradle.kts and PROJECT_VER in indicator/CMakeLists.txt.
+# in android/app/build.gradle.kts and PROJECT_VER in indicator/CMakeLists.txt
+# and reterminal/CMakeLists.txt.
 
 # scripts/release/build_release.sh
 #
 # Purpose:
-#   Builds the GitHub release downloads (Mac, Windows, Android, Indicator) and
+#   Builds the GitHub release downloads (Mac, Windows, Android, Indicator,
+#   reTerminal) and
 #   their checksums. Exits 0 on success, 1 on failure.
 #
 # Copyright (c) 2026 David Mercer
@@ -66,19 +73,18 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 # Prints the header help. Takes no arguments; returns 0.
 usage() { sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; }
 
-# Platforms to build: mac, windows, android and/or indicator.
+# Platforms to build: mac, windows, android, indicator and/or reterminal.
 PLATFORMS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        mac|windows|android|indicator) PLATFORMS+=("$1"); shift ;;
+        mac|windows|android|indicator|reterminal) PLATFORMS+=("$1"); shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown argument: $1" >&2; usage >&2; exit 1 ;;
     esac
 done
 [[ ${#PLATFORMS[@]} -gt 0 ]] || PLATFORMS=(mac windows android indicator)
 
-# The version, from all four projects, which have to agree.
-# Version declared by each of the four projects; all must match.
+# Version declared by each of the five projects; all must match.
 MAC_VERSION=$(grep -m1 'MARKETING_VERSION:' "$REPO/macos/project.yml" | sed -E 's/.*"([^"]+)".*/\1/')
 WIN_VERSION=$(sed -nE 's/.*<Version>([^<]+)<\/Version>.*/\1/p' "$REPO/windows/SenseCAP_Weather/SenseCAP_Weather.csproj")
 if [[ "$MAC_VERSION" != "$WIN_VERSION" ]]; then
@@ -88,6 +94,11 @@ fi
 INDICATOR_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/indicator/CMakeLists.txt")
 if [[ "$MAC_VERSION" != "$INDICATOR_VERSION" ]]; then
     echo "Version mismatch: macos/project.yml says $MAC_VERSION, indicator/CMakeLists.txt says $INDICATOR_VERSION." >&2
+    exit 1
+fi
+RETERMINAL_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/reterminal/CMakeLists.txt")
+if [[ "$MAC_VERSION" != "$RETERMINAL_VERSION" ]]; then
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, reterminal/CMakeLists.txt says $RETERMINAL_VERSION." >&2
     exit 1
 fi
 ANDROID_VERSION=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' "$REPO/android/app/build.gradle.kts")
@@ -243,18 +254,20 @@ build_android() {
     echo "  $OUT/$NAME-Android.apk"
 }
 
-# Builds the Indicator firmware from scratch and writes the two .bin files:
+# Builds one firmware from scratch with ESP-IDF and writes the two .bin files:
 # the full image (bootloader, partition table and app merged from 0x0, with
 # the NVS partition between them left blank) and the app on its own.
-# Arguments: none. Returns 0; exits non-zero on failure.
-build_indicator() {
-    echo "== Indicator $VERSION"
+# Arguments: $1 = source directory in the repo, also the name of the built
+# app (sensecap_weather_$1.bin); $2 = name for the output files.
+# Also copies the firmware's THIRD_PARTY_LICENSES.txt.
+# Returns 0; exits non-zero on failure.
+build_firmware() {
+    local dir=$1 label=$2
+    echo "== $label $VERSION"
     local idf="${IDF_PATH:-$HOME/esp/esp-idf}"
     [[ -f "$idf/export.sh" ]] || { echo "No ESP-IDF at $idf (set IDF_PATH)." >&2; exit 1; }
-    local bsp="${SENSECAP_INDICATOR_BSP_DIR:-$REPO/../SenseCAP_Indicator_ESP32/components}"
-    [[ -d "$bsp" ]] || { echo "No SenseCAP_Indicator_ESP32 components at $bsp (set SENSECAP_INDICATOR_BSP_DIR)." >&2; exit 1; }
 
-    local build="$WORK/indicator-build"
+    local build="$WORK/$dir-build"
     rm -rf "$build"
     mkdir -p "$build"
     # A subshell, so export.sh's environment doesn't leak into the rest of
@@ -268,21 +281,31 @@ build_indicator() {
             PATH="$build/python:$PATH"
         fi
         # shellcheck disable=SC1091
-        source "$idf/export.sh" >"$WORK/indicator-export.log" 2>&1 \
-            || { echo "ESP-IDF's export.sh failed; see $WORK/indicator-export.log" >&2; exit 1; }
-        export SENSECAP_INDICATOR_BSP_DIR="$bsp"
+        source "$idf/export.sh" >"$WORK/$dir-export.log" 2>&1 \
+            || { echo "ESP-IDF's export.sh failed; see $WORK/$dir-export.log" >&2; exit 1; }
         echo "Building (a few minutes)..."
-        idf.py -C "$REPO/indicator" -B "$build" -D SDKCONFIG="$build/sdkconfig" build \
-            >"$WORK/indicator-build.log" 2>&1 \
-            || { grep -E 'error' "$WORK/indicator-build.log" | sed 's/^/  /' >&2; echo "Build failed; full log: $WORK/indicator-build.log" >&2; exit 1; }
+        idf.py -C "$REPO/$dir" -B "$build" -D SDKCONFIG="$build/sdkconfig" build \
+            >"$WORK/$dir-build.log" 2>&1 \
+            || { grep -E 'error' "$WORK/$dir-build.log" | sed 's/^/  /' >&2; echo "Build failed; full log: $WORK/$dir-build.log" >&2; exit 1; }
         cd "$build"
-        python -m esptool --chip esp32s3 merge_bin -o "$OUT/$NAME-Indicator-full.bin" @flash_args >/dev/null
-        python -m esptool image_info --version 2 sensecap_weather_indicator.bin | grep -q "App version: $VERSION" \
+        python -m esptool --chip esp32s3 merge_bin -o "$OUT/$NAME-$label-full.bin" @flash_args >/dev/null
+        python -m esptool image_info --version 2 "sensecap_weather_$dir.bin" | grep -q "App version: $VERSION" \
             || { echo "The built app doesn't report version $VERSION." >&2; exit 1; }
     )
-    cp "$build/sensecap_weather_indicator.bin" "$OUT/$NAME-Indicator-app.bin"
-    echo "  $OUT/$NAME-Indicator-full.bin"
-    echo "  $OUT/$NAME-Indicator-app.bin"
+    cp "$build/sensecap_weather_$dir.bin" "$OUT/$NAME-$label-app.bin"
+    # The firmware's own licence and the third-party ones require their notices to come with the binaries.
+    cp "$REPO/$dir/THIRD_PARTY_LICENSES.txt" "$OUT/$NAME-$label-licenses.txt"
+    echo "  $OUT/$NAME-$label-licenses.txt"
+    echo "  $OUT/$NAME-$label-full.bin"
+    echo "  $OUT/$NAME-$label-app.bin"
+}
+
+# Builds the Indicator firmware, which needs Seeed's board-support repo.
+# Arguments: none. Returns 0; exits non-zero on failure.
+build_indicator() {
+    export SENSECAP_INDICATOR_BSP_DIR="${SENSECAP_INDICATOR_BSP_DIR:-$REPO/../SenseCAP_Indicator_ESP32/components}"
+    [[ -d "$SENSECAP_INDICATOR_BSP_DIR" ]] || { echo "No SenseCAP_Indicator_ESP32 components at $SENSECAP_INDICATOR_BSP_DIR (set SENSECAP_INDICATOR_BSP_DIR)." >&2; exit 1; }
+    build_firmware indicator Indicator
 }
 
 mkdir -p "$OUT" "$WORK"
@@ -292,6 +315,7 @@ for platform in "${PLATFORMS[@]}"; do
         windows) build_windows ;;
         android) build_android ;;
         indicator) build_indicator ;;
+        reterminal) build_firmware reterminal reTerminal-E1002 ;;
     esac
 done
 

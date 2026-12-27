@@ -3,7 +3,8 @@
 #   Registers the firmware's main component: its source files, include directory and the ESP-
 #   IDF components it requires.
 # Copyright (c) 2026 David Mercer
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 idf_component_register(
     SRCS
@@ -22,6 +23,8 @@ idf_component_register(
         "net/air_quality_client.c"
         "net/history_cache.c"
         "net/provisioning.c"
+        "net/retry.c"
+        "net/wifi_link.c"
         "sensor/cobs.c"
         "sensor/onboard_sensor.c"
         "sensor/onboard_sensor_history.c"
@@ -52,6 +55,7 @@ idf_component_register(
         "ui/night_dim.c"
         "ui/provisioning_choice_screen.c"
         "ui/manual_entry_screen.c"
+        "ui/setup_again_screen.c"
         "ui/station_cards.c"
         "board/display_init.c"
         "board/backlight.c"
@@ -62,6 +66,7 @@ idf_component_register(
         esp_wifi
         esp_netif
         esp_event
+        esp_timer
         esp_http_client
         wifi_provisioning
         json

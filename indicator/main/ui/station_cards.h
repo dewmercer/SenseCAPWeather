@@ -2,7 +2,8 @@
 // Purpose:
 //   Data type and entry point for the Sun & Moon, Derived, Records and Wind Rose card pages.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 #include <stdbool.h>

@@ -2,7 +2,8 @@
 // Purpose:
 //   NVS persistence of the SenseCAP credentials; see storage/credentials_store.h.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "credentials_store.h"
 

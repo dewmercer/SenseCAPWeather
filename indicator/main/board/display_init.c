@@ -3,7 +3,8 @@
 //   LVGL port for the Indicator's RGB panel and touch screen (see board/display_init.h): flush
 //   and direct-mode copy callbacks, touch input, tick timer, LVGL task and theme switching.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "display_init.h"
 

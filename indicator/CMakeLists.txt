@@ -3,7 +3,8 @@
 #   Top-level ESP-IDF project file for the Indicator firmware: locates Seeed's board-support
 #   components, silences their warnings, sets the firmware version and declares the project.
 # Copyright (c) 2026 David Mercer
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -43,6 +44,6 @@ add_compile_options(-w)
 # `version`, logged at boot); without it ESP-IDF stamps a `git describe`
 # string. Matches the other platforms' app version. Must be set before
 # project().
-set(PROJECT_VER "1.3.0")
+set(PROJECT_VER "1.4.0")
 
 project(sensecap_weather_indicator)

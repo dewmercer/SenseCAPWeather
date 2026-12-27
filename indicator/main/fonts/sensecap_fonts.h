@@ -1,3 +1,9 @@
+// indicator/main/fonts/sensecap_fonts.h
+// Purpose:
+//   Declares the UI's text fonts.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 // The UI's text fonts: LVGL's built-in Montserrat at 14 and 24 px, plus

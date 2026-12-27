@@ -1,15 +1,14 @@
 // indicator/main/ui/manual_entry_screen.c
 // Purpose:
-//   Implementation of ui/manual_entry_screen.h: one step per field, then apply and save.
+//   Implementation of ui/manual_entry_screen.h: one step per field, then hand them over.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "manual_entry_screen.h"
 
 #include <string.h>
 #include "lvgl.h"
-#include "esp_wifi.h"
-#include "../storage/credentials_store.h"
 #include "format/i18n.h"
 
 // One step in the entry wizard, in the fixed order they're presented —
@@ -40,16 +39,8 @@ static const char *kStepTitles[STEP_COUNT] = {
 // login form's username field).
 static const bool kStepIsPassword[STEP_COUNT] = {false, true, false, false, true};
 
-// Backing storage for each step's entered text, sized to match the
-// field it will ultimately be copied into. s_wifi_ssid/s_wifi_password
-// are sized to match wifi_config_t.sta.ssid/.password (32/64 bytes)
-// plus a NUL terminator; s_device_eui/s_api_id/s_api_key match
-// storage/credentials_store.h's own CREDS_*_MAX_LEN sizes exactly.
-static char s_wifi_ssid[33];
-static char s_wifi_password[65];
-static char s_device_eui[CREDS_DEVICE_EUI_MAX_LEN];
-static char s_api_id[CREDS_API_ID_MAX_LEN];
-static char s_api_key[CREDS_API_KEY_MAX_LEN];
+// What has been entered so far. Cleared by manual_entry_screen_show().
+static manual_entry_t s_entry;
 
 // The wizard's current step, in range [STEP_WIFI_SSID, STEP_API_KEY].
 // STEP_WIFI_SSID until manual_entry_screen_show() or next_btn_cb()/
@@ -83,8 +74,7 @@ static void render_step(void);
 // step: any manual_entry_step_t value other than STEP_COUNT.
 // out_size: pointer to a size_t the buffer's capacity is written into;
 // must not be NULL.
-// Returns: a pointer to the corresponding static buffer (one of
-// s_wifi_ssid/s_wifi_password/s_device_eui/s_api_id/s_api_key), or NULL
+// Returns: a pointer to the corresponding field of s_entry, or NULL
 // if `step` is STEP_COUNT or otherwise out of range (defensive — every
 // real caller only ever passes a value from render_step()'s own
 // s_current_step, which is kept in range by next_btn_cb()/back_btn_cb()).
@@ -92,20 +82,20 @@ static char *step_buffer(manual_entry_step_t step, size_t *out_size)
 {
     switch (step) {
     case STEP_WIFI_SSID:
-        *out_size = sizeof(s_wifi_ssid);
-        return s_wifi_ssid;
+        *out_size = sizeof(s_entry.ssid);
+        return s_entry.ssid;
     case STEP_WIFI_PASSWORD:
-        *out_size = sizeof(s_wifi_password);
-        return s_wifi_password;
+        *out_size = sizeof(s_entry.password);
+        return s_entry.password;
     case STEP_DEVICE_EUI:
-        *out_size = sizeof(s_device_eui);
-        return s_device_eui;
+        *out_size = sizeof(s_entry.credentials.device_eui);
+        return s_entry.credentials.device_eui;
     case STEP_API_ID:
-        *out_size = sizeof(s_api_id);
-        return s_api_id;
+        *out_size = sizeof(s_entry.credentials.api_id);
+        return s_entry.credentials.api_id;
     case STEP_API_KEY:
-        *out_size = sizeof(s_api_key);
-        return s_api_key;
+        *out_size = sizeof(s_entry.credentials.api_key);
+        return s_entry.credentials.api_key;
     default:
         *out_size = 0;
         return NULL;
@@ -129,31 +119,21 @@ static void save_current_step_text(void)
     buf[buf_size - 1] = '\0';
 }
 
-// Applies the collected Wi-Fi credentials (esp_wifi_set_config() +
-// esp_wifi_start() — see this file's header doc comment on what that
-// does and doesn't guarantee) and saves the collected SenseCAP
-// credentials (storage/credentials_store.h), then invokes s_on_complete().
-// Takes no arguments (reads the five s_wifi_ssid/s_wifi_password/
-// s_device_eui/s_api_id/s_api_key buffers directly).
+// Replaces the form with a "Connecting…" message, and hands what was entered
+// to s_on_complete().
+// Takes no arguments (reads s_entry directly).
 // Returns: nothing (void).
 static void submit(void)
 {
-    wifi_config_t wifi_config = {0};
-    strncpy((char *)wifi_config.sta.ssid, s_wifi_ssid, sizeof(wifi_config.sta.ssid) - 1);
-    strncpy((char *)wifi_config.sta.password, s_wifi_password, sizeof(wifi_config.sta.password) - 1);
-    wifi_config.sta.threshold.authmode = strlen(s_wifi_password) == 0 ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
-    esp_wifi_set_config(WIFI_IF_STA, &wifi_config);
-    esp_wifi_start();
-
-    sensecap_credentials_t creds = {0};
-    strncpy(creds.device_eui, s_device_eui, sizeof(creds.device_eui) - 1);
-    strncpy(creds.api_id, s_api_id, sizeof(creds.api_id) - 1);
-    strncpy(creds.api_key, s_api_key, sizeof(creds.api_key) - 1);
-    credentials_store_save(&creds);
-
-    if (s_on_complete != NULL) {
-        s_on_complete();
-    }
+    lv_obj_clean(s_screen);
+    s_textarea = NULL;
+    lv_obj_t *label = lv_label_create(s_screen);
+    lv_obj_set_width(label, lv_pct(80));
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text_fmt(label, tr("Connecting to %s\xE2\x80\xA6"), s_entry.ssid);
+    lv_obj_center(label);
+    s_on_complete(&s_entry);
 }
 
 // LV_EVENT_CLICKED handler for the "Next"/"Submit" button — saves the
@@ -173,7 +153,7 @@ static void next_btn_cb(lv_event_t *e)
     // SenseCAP field (which just fails later, recoverably, at the first
     // API call rather than leaving Wi-Fi itself unable to even attempt a
     // connection).
-    if (s_current_step == STEP_WIFI_SSID && s_wifi_ssid[0] == '\0') {
+    if (s_current_step == STEP_WIFI_SSID && s_entry.ssid[0] == '\0') {
         lv_textarea_set_placeholder_text(s_textarea, tr("SSID cannot be empty"));
         return;
     }
@@ -269,14 +249,22 @@ void manual_entry_screen_show(manual_entry_complete_cb_t on_complete, manual_ent
     s_on_complete = on_complete;
     s_on_cancel = on_cancel;
     s_current_step = STEP_WIFI_SSID;
-    s_wifi_ssid[0] = '\0';
-    s_wifi_password[0] = '\0';
-    s_device_eui[0] = '\0';
-    s_api_id[0] = '\0';
-    s_api_key[0] = '\0';
+    memset(&s_entry, 0, sizeof(s_entry));
 
     s_screen = lv_obj_create(NULL);
     render_step();
 
     lv_scr_load(s_screen);
+}
+
+// See manual_entry_screen.h for this function's full contract.
+void manual_entry_screen_show_failed(void)
+{
+    s_current_step = STEP_WIFI_SSID;
+    render_step();
+    lv_obj_t *label = lv_label_create(s_screen); // between the text field and the keyboard
+    lv_obj_set_width(label, lv_pct(90));
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+    lv_label_set_text_fmt(label, tr("Could not join %s."), s_entry.ssid);
+    lv_obj_align(label, LV_ALIGN_TOP_MID, 0, 120);
 }

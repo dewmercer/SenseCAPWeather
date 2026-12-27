@@ -11,6 +11,8 @@ anything. You publish them, with the release notes in `notes/`, as below.
 | `SenseCAP-Weather-<version>-Android.apk` | The Android app (Android 10 or later), signed with the release key from `android/keystore.properties`. Install it by opening it on the phone, or with `adb install` |
 | `SenseCAP-Weather-<version>-Indicator-full.bin` | The SenseCAP Indicator firmware as one image for a first install, flashed at `0x0`. It also blanks the NVS partition, wiping the device's Wi-Fi settings, SenseCAP credentials and records |
 | `SenseCAP-Weather-<version>-Indicator-app.bin` | Just the Indicator app, flashed at `0x10000`, to update a device already running it without losing its settings |
+| `SenseCAP-Weather-<version>-reTerminal-E1002-full.bin`, `-app.bin` | The same two files for the reTerminal E1002. Built only when you pass `reterminal`, until the firmware has been tested on a device |
+| `SenseCAP-Weather-<version>-Indicator-licenses.txt`, `-reTerminal-E1002-licenses.txt` | The firmware's own licence (PolyForm Noncommercial) and those of the software in it, from its `THIRD_PARTY_LICENSES.txt`. Publish them with the `.bin` files |
 | `SHA256SUMS.txt` | Their checksums |
 
 They're written to `build/release/<version>/`, which is gitignored. The
@@ -74,7 +76,8 @@ in `macos/project.yml`), which notarization requires. The export uses
 1. Set the new version in `macos/project.yml` (`MARKETING_VERSION`, both
    targets), `ios/project.yml`, `windows/SenseCAP_Weather/SenseCAP_Weather.csproj`
    (`<Version>`), `android/app/build.gradle.kts` (`versionName`, and raise
-   `versionCode` by one) and `indicator/CMakeLists.txt` (`PROJECT_VER`), and
+   `versionCode` by one) `indicator/CMakeLists.txt` and
+   `reterminal/CMakeLists.txt` (`PROJECT_VER`), and
    commit.
 2. Write `notes/v<version>.md`.
 3. Build:
@@ -83,7 +86,7 @@ in `macos/project.yml`), which notarization requires. The export uses
    NOTARY_PROFILE=sensecap-notary bash scripts/release/build_release.sh
    ```
 
-   Pass `mac`, `windows`, `android` or `indicator` to build only those. Without `NOTARY_PROFILE`, the
+   Pass `mac`, `windows`, `android`, `indicator` or `reterminal` to build only those. Without `NOTARY_PROFILE`, the
    `.dmg` is signed but not notarized, and macOS won't open the app from it.
    That's fine for a test build, but not for a release.
 4. Tag the commit and create the release with the downloads (from the repo

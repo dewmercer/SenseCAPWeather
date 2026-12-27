@@ -3,7 +3,8 @@
 //   Host stand-in for main/net/sensecap_client.h, declaring only the history-point type the
 //   format/ modules need so they compile without ESP-IDF.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 #include <time.h>
 // Host stand-in for main/net/sensecap_client.h: only the history-point

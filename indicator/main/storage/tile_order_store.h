@@ -2,7 +2,8 @@
 // Purpose:
 //   Interface for saving and loading the dashboard tile order and hidden tiles in NVS.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 #include <stdbool.h>

@@ -120,7 +120,7 @@ What's in place:
   The prompt can never appear, since nothing starts the scanner.
 - Store-ready icons (1024 px, no alpha), all four iPad orientations (needed
   for iPad multitasking), translated name and permission prompts, and
-  version `1.3.0` build `1`.
+  version `1.4.0` build `1`.
 
 To upload both apps to TestFlight in one go, run
 `bash scripts/testflight/upload_to_testflight.sh` (see
@@ -520,7 +520,7 @@ binding DashboardView passed in — that confirmationDialog is declared on
 DashboardView itself (not SettingsView), since it needs to still be visible
 once this sheet has closed.
 
-A third row, "Add SenseCAP Indicator," presents `AddIndicatorView.swift`
+A third row, "Add SenseCAP Indicator or reTerminal," presents `AddIndicatorView.swift`
 — a sheet that scans for a SenseCAP Indicator advertising over BLE in
 provisioning mode and pairs with it, pushing this app's saved SenseCAP
 credentials plus a Wi-Fi network/password the user enters. See

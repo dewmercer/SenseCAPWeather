@@ -2,13 +2,15 @@
 // Purpose:
 //   Implementation of ui/settings_screen.h: option rows, their handlers and persistence.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "settings_screen.h"
 
 #include "lvgl.h"
 #include "dashboard_tileview.h"
 #include "idle_screen.h"
+#include "ui/setup_again_screen.h"
 #include "tile_order_screen.h"
 #include "../board/display_init.h"
 #include "../storage/theme_store.h"
@@ -393,6 +395,17 @@ static void tile_order_btn_cb(lv_event_t *e)
     tile_order_screen_show();
 }
 
+// LV_EVENT_CLICKED handler for the "Set Up Again" button — opens
+// ui/setup_again_screen.h's page, which asks before erasing anything.
+// e: the click event; unused.
+// Returns: nothing (void) — matches lv_obj_add_event_cb()'s callback
+// signature.
+static void setup_again_btn_cb(lv_event_t *e)
+{
+    (void)e;
+    setup_again_screen_show();
+}
+
 // Creates one category's label + row of option buttons.
 // parent: the container these become children of; must not be NULL.
 // category_label: NUL-terminated section title (e.g. "Temperature");
@@ -511,6 +524,18 @@ void settings_screen_show(void)
     // Which way the Wind Direction chart's arrows point.
     add_category(s_screen, "Wind Arrows", kWindArrowLabels, WIND_ARROW_OPTION_COUNT, s_wind_arrow_buttons,
                  wind_arrow_btn_cb);
+    // "Set Up Again": the way back into setup, e.g. after the Wi-Fi password
+    // changes. Last, as it's rarely needed.
+    lv_obj_t *setup_section = lv_obj_create(s_screen);
+    lv_obj_set_size(setup_section, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_style_border_width(setup_section, 0, 0);
+    lv_obj_set_flex_flow(setup_section, LV_FLEX_FLOW_COLUMN);
+    lv_obj_t *setup_label = lv_label_create(setup_section);
+    lv_label_set_text(setup_label, tr("Wi-Fi and SenseCAP Station"));
+    lv_obj_set_style_text_font(setup_label, &sensecap_latin_14, 0);
+    lv_obj_t *setup_btn = lv_btn_create(setup_section);
+    lv_obj_add_event_cb(setup_btn, setup_again_btn_cb, LV_EVENT_CLICKED, NULL);
+    lv_label_set_text_fmt(lv_label_create(setup_btn), "%s " LV_SYMBOL_RIGHT, tr("Set Up Again"));
 
     // Sync each category's button styling to the currently-saved
     // preference — without this, a returning user would see no option

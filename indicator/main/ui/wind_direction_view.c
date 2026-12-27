@@ -3,7 +3,8 @@
 //   Implementation of ui/wind_direction_view.h: custom-drawn (LVGL draw events, no canvas
 //   buffers) arrow strip and compass for the Wind Direction chart.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
 #include "wind_direction_view.h"
 

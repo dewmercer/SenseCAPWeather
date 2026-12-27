@@ -2,7 +2,8 @@
 // Purpose:
 //   Interface to the full-screen 24-hour history chart.
 // Copyright (c) 2026 David Mercer
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #pragma once
 
 // Full-screen line chart of the last 24 hours for one tile's history —
