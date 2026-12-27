@@ -4,6 +4,8 @@ Firmware for Seeed's [reTerminal E1002](https://wiki.seeedstudio.com/getting_sta
 an ESP32-S3 with a 7.3-inch, 800×480, six-colour e-paper screen, three buttons
 and a battery. It shows the same station data as the phone apps on four pages, plus an About page.
 
+**To set it up and use it, see [USING.md](USING.md).** This file is about how it works and how to build it.
+
 ## Status
 
 **Runs on a device over USB**: it has been paired from an iPhone, has fetched the

@@ -271,6 +271,9 @@ is Seeed's 7.3-inch colour e-paper display. With this project's firmware it
 shows your station on four pages, plus an About page, on its battery or on USB power. Running it
 on the battery hasn't been tested yet.
 
+This is a summary. [Using the reTerminal E1002](reterminal/USING.md) has the full guide, with pictures
+and troubleshooting.
+
 To set it up, wait for the setup screen, then choose either way:
 
 - **With the phone app:** follow steps 2 and 3 above and pick **reTerminal
