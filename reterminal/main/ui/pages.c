@@ -15,8 +15,11 @@
 
 // Height of the header, rule included, pixels.
 #define HEADER_HEIGHT 40
+// Position of the page dots: the first one's centre, and the distance between them, pixels.
+#define DOT_STEP 24
+#define DOT_FIRST (GFX_WIDTH / 2 - (PAGE_COUNT - 1) * DOT_STEP / 2)
 // English page titles, in page_t order.
-static const char *const TITLES[PAGE_COUNT] = {"Dashboard", "Forecast", "Charts", "Station"};
+static const char *const TITLES[PAGE_COUNT] = {"Dashboard", "Forecast", "Charts", "Station", "About"};
 
 // Draws a battery symbol. x, y: its top left corner. percent: 0-100. Returns: nothing (void).
 static void battery(int x, int y, int percent)
@@ -33,8 +36,8 @@ void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c)
     gfx_clear(INK_WHITE);
     gfx_text(12, 28, &FONT_24, INK_BLACK, ALIGN_LEFT, tr(TITLES[page]));
     for (int i = 0; i < PAGE_COUNT; i++) { // which page of how many
-        gfx_disc(364 + i * 24, 20, 6, INK_BLACK);
-        if (i != (int)page) gfx_disc(364 + i * 24, 20, 4, INK_WHITE);
+        gfx_disc(DOT_FIRST + i * DOT_STEP, 20, 6, INK_BLACK);
+        if (i != (int)page) gfx_disc(DOT_FIRST + i * DOT_STEP, 20, 4, INK_WHITE);
     }
     int x = GFX_WIDTH - 12;
     char text[64], when[40];
@@ -44,7 +47,9 @@ void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c)
         gfx_text(x - 39, 26, &FONT_18, INK_BLACK, ALIGN_RIGHT, text);
         x -= 39 + gfx_text_width(&FONT_18, text) + 16;
     }
-    if (s->reading_time > 0) {
+    // About shows no readings. Without the time its picture stays the same, which
+    // also spares it needless redraws.
+    if (s->reading_time > 0 && page != PAGE_ABOUT) {
         text_when(s->reading_time, c->now, s->utc_offset_s, when, sizeof(when));
         snprintf(text, sizeof(text), tr("As of %s"), when);
         gfx_text(x, 26, &FONT_18, INK_BLACK, ALIGN_RIGHT, text);
@@ -54,6 +59,7 @@ void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c)
     case PAGE_FORECAST: page_forecast_draw(HEADER_HEIGHT, s, c); break;
     case PAGE_CHARTS: page_charts_draw(HEADER_HEIGHT, s, c); break;
     case PAGE_STATION: page_station_draw(HEADER_HEIGHT, s, c); break;
+    case PAGE_ABOUT: page_about_draw(HEADER_HEIGHT, s, c); break;
     default: page_dashboard_draw(HEADER_HEIGHT, s, c); break;
     }
 }

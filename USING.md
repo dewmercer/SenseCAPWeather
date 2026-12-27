@@ -259,7 +259,7 @@ built-in sensors.
 
 The [reTerminal E1002](https://wiki.seeedstudio.com/getting_started_with_reterminal_e1002/)
 is Seeed's 7.3-inch colour e-paper display. With this project's firmware it
-shows your station on four pages, on its battery or on USB power. Running it
+shows your station on four pages, plus an About page, on its battery or on USB power. Running it
 on the battery hasn't been tested yet.
 
 To set it up, wait for the setup screen, then follow steps 2 and 3 above and

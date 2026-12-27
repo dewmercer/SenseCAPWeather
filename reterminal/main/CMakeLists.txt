@@ -43,6 +43,7 @@ idf_component_register(
         "ui/page_forecast.c"
         "ui/page_charts.c"
         "ui/page_station.c"
+        "ui/page_about.c"
         "ui/text_format.c"
         "ui/weather_icon.c"
         "${shared}/net/http_time.c"
@@ -78,6 +79,7 @@ idf_component_register(
     REQUIRES
         driver
         esp_adc
+        esp_app_format
         esp_event
         esp_http_client
         esp_netif

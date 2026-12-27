@@ -2,7 +2,7 @@
 
 Firmware for Seeed's [reTerminal E1002](https://wiki.seeedstudio.com/getting_started_with_reterminal_e1002/):
 an ESP32-S3 with a 7.3-inch, 800×480, six-colour e-paper screen, three buttons
-and a battery. It shows the same station data as the phone apps on four pages.
+and a battery. It shows the same station data as the phone apps on four pages, plus an About page.
 
 ## Status
 
@@ -19,6 +19,7 @@ what's still assumed.
 | Forecast | The next 24 hours and 7 days |
 | Charts | 24 hours of temperature, pressure, rain and wind |
 | Station | Sun & Moon, Derived, Records, Wind Rose |
+| About | Version, copyright, a QR code for the source code, and credits for data and software |
 
 | | On battery | On USB |
 |---|---|---|
@@ -133,3 +134,7 @@ keep their own licences.
 - The fonts are generated from Montserrat (SIL Open Font License 1.1).
 - Forecasts: National Weather Service and [Open-Meteo](https://open-meteo.com)
   (CC BY 4.0), which also supplies air quality. Both are credited on the screen.
+- ESP-IDF and the software it includes: FreeRTOS and cJSON (MIT); Apache NimBLE and
+  Mbed TLS (Apache-2.0); lwIP, wpa_supplicant and protobuf-c (BSD).
+
+The About page (`ui/page_about.c`) lists the same; keep the two in step.

@@ -1,6 +1,6 @@
 // reterminal/main/ui/pages.h
 // Purpose:
-//   The four pages and the full-screen notices.
+//   The five pages and the full-screen notices.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
@@ -17,6 +17,7 @@ typedef enum {
     PAGE_FORECAST,
     PAGE_CHARTS,
     PAGE_STATION,
+    PAGE_ABOUT,
     PAGE_COUNT, // number of pages; not a page
 } page_t;
 
@@ -26,6 +27,7 @@ typedef struct {
     int battery_percent;                 // 0-100, or -1 if unknown
     bool usb;                            // on USB power
     wind_arrow_convention_t wind_arrows; // which way wind arrows point
+    const char *version;                 // the firmware's version, e.g. "1.3.0"
 } page_context_t;
 
 // Draws a page into gfx's current buffer. Uses the current language and units.
@@ -43,3 +45,4 @@ void page_dashboard_draw(int top, const snapshot_t *s, const page_context_t *c);
 void page_forecast_draw(int top, const snapshot_t *s, const page_context_t *c);
 void page_charts_draw(int top, const snapshot_t *s, const page_context_t *c);
 void page_station_draw(int top, const snapshot_t *s, const page_context_t *c);
+void page_about_draw(int top, const snapshot_t *s, const page_context_t *c);

@@ -15,6 +15,7 @@
 #include "board/epd_ed2208.h"
 #include "board/power.h"
 #include "cJSON.h"
+#include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -119,6 +120,7 @@ static void draw_page(bool usb, int battery)
         .battery_percent = battery,
         .usb = usb,
         .wind_arrows = wind_arrow_store_get(),
+        .version = esp_app_get_description()->version,
     };
     pages_draw((page_t)s_state.page, &s_snapshot, &context);
 }

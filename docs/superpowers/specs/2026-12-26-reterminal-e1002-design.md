@@ -6,7 +6,7 @@ screen, three buttons, no touch and a 2000 mAh battery. It is another independen
 at a glance and able to run without a cable.
 
 ## Goals
-- Four pages: Dashboard, Forecast, Charts, Station.
+- Five pages: Dashboard, Forecast, Charts, Station, About.
 - Battery: deep sleep between updates, every 30 minutes (60 from 22:00 to 06:00).
 - USB: fetch every 5 minutes, redraw at most every 15.
 - Units, tile order, forecast model and wind-arrow choice come from the phone at pairing.

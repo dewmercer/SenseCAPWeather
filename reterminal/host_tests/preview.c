@@ -123,7 +123,7 @@ static void typical(snapshot_t *s)
 // Draws and saves every page. name: prefix. Returns: nothing.
 static void draw_all(const char *name, const snapshot_t *s, const page_context_t *c)
 {
-    static const char *const PAGES[] = {"1-dashboard", "2-forecast", "3-charts", "4-station"};
+    static const char *const PAGES[] = {"1-dashboard", "2-forecast", "3-charts", "4-station", "5-about"};
     for (int i = 0; i < PAGE_COUNT; i++) {
         char file[64];
         snprintf(file, sizeof(file), "%s-%s", name, PAGES[i]);
@@ -140,7 +140,7 @@ int main(int argc, char **argv)
     gfx_set_target(s_picture);
     unit_preferences_init();
     static snapshot_t s;
-    page_context_t c = {.now = NOW, .battery_percent = 76};
+    page_context_t c = {.now = NOW, .battery_percent = 76, .version = "1.3.0"};
 
     typical(&s);
     draw_all("typical", &s, &c);
@@ -186,6 +186,15 @@ int main(int argc, char **argv)
     s.reading_time = 0;
     pages_draw(PAGE_DASHBOARD, &s, &c);
     save("empty-1-dashboard");
+
+    // The About page is mostly text, so check that it fits in every language.
+    for (int language = 0; language < I18N_LANG_COUNT; language++) {
+        char file[32];
+        i18n_set_language((i18n_lang_t)language);
+        snprintf(file, sizeof(file), "about-%s", i18n_lang_tag((i18n_lang_t)language));
+        pages_draw(PAGE_ABOUT, &s, &c);
+        save(file);
+    }
 
     char text[256];
     i18n_set_language(I18N_FR);
