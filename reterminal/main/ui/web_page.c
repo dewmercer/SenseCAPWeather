@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "format/i18n.h"
+#include "ui/pages.h"
 
 // Names shown for the units, in the order of the PREFS_ lists. Symbols, so not translated.
 static const char *const TEMPERATURE[] = {"\xC2\xB0" "C", "\xC2\xB0" "F"};
@@ -108,7 +109,24 @@ static void refresh(writer_t *w, const char *label, const char *name, int minute
     raw(w, "</select></label>");
 }
 
-// Adds the units, forecast, charts and refresh form. w: the page. s: current settings. Returns: nothing (void).
+// Adds the lists that put the pages in order. w: the page. order: the current
+// one; any values, as it may be a wrong choice to correct. Returns: nothing (void).
+static void page_order(writer_t *w, const page_order_t *order)
+{
+    add(w, "<h2>%</h2>", tr("Page Order"));
+    for (int i = 0; i < PAGE_ORDER_COUNT; i++) {
+        const char number[2] = {(char)('1' + i), '\0'};
+        add(w, "<label>%<select name=page%>", number, number);
+        for (int page = 0; page < PAGE_ORDER_COUNT; page++) {
+            const char value[2] = {(char)('0' + page), '\0'};
+            option(w, value, pages_title((page_t)page), order->page[i] == page);
+        }
+        raw(w, "</select></label>");
+    }
+    add(w, "<p>%</p>", tr("Choose each page once. The About page is always last."));
+}
+
+// Adds the units, forecast, charts, page order and refresh form. w: the page. s: current settings. Returns: nothing (void).
 static void settings_form(writer_t *w, const web_settings_t *s)
 {
     add(w, "<form method=post><input type=hidden name=action value=settings><h2>%</h2>", tr("Units"));
@@ -133,6 +151,7 @@ static void settings_form(writer_t *w, const web_settings_t *s)
         }
         raw(w, "</select></label>");
     }
+    page_order(w, &s->pages);
     add(w, "<h2>%</h2>", tr("Screen Refresh"));
     refresh(w, "On battery, every", "refresh_battery", s->refresh.battery);
     add(w, "<p class='m e'>%</p>", tr("Refreshing more often drains the battery faster."));
@@ -196,6 +215,7 @@ static void setup_form(writer_t *w, const web_page_t *page)
         tr("SenseCAP Application ID"), page->api_id);
     add(w, "<label>%<input name=api_key type=password value=\"%\" maxlength=127 autocomplete=off", tr("SenseCAP API Key"), page->api_key);
     raw(w, page->has_key ? "></label>" : " required></label>");
+    page_order(w, &page->settings.pages);
     add(w, "<p>%</p><button>%</button></form>",
         page->has_key ? tr("Leave the API key empty to keep the current one. These details are saved only if SenseCAP accepts them.")
                       : tr("These details are saved only if the device can join the network and SenseCAP accepts them."),

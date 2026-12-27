@@ -21,6 +21,7 @@ idf_component_register(
         "board/sht4x.c"
         "model/captive_dns.c"
         "model/charts.c"
+        "model/page_order.c"
         "model/prefs.c"
         "model/schedule.c"
         "model/sensor_math.c"

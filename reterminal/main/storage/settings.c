@@ -24,6 +24,8 @@
 #define KEY_CHARTS "charts"
 // NVS key of the refresh intervals, a string: minutes on battery, a comma, minutes on USB.
 #define KEY_REFRESH "refresh"
+// NVS key of the pages' order, a string for page_order_parse().
+#define KEY_PAGES "pages"
 // NVS keys of the PIN: one the device made up, and the user's own, which wins. Strings.
 #define KEY_PIN "pin"
 #define KEY_OWN_PIN "own_pin"
@@ -130,6 +132,22 @@ esp_err_t settings_save_refresh(const refresh_t *refresh)
     char text[16];
     snprintf(text, sizeof(text), "%u,%u", refresh->battery, refresh->usb);
     return save(KEY_REFRESH, text);
+}
+
+// See settings.h.
+void settings_page_order(page_order_t *out)
+{
+    char text[PAGE_ORDER_COUNT + 1];
+    load(KEY_PAGES, text, sizeof(text));
+    *out = page_order_parse(text);
+}
+
+// See settings.h.
+esp_err_t settings_save_page_order(const page_order_t *order)
+{
+    char text[PAGE_ORDER_COUNT + 1];
+    page_order_format(order, text);
+    return save(KEY_PAGES, text);
 }
 
 // See settings.h.

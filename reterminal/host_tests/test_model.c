@@ -379,6 +379,22 @@ static void test_web(void)
     OK(captive_dns_reply(dns, sizeof(dns), raw_address) == 0);
 
     static char html[WEB_PAGE_MAX];
+    page_order_t order = page_order_parse("2031"); // Charts, Dashboard, Station, Forecast
+    char digits[PAGE_ORDER_COUNT + 1];
+    page_order_format(&order, digits);
+    OK(strcmp(digits, "2031") == 0 && page_order_position(&order, 3) == 2 && page_order_position(&order, 4) == 4);
+    OK(page_order_turn(&order, 2, 1) == 0 && page_order_turn(&order, 1, 1) == 4 && page_order_turn(&order, 4, 1) == 2);
+    OK(page_order_turn(&order, 2, -1) == 4 && page_order_turn(&order, 0, 12) == 1 && page_order_turn(&order, 0, -11) == 2);
+    const char *const BAD_ORDERS[] = {"", "0", "0012", "0124", "01234", "012/"};
+    for (size_t i = 0; i < sizeof(BAD_ORDERS) / sizeof(BAD_ORDERS[0]); i++) {
+        const page_order_t fallback = page_order_parse(BAD_ORDERS[i]), usual = page_order_default();
+        OK(memcmp(&fallback, &usual, sizeof(usual)) == 0);
+    }
+    OK(web_form_pages("page1=3&page2=2&page3=1&page4=0", &order) && order.page[0] == 3 && order.page[3] == 0);
+    OK(!web_form_pages("page1=1&page2=1&page3=2&page4=0", &order) && !web_form_pages("page1=1&page2=0&page3=2", &order));
+    OK(!web_form_pages("page1=1&page2=0&page3=2&page4=4", &order) && !web_form_pages("page1=1&page2=0&page3=2&page4=", &order));
+    OK(order.page[0] == 3); // left alone
+
     static web_networks_t near;
     char ssid[WEB_SSID_MAX + 1];
     web_networks_add(&near, "Home");

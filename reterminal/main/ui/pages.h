@@ -12,7 +12,8 @@
 
 #include "model/snapshot.h"
 
-// The pages, in button order.
+// The pages, in button order unless the user chose another (model/page_order.h).
+// Saved by number, so keep these; About stays last.
 typedef enum {
     PAGE_DASHBOARD = 0,
     PAGE_FORECAST,
@@ -22,8 +23,12 @@ typedef enum {
     PAGE_COUNT, // number of pages; not a page
 } page_t;
 
+// A page's title in the current language. page: below PAGE_COUNT. Returns: that; not to be freed.
+const char *pages_title(page_t page);
+
 // State of the device itself, as opposed to the station's.
 typedef struct {
+    int position;                        // where the page comes in the user's order, from 0
     time_t now;                          // Unix seconds
     int battery_percent;                 // 0-100, or -1 if unknown
     bool usb;                            // on USB power

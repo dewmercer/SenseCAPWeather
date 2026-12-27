@@ -25,7 +25,9 @@
 #include "format/unit_preferences.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "model/page_order.h"
 #include "model/prefs.h"
 #include "model/schedule.h"
 #include "net/provisioning.h"
@@ -96,6 +98,21 @@ static uint8_t *s_picture;
 static EventGroupHandle_t s_pairing;
 // How often to refresh the screen; read at start-up and after a change.
 static refresh_t s_refresh;
+// Stack of the task that fetches behind the pages, bytes; update_run() needs 12 KB.
+#define FETCH_STACK (16 * 1024)
+// How often the buttons are checked during such a fetch, ms.
+#define FETCH_POLL_MS 100
+
+// A fetch running in its own task.
+typedef struct {
+    const sensecap_credentials_t *creds; // the station to fetch
+    snapshot_t snapshot;                 // a copy, updated by the task
+    SemaphoreHandle_t done;              // given when the task has finished
+    bool ok;                             // whether the readings were fetched
+} fetch_t;
+
+// The order of the pages; read at the same times.
+static page_order_t s_order;
 // When the web page goes off on battery, seconds since start-up; 0 when it isn't on.
 static int64_t s_web_until;
 // The address on the About page as last drawn, and as last put on the panel.
@@ -155,6 +172,7 @@ static void draw_page(bool usb, int battery)
     if (own) pin[0] = '\0'; // theirs may be one they use elsewhere
     const time_t now = time(NULL);
     const page_context_t context = {
+        .position = page_order_position(&s_order, s_state.page),
         .now = now,
         .battery_percent = battery,
         .usb = usb,
@@ -167,23 +185,83 @@ static void draw_page(bool usb, int battery)
     pages_draw((page_t)s_state.page, &s_snapshot, &context);
 }
 
-// Updates, then redraws if it's worth it. asked: the user pressed green, so
-// always redraw. usb, battery: the power state. Returns: nothing (void).
-static void update(bool asked, bool usb, int battery)
+// Moves to another page, without drawing it. turn: pages to move, negative for
+// back. Returns: nothing (void).
+static void turn_page(int turn)
+{
+    s_state.page = (uint8_t)page_order_turn(&s_order, s_state.page, turn);
+}
+
+// Runs a fetch_t. arg: it; must outlive the task. Returns: nothing (void); ends its task.
+static void fetch_task(void *arg)
+{
+    fetch_t *fetch = arg;
+    fetch->ok = update_run(fetch->creds, &fetch->snapshot);
+    xSemaphoreGive(fetch->done);
+    vTaskDelete(NULL);
+}
+
+// Fetches in another task, into a copy of the snapshot, so that left and right
+// still change the page at once. Only for USB power: on battery the radio and
+// the panel mustn't run together. creds: must not be NULL.
+// battery: the charge. ok: receives whether the readings were fetched.
+// Returns: false if there wasn't the memory, with nothing done.
+static bool fetch_behind(const sensecap_credentials_t *creds, int battery, bool *ok)
+{
+    fetch_t *fetch = heap_caps_malloc(sizeof(*fetch), MALLOC_CAP_SPIRAM);
+    if (fetch == NULL) return false;
+    fetch->creds = creds;
+    fetch->snapshot = s_snapshot;
+    fetch->done = xSemaphoreCreateBinary();
+    const bool started = fetch->done != NULL &&
+                         xTaskCreate(fetch_task, "fetch", FETCH_STACK, fetch, uxTaskPriorityGet(NULL), NULL) == pdPASS;
+    if (started) {
+        while (xSemaphoreTake(fetch->done, pdMS_TO_TICKS(FETCH_POLL_MS)) != pdTRUE) {
+            const int turn = buttons_turns();
+            if (turn != 0) {
+                turn_page(turn);
+                draw_page(true, battery);
+                show(false);
+            }
+            if (!buttons_wait(0)) buttons_led(false);
+        }
+        s_snapshot = fetch->snapshot;
+        *ok = fetch->ok;
+    }
+    if (fetch->done != NULL) vSemaphoreDelete(fetch->done);
+    heap_caps_free(fetch);
+    return started;
+}
+
+// Updates, then redraws if it's worth it.
+// forced: the user pressed green, so always redraw.
+// wanted: the user changed something, so redraw if the picture is any different.
+// usb, battery: the power state. Returns: nothing (void).
+static void update(bool forced, bool wanted, bool usb, int battery)
 {
     static sensecap_credentials_t creds;
     credentials_store_load(&creds);
-    bool ok = update_run(&creds, &s_snapshot);
+    bool ok;
+    // A redraw is coming anyway if the user asked, so then a page change waits for it.
+    const bool behind = usb && !forced && !wanted && s_snapshot.magic == SNAPSHOT_MAGIC;
+    if (!behind || !fetch_behind(&creds, battery, &ok)) ok = update_run(&creds, &s_snapshot);
     if (!usb && !web_window()) wifi_stop(); // the panel takes half a minute; don't power both
     time_t now = time(NULL);
     s_state.last_fetch = now > 0 ? now : 1;
+    // Presses made during the fetch share its redraw.
+    const int turn = buttons_turns();
+    if (turn != 0) {
+        turn_page(turn);
+        wanted = true;
+    }
     draw_page(usb, battery);
+    const bool changed = gfx_hash() != s_state.picture;
     // Only the Dashboard shows alerts.
     bool new_alert = s_state.page == PAGE_DASHBOARD && nws_alerts_has_new(&s_state.alerts, &s_snapshot.alerts);
-    bool draw = ok ? schedule_should_draw(&s_refresh, usb, gfx_hash() != s_state.picture, new_alert, now,
-                                          s_snapshot.utc_offset_s, s_state.last_draw)
+    bool draw = ok ? schedule_should_draw(&s_refresh, usb, changed, new_alert, now, s_snapshot.utc_offset_s,
+                                          s_state.last_draw)
                    : schedule_should_draw_failure(s_snapshot.failures, s_state.notice_drawn, now, s_state.last_draw);
-    if (asked || draw) {
+    if (forced || draw || (wanted && changed)) {
         show(true);
         s_state.notice_drawn = s_snapshot.failures >= SCHEDULE_FAILURES_BEFORE_NOTICE;
     }
@@ -227,7 +305,8 @@ static bool try_setup(void)
     if (wifi_try(details.wifi.ssid, details.wifi.password, WIFI_TIMEOUT_MS)) {
         switch (station_check_and_save(&details.station)) {
         case STATION_SAVED:
-            tried = wifi_save(details.wifi.ssid, details.wifi.password) ? WEB_TRIED_SAVED : WEB_TRIED_NOT_STORED;
+            tried = settings_save_page_order(&details.pages) == ESP_OK && wifi_save(details.wifi.ssid, details.wifi.password)
+                        ? WEB_TRIED_SAVED : WEB_TRIED_NOT_STORED;
             break;
         case STATION_REFUSED: tried = WEB_TRIED_REFUSED; break;
         case STATION_UNREACHABLE: tried = WEB_TRIED_UNREACHABLE; break;
@@ -329,7 +408,10 @@ static void handle_web(bool usb, int battery)
 {
     static web_wifi_t wifi;
     const unsigned changes = web_server_take_changes(&wifi);
-    if (changes != 0) settings_refresh(&s_refresh);
+    if (changes != 0) {
+        settings_refresh(&s_refresh);
+        settings_page_order(&s_order);
+    }
     if (changes & WEB_CHANGED_STATION) {
         // Clears everything known about the old station, as after pairing.
         vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
@@ -344,7 +426,7 @@ static void handle_web(bool usb, int battery)
         web_server_service();
     }
     if (changes & WEB_CHANGED_DATA) {
-        update(true, usb, battery);
+        update(false, true, usb, battery);
     } else if ((changes & WEB_CHANGED_DISPLAY) ||
                (s_state.page == PAGE_ABOUT && wifi_address() != 0 && wifi_address() != s_shown_address)) {
         draw_page(usb, battery);
@@ -370,7 +452,7 @@ static _Noreturn void run(void)
         }
 
         // Several quick presses make one redraw.
-        int turn = 0;
+        int turn = buttons_turns();
         bool asked = s_state.empty_drawn; // replace the notice once charged
         s_state.empty_drawn = false;
         for (button_t button; (button = buttons_next(0)) != BUTTON_NONE;) {
@@ -378,13 +460,18 @@ static _Noreturn void run(void)
             if (button == BUTTON_RIGHT) turn++;
             if (button == BUTTON_GREEN) asked = true;
             if (button == BUTTON_GREEN_HELD) pair(true);
+            turn += buttons_turns();
         }
         time_t now = time(NULL);
-        if (turn != 0) s_state.page = (uint8_t)(((s_state.page + turn) % PAGE_COUNT + PAGE_COUNT) % PAGE_COUNT);
+        if (turn != 0) turn_page(turn);
+        const bool due =
+            schedule_seconds_to_fetch(&s_refresh, usb, now, s_snapshot.utc_offset_s, s_state.last_fetch) == 0;
+        // On USB a due fetch can follow the new page: it seldom needs a redraw of its own.
+        const bool page_first = usb && turn != 0 && s_snapshot.magic == SNAPSHOT_MAGIC;
         if (asked && !usb && turn == 0 && s_state.page == PAGE_ABOUT && s_snapshot.magic == SNAPSHOT_MAGIC) {
             open_web(battery);
-        } else if (asked || schedule_seconds_to_fetch(&s_refresh, usb, now, s_snapshot.utc_offset_s, s_state.last_fetch) == 0) {
-            update(asked || turn != 0, usb, battery);
+        } else if (asked || (due && !page_first)) {
+            update(asked, turn != 0, usb, battery);
         } else if (turn != 0) {
             draw_page(usb, battery);
             show(false);
@@ -393,7 +480,7 @@ static _Noreturn void run(void)
             web_server_service();
             handle_web(usb, battery);
         }
-        buttons_led(false);
+        if (!buttons_wait(0)) buttons_led(false); // else it's for a press still to be handled
 
         now = time(NULL);
         long left = schedule_seconds_to_fetch(&s_refresh, usb, now, s_snapshot.utc_offset_s, s_state.last_fetch);
@@ -426,6 +513,7 @@ static void load_settings(void)
     language_store_load(&language);
     i18n_set_language(language);
     settings_refresh(&s_refresh);
+    settings_page_order(&s_order);
 }
 
 // After a crash on battery, waits out a normal interval, so a fault that keeps
@@ -464,6 +552,7 @@ void app_main(void)
         wifi_init();
         if (!provisioning_is_complete()) pair(false);
         s_state.paired = true;
+        s_state.page = s_order.page[0]; // nothing was on show before this start
     }
     run();
 }

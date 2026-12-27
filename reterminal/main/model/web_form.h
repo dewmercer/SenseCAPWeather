@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 #include "model/charts.h"
+#include "model/page_order.h"
 #include "model/prefs.h"
 #include "model/schedule.h"
 #include "storage/credentials_store.h"
@@ -40,6 +41,7 @@ typedef struct {
     char model[24]; // Open-Meteo model id, or "" for automatic
     charts_t charts;
     refresh_t refresh;
+    page_order_t pages;
 } web_settings_t;
 
 // Reads one field of a posted form (application/x-www-form-urlencoded).
@@ -47,7 +49,12 @@ typedef struct {
 // Returns: false, with out empty, if it's missing, too long or badly encoded.
 bool web_form_value(const char *body, const char *key, char *out, size_t size);
 
-// Reads the settings form. Fields that are missing or not one of the choices
+// Reads the order of the pages, from fields page1 to page4 holding page_t values.
+// body: as above. order: the current one, updated. Returns: false, leaving
+// order alone, if a page is chosen twice, missing or not one that can be moved.
+bool web_form_pages(const char *body, page_order_t *order);
+
+// Reads the settings form, except for the order of the pages. Fields that are missing or not one of the choices
 // keep their value. body: as above. settings: the current ones, updated.
 // Returns: false, leaving settings alone, if no chart was chosen.
 bool web_form_settings(const char *body, web_settings_t *settings);

@@ -37,7 +37,7 @@ typedef struct {
     const web_networks_t *networks; // setup: nearby networks, or NULL
     const char *password;      // setup: Wi-Fi password just typed, to correct, or ""
     const char *api_key;       // setup: API key just typed, to correct, or ""
-    web_settings_t settings;   // the current settings; unused for setup
+    web_settings_t settings;   // the current settings; setup only uses the pages
 } web_page_t;
 
 // Builds the page in the current language. Every value is escaped.

@@ -33,6 +33,12 @@ void buttons_init(void);
 // Returns: the press, or BUTTON_NONE.
 button_t buttons_next(uint32_t wait_ms);
 
+// Takes the left and right presses waiting, up to any green one, and any that
+// follow within a moment, so a run of presses can make one redraw. Doesn't wait
+// if there are none. Takes no arguments.
+// Returns: pages to move: right presses less left ones.
+int buttons_turns(void);
+
 // Waits for a press without taking it.
 // wait_ms: longest wait; 0 to only check. Returns: true if one is queued.
 bool buttons_wait(uint32_t wait_ms);

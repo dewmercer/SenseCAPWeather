@@ -203,6 +203,7 @@ static void load(web_settings_t *out)
     settings_forecast_model(out->model, sizeof(out->model));
     settings_charts(&out->charts);
     settings_refresh(&out->refresh);
+    settings_page_order(&out->pages);
 }
 
 // Checks a station's details with SenseCAP and saves them if it accepts them.
@@ -254,6 +255,12 @@ static bool act_setup(const char *body, char *message, size_t size)
     web_form_value(body, "eui", s_typed.station.device_eui, sizeof(s_typed.station.device_eui));
     web_form_value(body, "app_id", s_typed.station.api_id, sizeof(s_typed.station.api_id));
     web_form_value(body, "api_key", s_typed.station.api_key, sizeof(s_typed.station.api_key));
+    for (int i = 0; i < PAGE_ORDER_COUNT; i++) {
+        char key[8], value[2];
+        snprintf(key, sizeof(key), "page%d", i + 1);
+        web_form_value(body, key, value, sizeof(value));
+        s_typed.pages.page[i] = (uint8_t)(value[0] - '0');
+    }
     s_typed_any = true;
     // The main task only uses the radio once it has details to try, so it's free here.
     if (web_form_value(body, "rescan", rescan, sizeof(rescan))) {
@@ -270,6 +277,8 @@ static bool act_setup(const char *body, char *message, size_t size)
         problem = tr("Enter a network name, and a password of 8 to 63 characters or none.");
     } else if (!web_form_station(body, &details.station)) {
         problem = tr("Enter a device EUI of 16 digits and letters A to F, an Application ID and an API key.");
+    } else if (!web_form_pages(body, &details.pages)) {
+        problem = tr("Choose each page once.");
     } else {
         xSemaphoreTake(s_lock, portMAX_DELAY);
         s_details = details;
@@ -316,11 +325,13 @@ static bool act(const char *body, bool secure, char *message, size_t size)
         after = before;
         if (!web_form_settings(body, &after)) {
             outcome = tr("Choose at least one chart.");
+        } else if (!web_form_pages(body, &after.pages)) {
+            outcome = tr("Choose each page once.");
         } else {
             const bool data = strcmp(before.model, after.model) != 0 || memcmp(&before.charts, &after.charts, sizeof(after.charts)) != 0;
             unit_preferences_set(&after.units);
             ok = settings_save_forecast_model(after.model) == ESP_OK && settings_save_charts(&after.charts) == ESP_OK &&
-                 settings_save_refresh(&after.refresh) == ESP_OK;
+                 settings_save_refresh(&after.refresh) == ESP_OK && settings_save_page_order(&after.pages) == ESP_OK;
             changed(data ? WEB_CHANGED_DATA : WEB_CHANGED_DISPLAY, NULL);
         }
     } else if (strcmp(action, "pin") == 0) {
@@ -384,6 +395,7 @@ static esp_err_t send_page(httpd_req_t *request, web_page_t *page)
     credentials_store_load(&station);
     page->has_key = station.api_key[0] != '\0';
     memset(station.api_key, 0, sizeof(station.api_key)); // the saved one is never sent
+    load(&page->settings);
     if (s_setup_address != NULL) {
         strlcpy(address, s_setup_address, sizeof(address));
         xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -392,6 +404,7 @@ static esp_err_t send_page(httpd_req_t *request, web_page_t *page)
             if (s_typed_any) {
                 typed = s_typed.wifi;
                 station = s_typed.station;
+                page->settings.pages = s_typed.pages;
             }
             page->networks = &s_networks;
             if (page->message == NULL) {
@@ -404,7 +417,6 @@ static esp_err_t send_page(httpd_req_t *request, web_page_t *page)
     } else {
         wifi_address_text(wifi_address(), address);
         wifi_ssid(ssid);
-        load(&page->settings);
     }
     page->address = address;
     page->ssid = ssid;

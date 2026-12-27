@@ -10,6 +10,7 @@
 #include <stdio.h>
 
 #include "format/i18n.h"
+#include "model/page_order.h"
 #include "ui/gfx.h"
 #include "ui/text_format.h"
 
@@ -20,6 +21,14 @@
 #define DOT_FIRST (GFX_WIDTH / 2 - (PAGE_COUNT - 1) * DOT_STEP / 2)
 // English page titles, in page_t order.
 static const char *const TITLES[PAGE_COUNT] = {"Dashboard", "Forecast", "Charts", "Station", "About"};
+
+_Static_assert(PAGE_ABOUT == PAGE_ORDER_COUNT, "every page but About can be moved");
+
+// See pages.h.
+const char *pages_title(page_t page)
+{
+    return tr(TITLES[page]);
+}
 
 // Draws a battery symbol. x, y: its top left corner. percent: 0-100. Returns: nothing (void).
 static void battery(int x, int y, int percent)
@@ -34,10 +43,10 @@ static void battery(int x, int y, int percent)
 void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c)
 {
     gfx_clear(INK_WHITE);
-    gfx_text(12, 28, &FONT_24, INK_BLACK, ALIGN_LEFT, tr(TITLES[page]));
+    gfx_text(12, 28, &FONT_24, INK_BLACK, ALIGN_LEFT, pages_title(page));
     for (int i = 0; i < PAGE_COUNT; i++) { // which page of how many
         gfx_disc(DOT_FIRST + i * DOT_STEP, 20, 6, INK_BLACK);
-        if (i != (int)page) gfx_disc(DOT_FIRST + i * DOT_STEP, 20, 4, INK_WHITE);
+        if (i != c->position) gfx_disc(DOT_FIRST + i * DOT_STEP, 20, 4, INK_WHITE);
     }
     int x = GFX_WIDTH - 12;
     char text[64], when[40];

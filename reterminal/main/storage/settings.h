@@ -12,6 +12,7 @@
 
 #include "esp_err.h"
 #include "model/charts.h"
+#include "model/page_order.h"
 #include "model/prefs.h"
 #include "model/web_form.h"
 
@@ -37,6 +38,12 @@ void settings_refresh(refresh_t *out);
 
 // Saves how often to refresh the screen. refresh: valid intervals. Returns: ESP_OK or the NVS error.
 esp_err_t settings_save_refresh(const refresh_t *refresh);
+
+// Reads the order of the pages. out: receives it, or the default. Returns: nothing (void).
+void settings_page_order(page_order_t *out);
+
+// Saves the order of the pages. order: must be valid. Returns: ESP_OK or the NVS error.
+esp_err_t settings_save_page_order(const page_order_t *order);
 
 // Reads the web page's PIN, first making up a random one if there is none.
 // out: receives it. own: whether the user set it. Returns: ESP_OK or the NVS error.

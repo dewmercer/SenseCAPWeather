@@ -32,11 +32,23 @@ what's still assumed.
 > faster ways to redraw the screen, but they may damage it, so this firmware doesn't
 > use them.
 
-Because of that wait, the green LED lights as soon as a button press is seen.
+Because of that wait, the green LED lights as soon as a button press is seen. To
+keep redraws few and prompt:
+
+- Left and right presses less than 0.7 seconds apart, or made during a redraw, share one redraw.
+- On USB, left and right work during an automatic fetch; the page is drawn from the
+  readings already there. On battery, or after pressing green, the page change waits for
+  the fetch and shares its redraw.
+- Saving on the web page redraws only if the page on show looks different.
+
+Pressing green always redraws.
 
 - **Left / right:** change page. On battery this uses the saved data, without Wi-Fi.
 - **Green:** fetch now. On battery, on the About page: turn on the web settings page for 10 minutes.
 - **Green, held for 5 seconds:** set up again. Any button cancels.
+
+You can change the order of the pages on the web settings page or while setting up; About
+always comes last. The first page is the one shown after a restart.
 
 If updates fail, the last page stays up; after three failures it's redrawn once
 with "No connection since…". Below 5% battery it shows a charge notice and stops
@@ -48,7 +60,7 @@ Not included: radar, settings on the device's own screen, SD card, microphone, u
 ## Web settings page
 
 The About page shows its addresses, `https://` and `http://` followed by the
-device's IP address. It changes the units, the forecast source, the charts,
+device's IP address. It changes the units, the forecast source, the charts, the order of the pages,
 how often the screen refreshes, the Wi-Fi network, the SenseCAP station and the page's own PIN. On a device, the page and its certificate
 work over both protocols; "To check on a device" lists what hasn't been tried.
 
@@ -123,7 +135,7 @@ change to one of those files must be built for both devices**.
 | `update.c` | One update: everything the pages show, into the snapshot |
 | `board/` | Panel, buttons, power, SHT40; pins in `board_pins.h` |
 | `net/` | Wi-Fi and clock, the setup network, forecast, NWS alerts, the web server and its certificate |
-| `model/` | The snapshot, schedule, tile order, chart choice, pairing settings, web form rules. Host-tested |
+| `model/` | The snapshot, schedule, tile order, chart choice, page order, pairing settings, web form rules. Host-tested |
 | `format/` | Forecast, alert and timestamp parsing. Host-tested |
 | `ui/`, `fonts/` | The pages, drawn straight into the panel's 4-bit buffer; `web_page.c` builds the web page |
 | `storage/settings.c` | Saves the settings from pairing and the web page |

@@ -129,7 +129,9 @@ static void draw_all(const char *name, const snapshot_t *s, const page_context_t
     for (int i = 0; i < PAGE_COUNT; i++) {
         char file[64];
         snprintf(file, sizeof(file), "%s-%s", name, PAGES[i]);
-        pages_draw((page_t)i, s, c);
+        page_context_t context = *c;
+        context.position = i;
+        pages_draw((page_t)i, s, &context);
         save(file);
     }
 }
@@ -142,7 +144,7 @@ static void save_web(i18n_lang_t language)
     for (int i = 0; i < 3; i++) {
         const web_page_t page = {.signed_in = i > 0, .secure = i > 1, .address = "192.168.100.100", .error = i == 0,
                                  .message = i == 0 ? tr("Wrong PIN.") : i == 1 ? tr("Saved. The device's screen will update in a minute or two.") : NULL,
-                                 .device_eui = "2CF7F1C0EXAMPLE0", .api_id = "EXAMPLEAPPID", .ssid = "Caf\xC3\xA9 <\"&'>", .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {30, 30}}};
+                                 .device_eui = "2CF7F1C0EXAMPLE0", .api_id = "EXAMPLEAPPID", .ssid = "Caf\xC3\xA9 <\"&'>", .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {30, 30}, .pages = page_order_default()}};
         size_t length = web_page_render(&page, html, sizeof(html));
         char path[512];
         snprintf(path, sizeof(path), "%s/web-%s-%d.html", s_directory, i18n_lang_tag(language), i);
@@ -238,6 +240,7 @@ int main(int argc, char **argv)
         char file[32];
         i18n_set_language((i18n_lang_t)language);
         snprintf(file, sizeof(file), "about-%s", i18n_lang_tag((i18n_lang_t)language));
+        c.position = PAGE_ABOUT;
         c.address = language % 2 ? "192.168.100.100" : "";
         c.web_until = language == I18N_DE + 1 || language == I18N_FR ? NOW + 600 : 0;
         c.pin = language == I18N_NL ? "" : "4821";
@@ -258,7 +261,7 @@ int main(int argc, char **argv)
         save(file);
         const web_networks_t networks = {.count = 3, .name = {"Home", "Caf\xC3\xA9 <\"&'>", "Neighbours 2.4"}};
         const web_page_t page = {.signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .networks = &networks, .ssid = "", .password = "",
-                                 .device_eui = "", .api_id = "", .api_key = ""};
+                                 .device_eui = "", .api_id = "", .api_key = "", .settings = {.pages = page_order_default()}};
         const size_t length = web_page_render(&page, html, sizeof(html));
         snprintf(path, sizeof(path), "%s/web-setup-%s.html", s_directory, tag);
         FILE *f = fopen(path, "wb");

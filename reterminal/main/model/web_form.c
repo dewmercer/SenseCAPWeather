@@ -73,6 +73,21 @@ static void refresh_choice(const char *body, const char *key, uint16_t *minutes)
 }
 
 // See web_form.h.
+bool web_form_pages(const char *body, page_order_t *order)
+{
+    page_order_t chosen;
+    char key[8], value[2];
+    for (int i = 0; i < PAGE_ORDER_COUNT; i++) {
+        snprintf(key, sizeof(key), "page%d", i + 1);
+        if (!web_form_value(body, key, value, sizeof(value))) return false;
+        chosen.page[i] = (uint8_t)(value[0] - '0'); // page_order_valid() checks it
+    }
+    if (!page_order_valid(&chosen)) return false;
+    *order = chosen;
+    return true;
+}
+
+// See web_form.h.
 bool web_form_settings(const char *body, web_settings_t *settings)
 {
     char ids[CHARTS_TEXT_MAX + 1] = "", key[8], value[32];

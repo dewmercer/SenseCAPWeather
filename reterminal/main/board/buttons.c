@@ -20,6 +20,8 @@
 #define DEBOUNCE_US 30000
 // Presses remembered while the app is busy; more are dropped.
 #define QUEUE_LENGTH 8
+// How long after a left or right press another still joins it, ms.
+#define TURN_SETTLE_MS 700
 // How often a held green button is checked, ms.
 #define HOLD_POLL_MS 20
 
@@ -97,6 +99,19 @@ button_t buttons_next(uint32_t wait_ms)
         vTaskDelay(pdMS_TO_TICKS(HOLD_POLL_MS));
     }
     return BUTTON_GREEN;
+}
+
+// See buttons.h.
+int buttons_turns(void)
+{
+    int turns = 0;
+    TickType_t wait = 0;
+    for (button_t button; xQueuePeek(s_presses, &button, wait) == pdTRUE && button != BUTTON_GREEN;) {
+        xQueueReceive(s_presses, &button, 0);
+        turns += button == BUTTON_RIGHT ? 1 : -1;
+        wait = pdMS_TO_TICKS(TURN_SETTLE_MS);
+    }
+    return turns;
 }
 
 // See buttons.h.

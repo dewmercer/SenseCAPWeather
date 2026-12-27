@@ -277,7 +277,7 @@ To set it up, wait for the setup screen, then choose either way:
 - The left and right buttons change page.
 - The green button fetches new readings. Hold it for 5 seconds to set it up again.
 
-To change its units, forecast source, charts, refresh rate, Wi-Fi network or SenseCAP station later, go to its
+To change its units, forecast source, charts, page order, refresh rate, Wi-Fi network or SenseCAP station later, go to its
 About page and scan the QR code, or open the address shown there in a web browser, on the same
 network. On battery, press the green button on that page first, which turns the
 address on for 10 minutes. Sign in with the PIN on the page; you can then set your own
