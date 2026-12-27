@@ -27,22 +27,13 @@
 // what gets shown on screen.
 //
 // The offset itself comes from net/air_quality_client.h's
-// air_quality_client_fetch_utc_offset_seconds(), a one-off lookup by the
-// station's own registered SenseCAP position, done once at boot (see
-// app_main.c's start_dashboard_task()) — not re-checked afterward. This
-// has one known limitation, accepted as a reasonable trade-off rather
-// than solved here: if the station's timezone observes Daylight Saving
-// Time, the cached offset silently goes stale by the DST delta (usually
-// 1 hour) at the next transition, until the device is next rebooted (at
-// which point start_dashboard_task() looks it up fresh). Handling that
-// live would need a periodic re-lookup this feature wasn't asked for.
+// air_quality_client_fetch_utc_offset_seconds(), a lookup by the station's
+// own registered SenseCAP position that app_main.c's update_location()
+// repeats every hour, so the display follows daylight saving time within
+// about an hour of it starting or ending.
 
 // Sets the UTC offset (seconds east of UTC; negative for west) that
-// local_time_now() adds to time(NULL). Called once at boot, after a
-// successful air_quality_client_fetch_utc_offset_seconds() call — never
-// called again afterward (see this file's DST caveat above for why that
-// can eventually make the display briefly wrong, and why that's
-// accepted rather than fixed here).
+// local_time_now() adds to time(NULL). Called after each successful lookup.
 // offset_seconds: any long; a real timezone's offset is typically in
 // [-12*3600, +14*3600], but this function doesn't validate the range —
 // whatever the caller passes is used as-is.
@@ -70,7 +61,7 @@ time_t local_time_now(void);
 // east of UTC (0 until it's called) — for code that needs local *day
 // boundaries* as real Unix timestamps (format/astronomy.c's rise/set
 // search, storage/records_store.c's per-day summaries): local midnight
-// is a real timestamp minus this offset. Same DST caveat as above.
+// is a real timestamp minus this offset.
 // Takes no arguments.
 // Returns: the cached offset, any long.
 long local_time_utc_offset_seconds(void);

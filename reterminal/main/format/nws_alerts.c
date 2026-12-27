@@ -72,14 +72,19 @@ static int compare(const void *a, const void *b)
 }
 
 // See nws_alerts.h.
-void nws_alerts_parse(const char *json, time_t now, nws_alerts_t *out)
+bool nws_alerts_parse(const char *json, time_t now, nws_alerts_t *out)
 {
-    memset(out, 0, sizeof(*out));
     cJSON *root = cJSON_Parse(json);
+    const cJSON *features = cJSON_GetObjectItemCaseSensitive(root, "features");
+    if (!cJSON_IsArray(features)) {
+        cJSON_Delete(root);
+        return false;
+    }
+    memset(out, 0, sizeof(*out));
     candidate_t found[CANDIDATES_MAX];
     int count = 0;
     const cJSON *feature;
-    cJSON_ArrayForEach(feature, cJSON_GetObjectItemCaseSensitive(root, "features")) {
+    cJSON_ArrayForEach(feature, features) {
         const cJSON *props = cJSON_GetObjectItemCaseSensitive(feature, "properties");
         if (count == CANDIDATES_MAX) break;
         if (!cJSON_IsObject(props) || strcmp(text_of(props, "messageType"), "Cancel") == 0) continue;
@@ -107,6 +112,7 @@ void nws_alerts_parse(const char *json, time_t now, nws_alerts_t *out)
         alert->ends = found[i].ends;
     }
     cJSON_Delete(root);
+    return true;
 }
 
 // See nws_alerts.h.

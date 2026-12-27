@@ -22,9 +22,9 @@ bool nws_alerts_client_fetch(double latitude, double longitude, time_t now, nws_
              position_format(latitude, longitude, position));
     int status;
     if (http_get(url, "application/geo+json", &body, &status) == ESP_OK) {
-        nws_alerts_parse(body, now, out);
+        const bool parsed = nws_alerts_parse(body, now, out);
         free(body);
-        return true;
+        return parsed;
     }
     if (status != 400) return false; // 400 means the point is outside NWS's area
     memset(out, 0, sizeof(*out));

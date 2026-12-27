@@ -412,19 +412,18 @@ static void handle_web(bool usb, int battery)
         settings_refresh(&s_refresh);
         settings_page_order(&s_order);
     }
-    if (changes & WEB_CHANGED_STATION) {
-        // Clears everything known about the old station, as after pairing.
-        vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
-        web_server_stop();
-        esp_restart();
-    }
-    if (changes & WEB_CHANGED_WIFI) {
-        vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
+    if (changes & (WEB_CHANGED_WIFI | WEB_CHANGED_STATION)) vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
+    if (changes & WEB_CHANGED_WIFI) { // before any restart, which would lose it
         const bool joined = wifi_switch(wifi.ssid, wifi.password, WIFI_TIMEOUT_MS);
         web_server_set_wifi_failed(joined ? "" : wifi.ssid);
         memset(&wifi, 0, sizeof(wifi));
-        web_server_service();
     }
+    if (changes & WEB_CHANGED_STATION) {
+        // Clears everything known about the old station, as after pairing.
+        web_server_stop();
+        esp_restart();
+    }
+    if (changes & WEB_CHANGED_WIFI) web_server_service();
     if (changes & WEB_CHANGED_DATA) {
         update(false, true, usb, battery);
     } else if ((changes & WEB_CHANGED_DISPLAY) ||

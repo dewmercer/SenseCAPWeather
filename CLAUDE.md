@@ -128,7 +128,7 @@ Firmware for the SenseCAP Indicator hardware (ESP32-S3 + RP2040 touchscreen disp
 - One-time setup: install ESP-IDF (verified against v5.3.5) and clone the board-support prerequisite alongside this repo: `cd .. && git clone https://github.com/Seeed-Solution/SenseCAP_Indicator_ESP32.git` (or point `SENSECAP_INDICATOR_BSP_DIR` at wherever you keep it).
 - Configure + build (from a shell with ESP-IDF's `export.sh` sourced): `cd indicator && idf.py set-target esp32s3 && idf.py build`.
 - Flash + monitor over USB: `idf.py -p <PORT> flash monitor`.
-- Run the host-side unit tests for the pure-maths `format/` modules (astronomy, derived values, wind rose, day records) and the `format/i18n.c` translation lookup — host C compiler, no ESP-IDF: `bash indicator/host_tests/run.sh`.
+- Run the host-side unit tests for the pure-maths `format/` modules (astronomy, derived values, wind rose, day records), the `format/i18n.c` translation lookup and `net/retry.c`'s retry timing — host C compiler, no ESP-IDF: `bash indicator/host_tests/run.sh`.
 - Full layout, verified build notes, scope, and the credential-provisioning design (an iOS-side "Add SenseCAP Indicator or reTerminal" pairing flow, not on-device text entry) are in [indicator/README.md](indicator/README.md).
 
 ## Commands (reTerminal implementation)

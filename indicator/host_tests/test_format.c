@@ -1,7 +1,8 @@
 // indicator/host_tests/test_format.c
 // Purpose:
 //   Host-side unit tests for the Indicator's pure-maths modules —
-//   main/format/{astronomy,derived,wind_rose,wind_arrows,day_records,i18n}.c — compiled with
+//   main/format/{astronomy,derived,wind_rose,wind_arrows,day_records,i18n}.c and
+//   main/net/retry.c — compiled with
 //   the host's C compiler, no ESP-IDF needed (run host_tests/run.sh).
 //   Reference values match the other platforms' suites: USNO sunrise/sunset
 //   for Seattle, published 2024 full/new moon times, NWS heat-index and
@@ -20,6 +21,7 @@
 #include "format/wind_arrows.h"
 #include "format/day_records.h"
 #include "format/i18n.h"
+#include "net/retry.h"
 // Fails (prints and counts) unless a and b differ by at most d.
 #define NEAR(a,b,d) do{ if(fabs((double)(a)-(double)(b))>(d)){printf("FAIL %s:%d %g vs %g\n",__FILE__,__LINE__,(double)(a),(double)(b));fails++;} }while(0)
 // Fails (prints and counts) unless the condition c is true.
@@ -111,5 +113,12 @@ int main(void){
   i18n_set_language(I18N_NL); OK(strcmp(tr("SW"),"ZW")==0);
   i18n_set_language(I18N_PT_BR); day_records_format_day(20000,20759,buf,sizeof buf); OK(strcmp(buf,"4 de out. de 2024")==0); OK(strcmp(tr("E"),"L")==0);
   i18n_set_language((i18n_lang_t)99); OK(i18n_language()==I18N_EN);
+  // Wi-Fi reconnecting: at once at first, then ever less often, but never giving up.
+  OK(retry_wifi_delay_ms(1)==0); OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK)==0); OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK+1)==5000);
+  OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK+2)==10000); OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK+4)==40000);
+  OK(retry_wifi_delay_ms(RETRY_WIFI_QUICK+5)==60000); OK(retry_wifi_delay_ms(4000000000u)==60000);
+  // Repeating a lookup: never done is due at once; done is due after the interval.
+  OK(retry_due(RETRY_NEVER,0,3600)); OK(retry_due(RETRY_NEVER,50,3600)); OK(!retry_due(0,0,3600));
+  OK(!retry_due(100,3699,3600)); OK(retry_due(100,3700,3600));
   printf(fails?"%d FAILED\n":"all passed\n",fails); return fails!=0;
 }

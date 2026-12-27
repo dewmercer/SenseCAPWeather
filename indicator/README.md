@@ -580,12 +580,32 @@ credentials AND this app's own SenseCAP credentials
 2. **Manual entry through the screen.** `ui/manual_entry_screen.c` — a
    5-step `lv_keyboard`/`lv_textarea` wizard (Wi-Fi SSID, Wi-Fi password,
    device EUI, API ID, API Key) for anyone without a phone handy, or
-   whose phone can't complete BLE pairing for some reason. Applies Wi-Fi
-   credentials directly via `esp_wifi_set_config()`/`esp_wifi_start()`
-   and SenseCAP credentials via `credentials_store_save()` — no BLE or
-   protocomm involved at all. Compiles and has been flashed as part of
-   every build in this arc, but hasn't yet been exercised step-by-step on
-   physical hardware (BLE pairing was tested first).
+   whose phone can't complete BLE pairing for some reason. The device
+   tries to join the network first. If that works, it saves everything and
+   restarts into the dashboard; if not, it goes back to the first step,
+   says so, and keeps what was typed. No BLE or protocomm is involved, and
+   choosing it stops any pairing that was started. Not yet exercised
+   step-by-step on physical hardware (BLE pairing was tested first).
+
+`app_main.c`'s `setup_task()` does the slow parts of both, so neither the
+screen nor the system event task has to wait for Wi-Fi or Bluetooth. If the
+phone sends a Wi-Fi network that can't be joined, the device erases it and
+is ready for another attempt 10 seconds later.
+
+**Doing it again.** Settings → Set Up Again (`ui/setup_again_screen.c`)
+erases the Wi-Fi network and SenseCAP credentials after a confirmation, and
+restarts into the setup screen. The dashboard appears even with no Wi-Fi, so
+this always works, including after the Wi-Fi password changes.
+
+**Staying connected.** `net/wifi_link.c` retries for as long as the device
+runs: ten attempts straight after each other, then after 5, 10, 20 and 40
+seconds, then every minute (`net/retry.c`).
+
+**Known weakness.** The pairing code (`PROVISIONING_POP`) is the same on every
+device and is public, so while "Pair with Phone" is active, anyone within
+Bluetooth range can send the device settings. Pairing is off unless it has
+been chosen on the setup screen. A random code shown on the screen would fix
+this, but the phone apps would have to ask for it.
 
 Either way, the Indicator stores what it receives in NVS
 (`main/storage/credentials_store.c` for SenseCAP credentials — the ESP32
@@ -998,20 +1018,17 @@ the same `localtime_r()`/`strftime()` calls that used to just format UTC
 directly — the process's own notion of "now" (and everything else that
 depends on it: `net/sensecap_client.c`'s history time windows,
 `app_main.c`'s NTP-sync log line) is never touched, only what gets shown
-on screen. The offset itself comes from a one-off
-`air_quality_client_fetch_utc_offset_seconds()` lookup (Open-Meteo's
+on screen. The offset itself comes from
+`air_quality_client_fetch_utc_offset_seconds()` (Open-Meteo's
 `timezone=auto` parameter, by the station's own registered SenseCAP
-position) done once in `app_main.c`'s `start_dashboard_task()`, not
-re-checked afterward — deliberately a separate, minimal request rather
+position). `app_main.c`'s `update_location()` looks up both the position and
+the offset as part of a refresh: every refresh until that has worked once,
+then hourly, so the clock follows daylight saving time and a position added
+later is picked up. It's deliberately a separate, minimal request rather
 than adding `timezone=auto` to the existing Air Quality fetches, which
 would have silently shifted their own `time`/`hourly.time` fields into
 local wall time and broken `http_time_parse_open_meteo()`'s
-UTC-only assumption. One accepted limitation: since the offset is only
-looked up once at boot, a station observing Daylight Saving Time will
-show a display that's off by the DST delta (usually 1 hour) from
-whichever transition last happened, until the next reboot re-looks it
-up — solving that live would need a periodic re-lookup this feature
-wasn't asked for.
+UTC-only assumption.
 
 Separately, `app_main.c`'s `sync_time()` now explicitly pins the
 underlying NTP client's resync interval to 1 hour via
@@ -1232,8 +1249,8 @@ After the tile pages, two more swipeable pages carry the station cards
 The maths is in four pure-C modules with no ESP-IDF or LVGL dependency:
 `format/astronomy.c`, `format/derived.c`, `format/wind_rose.c` and
 `format/day_records.c`, all ports of the Swift files. Local days use the
-cached UTC offset (`local_time_utc_offset_seconds()`, so the same DST caveat
-as "Date/time display"). Every input comes from what a refresh cycle
+cached UTC offset (`local_time_utc_offset_seconds()`, see "Date/time
+display"). Every input comes from what a refresh cycle
 already holds: the latest readings, `net/history_cache.h`'s 24-hour series
 and ranges, and the records.
 
@@ -1361,6 +1378,10 @@ indicator/
       history_cache.c/.h       — PSRAM-backed 24h-history cache, refreshed on the
                                   same 5-minute cadence as the tiles (see "History
                                   is fetched continuously, not on tap" above)
+      retry.c/.h               — when to retry Wi-Fi and repeat slow-changing
+                                  lookups (pure; host-tested)
+      wifi_link.c/.h           — the Wi-Fi connection: staying joined, and
+                                  trying a network before saving it
       provisioning.c/.h        — BLE Wi-Fi + SenseCAP credential pairing via
                                   ESP-IDF's wifi_provisioning component (see
                                   "Credential provisioning" above)
@@ -1436,6 +1457,8 @@ indicator/
       history_chart.c/.h       — lv_chart line chart, fixed 24h window, mirrors
                                   HistoryChartView.swift minus its range picker;
                                   reads net/history_cache.h, never fetches itself
+      setup_again_screen.c/.h  — Settings → Set Up Again: erases the Wi-Fi and
+                                  SenseCAP details, after a confirmation
       settings_screen.c/.h     — on-device Settings page: Appearance +
                                   Temperature/Pressure/Wind Speed + Screen Timeout +
                                   Brightness + Night Dimming

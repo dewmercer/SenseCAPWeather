@@ -61,7 +61,7 @@ esp_err_t air_quality_client_fetch_current(double latitude, double longitude, ai
 
 // Looks up the UTC offset (seconds east of UTC; negative for west) in
 // effect right now at a coordinate, via Open-Meteo's `timezone=auto`
-// parameter — used once at boot (see format/local_time.h) to let
+// parameter — used every hour (see format/local_time.h) to let
 // ui/dashboard_tileview.c's corner clock and ui/idle_screen.c show the
 // station's own local wall-clock time instead of UTC, without touching
 // the process's own TZ (still pinned to "UTC0" in app_main.c — see

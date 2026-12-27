@@ -250,6 +250,15 @@ The phone sends the Wi-Fi details, your SenseCAP credentials and your
 language to the Indicator over an encrypted Bluetooth connection. The
 Indicator then joins Wi-Fi and fetches your station's data itself.
 
+No phone? Choose **Enter Manually** instead, and type the details on the
+screen. If the Indicator can't join the network, it says so and lets you
+correct them.
+
+If your Wi-Fi network or password changes, or you want to show another
+station, tap the gear button on the Indicator, then **Set Up Again** at the
+bottom. That erases the saved Wi-Fi and SenseCAP details and starts setup
+again.
+
 The Indicator has its own settings for units, light or dark appearance,
 brightness, night-time dimming, tile order, and a clock screen that
 appears after a period of inactivity. It also shows readings from its own

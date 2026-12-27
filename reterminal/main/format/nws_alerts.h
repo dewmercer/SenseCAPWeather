@@ -43,10 +43,11 @@ typedef struct {
 
 // Parses a response: drops cancellations, unnamed and ended alerts, and
 // repeats of an event and headline; sorts by severity, then start time.
-// json: response text; anything unparseable gives no alerts.
-// now: Unix seconds. out: overwritten; must not be NULL.
-// Returns: nothing (void).
-void nws_alerts_parse(const char *json, time_t now, nws_alerts_t *out);
+// json: response text. now: Unix seconds.
+// out: replaced only on success; must not be NULL.
+// Returns: true, or false if json isn't a list of alerts, which says nothing
+// about whether any are in force.
+bool nws_alerts_parse(const char *json, time_t now, nws_alerts_t *out);
 
 // Whether an alert has been issued since an earlier list. A changed end time,
 // or an alert ending, doesn't count.

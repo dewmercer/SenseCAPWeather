@@ -127,3 +127,11 @@ bool provisioning_is_complete(void);
 // service started successfully, or an esp_err_t (e.g. from
 // wifi_prov_mgr_init()/wifi_prov_mgr_start_provisioning()) on failure.
 esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete);
+
+// Stops pairing and its Bluetooth advertising without completing it, so that
+// nobody can go on sending settings to a device that's being set up another
+// way. provisioning_start_ble() may be called again afterward. Waits for the
+// service to stop, about a second, so don't call it from an event handler or
+// the LVGL task. Harmless if pairing isn't running.
+// Takes no arguments. Returns: nothing (void).
+void provisioning_stop_ble(void);

@@ -19,19 +19,23 @@
 //
 // Collects, in order: Wi-Fi SSID, Wi-Fi Password (may be left blank for
 // an open network), SenseCAP Device EUI, SenseCAP Application ID, and
-// SenseCAP API Key. On the final step's "Submit," applies the Wi-Fi
-// credentials directly via esp_wifi_set_config()/esp_wifi_start() (which
-// persists them into the Wi-Fi driver's own NVS storage, the same
-// storage net/provisioning.h's provisioning_is_complete() checks via
-// wifi_prov_mgr_is_provisioned()) and saves the SenseCAP credentials via
-// storage/credentials_store.h, then invokes the completion callback.
+// SenseCAP API Key. On the final step's "Submit" it shows "Connecting…" and
+// hands them to the caller, which tries them out and saves them only if they
+// work, or calls manual_entry_screen_show_failed(). This file only collects
+// text: it touches neither the Wi-Fi nor the flash.
 
-// Called once Wi-Fi credentials have been applied (esp_wifi_start()
-// called; the caller should wait for an actual connection the same way
-// it would after any other Wi-Fi bring-up — this callback fires as soon
-// as the attempt starts, not once it succeeds) and SenseCAP credentials
-// have been saved.
-typedef void (*manual_entry_complete_cb_t)(void);
+#include "storage/credentials_store.h"
+
+// What the user entered. Every string is NUL-terminated.
+typedef struct {
+    char ssid[33];     // Wi-Fi network name, 1-32 bytes
+    char password[65]; // its password, up to 64 bytes; empty for an open network
+    sensecap_credentials_t credentials; // the station and SenseCAP API access
+} manual_entry_t;
+
+// Called on the LVGL task when the user submits, so it mustn't wait for
+// anything. entry: stays valid and unchanged until this screen is next shown.
+typedef void (*manual_entry_complete_cb_t)(const manual_entry_t *entry);
 // Called if the user backs out of the very first step (Wi-Fi SSID)
 // instead of continuing — the caller should typically return to
 // ui/provisioning_choice_screen.h.
@@ -39,12 +43,15 @@ typedef void (*manual_entry_cancel_cb_t)(void);
 
 // Creates and loads this screen, starting at the first step (Wi-Fi
 // SSID).
-// on_complete: called once all five fields are collected and applied/
-// saved (see this file's own doc comment for exactly what that means);
-// must not be NULL.
+// on_complete: called once all five fields are collected; must not be NULL.
 // on_cancel: called if the user taps Back on the very first step; must
 // not be NULL.
 // Returns: nothing (void). Must be called from the LVGL task, or with
 // display_lvgl_lock() held — it creates LVGL objects directly, with no
 // locking of its own.
 void manual_entry_screen_show(manual_entry_complete_cb_t on_complete, manual_entry_cancel_cb_t on_cancel);
+
+// Goes back to the first step after the network entered couldn't be joined,
+// saying so and keeping everything entered. Call only after on_complete, with
+// display_lvgl_lock() held. Takes no arguments. Returns: nothing (void).
+void manual_entry_screen_show_failed(void);

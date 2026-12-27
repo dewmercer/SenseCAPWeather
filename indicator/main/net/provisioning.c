@@ -213,6 +213,10 @@ static void prov_event_handler(void *arg, esp_event_base_t event_base, int32_t e
             // doc comment on why the BLE client must send SenseCAP
             // credentials before triggering this.
             wifi_prov_mgr_deinit();
+            // Pairing is over for good, so give its memory back. Not left to the
+            // manager's own FREE_BTDM handler, which also does it when pairing is only
+            // stopped, and Bluetooth can't start again without that memory.
+            wifi_prov_scheme_ble_event_cb_free_btdm(NULL, WIFI_PROV_DEINIT, NULL);
             if (s_on_complete != NULL) {
                 s_on_complete();
             }
@@ -270,23 +274,10 @@ void provisioning_service_name(char *out, size_t out_size)
 // See provisioning.h for this function's full argument/return-value
 // contract.
 //
-// Uses WIFI_PROV_EVENT_HANDLER_NONE here, deliberately NOT
-// WIFI_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BTDM (the handler
-// provisioning_start_ble() uses for its own, real provisioning session) —
-// a real, reproduced-on-hardware bug taught why. FREE_BTDM calls
-// esp_bt_controller_mem_release() on every wifi_prov_mgr_deinit(), and
-// that call is one-way per boot (ESP-IDF's own doc comment on it: "the
-// mode of the controller in this and future initialisation cannot use
-// the mode released by this API"). Since this function always deinits
-// again immediately after checking, using FREE_BTDM here permanently
-// destroyed the BT controller's memory before provisioning_start_ble()
-// ever got a chance to actually use it — every subsequent "Pair with
-// Phone" tap crashed deep inside esp_bt_controller_init() (Guru
-// Meditation Error, LoadProhibited) with no indication at this call site
-// of what had gone wrong minutes earlier. WIFI_PROV_EVENT_HANDLER_NONE
-// leaves the controller machinery untouched, so a later real
-// provisioning_start_ble() call still gets a pristine BT controller to
-// initialize.
+// Uses WIFI_PROV_EVENT_HANDLER_NONE, so that this check doesn't release any
+// Bluetooth memory. That can't be undone until the device restarts: when this
+// check released it, as it once did, the next provisioning_start_ble() crashed
+// inside esp_bt_controller_init(). Reproduced on hardware.
 bool provisioning_is_complete(void)
 {
     wifi_prov_mgr_config_t config = {
@@ -321,7 +312,7 @@ esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete)
 
     wifi_prov_mgr_config_t config = {
         .scheme = wifi_prov_scheme_ble,
-        .scheme_event_handler = WIFI_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BTDM,
+        .scheme_event_handler = WIFI_PROV_SCHEME_BLE_EVENT_HANDLER_FREE_BT, // see WIFI_PROV_END above
     };
     esp_err_t err = wifi_prov_mgr_init(config);
     if (err != ESP_OK) {
@@ -364,4 +355,16 @@ esp_err_t provisioning_start_ble(provisioning_complete_cb_t on_complete)
 
     ESP_LOGI(TAG, "BLE provisioning started, advertising as \"%s\" (PoP required)", service_name);
     return ESP_OK;
+}
+
+// See provisioning.h for this function's full argument/return-value
+// contract. The handler goes first, because stopping the manager posts
+// WIFI_PROV_END, which would otherwise be taken for a completed pairing.
+void provisioning_stop_ble(void)
+{
+    esp_event_handler_unregister(WIFI_PROV_EVENT, ESP_EVENT_ANY_ID, &prov_event_handler);
+    esp_event_handler_unregister(PROTOCOMM_TRANSPORT_BLE_EVENT, ESP_EVENT_ANY_ID, &prov_event_handler);
+    esp_event_handler_unregister(PROTOCOMM_SECURITY_SESSION_EVENT, ESP_EVENT_ANY_ID, &prov_event_handler);
+    s_on_complete = NULL;
+    wifi_prov_mgr_deinit();
 }

@@ -133,7 +133,7 @@ static void test_alerts(void)
     time_t now = 0;
     iso_time_parse("2026-12-26T12:00:00Z", &now, NULL);
     nws_alerts_t a;
-    nws_alerts_parse("{\"features\":["
+    OK(nws_alerts_parse("{\"features\":["
         "{\"properties\":{\"event\":\"Wind Advisory\",\"headline\":\"h\",\"severity\":\"Moderate\",\"onset\":\"2026-12-26T14:00:00Z\",\"ends\":\"2026-12-27T00:00:00Z\"}},"
         "{\"properties\":{\"event\":\"Wind Advisory\",\"headline\":\"h\",\"severity\":\"Moderate\"}},"
         "{\"properties\":{\"event\":\"Old\",\"severity\":\"Extreme\",\"ends\":\"2026-12-26T11:00:00Z\"}},"
@@ -141,12 +141,15 @@ static void test_alerts(void)
         "{\"properties\":{\"event\":\"  \",\"severity\":\"Extreme\"}},"
         "{\"properties\":{\"event\":\"Flood Watch\",\"severity\":\"Moderate\",\"onset\":\"2026-12-26T13:00:00Z\"}},"
         "{\"properties\":{\"event\":\"Statement\"}},"
-        "{\"properties\":{\"event\":\"Storm Warning\",\"severity\":\"Severe\"}}]}", now, &a);
+        "{\"properties\":{\"event\":\"Storm Warning\",\"severity\":\"Severe\"}}]}", now, &a));
     OK(a.total == 4 && a.shown == 3);
     OK(strcmp(a.items[0].event, "Storm Warning") == 0 && strcmp(a.items[1].event, "Flood Watch") == 0);
     OK(strcmp(a.items[2].event, "Wind Advisory") == 0 && a.items[2].ends == 1798329600);
-    nws_alerts_parse("oops", now, &a);
-    OK(a.total == 0 && a.shown == 0);
+    // An unreadable answer isn't "no alerts": the ones already known must stay.
+    OK(!nws_alerts_parse("oops", now, &a) && a.total == 4 && a.shown == 3);
+    OK(!nws_alerts_parse("{\"status\":500}", now, &a) && a.total == 4);
+    OK(!nws_alerts_parse("{\"features\":null}", now, &a) && a.total == 4);
+    OK(nws_alerts_parse("{\"features\":[]}", now, &a) && a.total == 0 && a.shown == 0);
 }
 
 // Timing rules. Takes no arguments. Returns: nothing.
@@ -326,6 +329,9 @@ static void test_device(void)
     OK(strcmp(position_format(39.7456, -97.0892, position), "39.7456,-97.0892") == 0);
     OK(strcmp(position_format(40.10004, -100, position), "40.1,-100") == 0);
     OK(strcmp(position_format(-0.00001, 0, position), "-0,0") == 0);
+    // Positions that can't exist give nothing, rather than overrunning the buffer.
+    OK(strcmp(position_format(1e40, 1e40, position), "") == 0 && strcmp(position_format(0, NAN, position), "") == 0);
+    OK(strcmp(position_format(-90, -180, position), "-90,-180") == 0 && strcmp(position_format(90.1, 0, position), "") == 0);
 
     OK(!schedule_should_draw_failure(2, false, 1000, 900) && schedule_should_draw_failure(3, false, 1000, 900));
     OK(!schedule_should_draw_failure(4, true, 1000, 900) && schedule_should_draw_failure(4, true, 90000, 900));
