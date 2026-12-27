@@ -12,6 +12,7 @@ anything. You publish them, with the release notes in `notes/`, as below.
 | `SenseCAP-Weather-<version>-Indicator-full.bin` | The SenseCAP Indicator firmware as one image for a first install, flashed at `0x0`. It also blanks the NVS partition, wiping the device's Wi-Fi settings, SenseCAP credentials and records |
 | `SenseCAP-Weather-<version>-Indicator-app.bin` | Just the Indicator app, flashed at `0x10000`, to update a device already running it without losing its settings |
 | `SenseCAP-Weather-<version>-reTerminal-E1002-full.bin`, `-app.bin` | The same two files for the reTerminal E1002. Built only when you pass `reterminal`, until the firmware has been tested on a device |
+| `SenseCAP-Weather-<version>-Indicator-licenses.txt`, `-reTerminal-E1002-licenses.txt` | The firmware's own licence (PolyForm Noncommercial) and those of the software in it, from its `THIRD_PARTY_LICENSES.txt`. Publish them with the `.bin` files |
 | `SHA256SUMS.txt` | Their checksums |
 
 They're written to `build/release/<version>/`, which is gitignored. The

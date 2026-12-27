@@ -340,6 +340,16 @@ static esp_err_t on_screen(httpd_req_t *request)
     return err;
 }
 
+// Answers GET /licenses.txt with the third-party licences. Needs no sign-in.
+// request: the request. Returns: as send_page().
+static esp_err_t on_licenses(httpd_req_t *request)
+{
+    // ../THIRD_PARTY_LICENSES.txt, embedded with a NUL at the end.
+    extern const char licenses[] asm("_binary_THIRD_PARTY_LICENSES_txt_start");
+    httpd_resp_set_type(request, "text/plain; charset=utf-8");
+    return httpd_resp_sendstr(request, licenses);
+}
+
 // Adds the page to a server. server: running. secure: it's the HTTPS one. Returns: nothing (void).
 static void add_handlers(httpd_handle_t server, bool secure)
 {
@@ -347,6 +357,8 @@ static void add_handlers(httpd_handle_t server, bool secure)
     const httpd_uri_t get = {.uri = "/", .method = HTTP_GET, .handler = on_get, .user_ctx = context};
     const httpd_uri_t post = {.uri = "/", .method = HTTP_POST, .handler = on_post, .user_ctx = context};
     const httpd_uri_t screen = {.uri = "/screen.bmp", .method = HTTP_GET, .handler = on_screen, .user_ctx = context};
+    const httpd_uri_t licenses = {.uri = "/licenses.txt", .method = HTTP_GET, .handler = on_licenses};
+    ESP_ERROR_CHECK_WITHOUT_ABORT(httpd_register_uri_handler(server, &licenses));
     ESP_ERROR_CHECK_WITHOUT_ABORT(httpd_register_uri_handler(server, &screen));
     ESP_ERROR_CHECK_WITHOUT_ABORT(httpd_register_uri_handler(server, &get));
     ESP_ERROR_CHECK_WITHOUT_ABORT(httpd_register_uri_handler(server, &post));

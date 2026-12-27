@@ -1520,3 +1520,11 @@ distribution needs a separate written agreement with David Mercer:** ask through
 the [GitHub repo](https://github.com/dewmercer/SenseCAPWeather). Third-party parts
 keep their own licences. Versions 1.0.0 to 1.3.0 were
 released under the MIT License, which still applies to those versions.
+
+## Third-party licences
+
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) has the licences and
+copyright notices of the software this firmware includes. It accompanies the
+firmware in each release. It's generated, so after changing what the firmware
+links, or ESP-IDF's version, build and then run
+`python3 scripts/licenses/make_firmware_licenses.py indicator indicator/build`.

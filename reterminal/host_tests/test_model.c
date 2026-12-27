@@ -349,6 +349,7 @@ static void test_web(void)
     static char html[WEB_PAGE_MAX];
     web_page_t page = {.address = "192.0.2.7", .ssid = "<script>\"'&", .settings = s};
     OK(web_page_render(&page, html, sizeof html) == strlen(html));
+    OK(strstr(html, "/licenses.txt") != NULL);
     OK(strstr(html, "name=pin") != NULL && strstr(html, "name=model") == NULL && strstr(html, "name=ssid") == NULL);
     page.signed_in = true;
     OK(web_page_render(&page, html, sizeof html) > 0);

@@ -81,6 +81,8 @@ idf_component_register(
         "."
         "compat"
         "${shared}"
+    EMBED_TXTFILES
+        "../THIRD_PARTY_LICENSES.txt"
     REQUIRES
         driver
         esp_adc

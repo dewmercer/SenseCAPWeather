@@ -183,5 +183,6 @@ size_t web_page_render(const web_page_t *page, char *out, size_t size)
         raw(&w, PIN_FIELD);
         add(&w, "></label><button>%</button></form>", tr("Save"));
     }
+    add(&w, "<p><a href=/licenses.txt>%</a></p>", tr("Third-Party Software"));
     return w.length < size ? w.length : 0;
 }

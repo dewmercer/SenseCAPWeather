@@ -19,6 +19,8 @@
 #   SenseCAP-Weather-<version>-reTerminal-E1002-full.bin, -app.bin
 #                                               the same two for the reTerminal
 #                                               E1002; only built when asked for
+#   SenseCAP-Weather-<version>-<device>-licenses.txt  its own and third-party licences, one
+#                                               for each firmware
 #   SHA256SUMS.txt                              checksums of all of these
 #
 # It doesn't publish anything; see scripts/release/README.md for creating
@@ -257,6 +259,7 @@ build_android() {
 # the NVS partition between them left blank) and the app on its own.
 # Arguments: $1 = source directory in the repo, also the name of the built
 # app (sensecap_weather_$1.bin); $2 = name for the output files.
+# Also copies the firmware's THIRD_PARTY_LICENSES.txt.
 # Returns 0; exits non-zero on failure.
 build_firmware() {
     local dir=$1 label=$2
@@ -290,6 +293,9 @@ build_firmware() {
             || { echo "The built app doesn't report version $VERSION." >&2; exit 1; }
     )
     cp "$build/sensecap_weather_$dir.bin" "$OUT/$NAME-$label-app.bin"
+    # The firmware's own licence and the third-party ones require their notices to come with the binaries.
+    cp "$REPO/$dir/THIRD_PARTY_LICENSES.txt" "$OUT/$NAME-$label-licenses.txt"
+    echo "  $OUT/$NAME-$label-licenses.txt"
     echo "  $OUT/$NAME-$label-full.bin"
     echo "  $OUT/$NAME-$label-app.bin"
 }

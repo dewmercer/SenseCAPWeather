@@ -174,3 +174,9 @@ keep their own licences.
   Mbed TLS (Apache-2.0); lwIP, wpa_supplicant and protobuf-c (BSD).
 
 The About page (`ui/page_about.c`) lists the same; keep the two in step.
+
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) has the full notices. The
+device serves it at `/licenses.txt`, linked from the web settings page. It's
+generated, so after changing what the firmware links, or ESP-IDF's version,
+build and then run
+`python3 scripts/licenses/make_firmware_licenses.py reterminal reterminal/build`.
