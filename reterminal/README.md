@@ -19,7 +19,7 @@ what's still assumed.
 | Forecast | The next 24 hours and 7 days |
 | Charts | 24 hours of one to four measurements you choose; temperature, pressure, rain and wind to begin with |
 | Station | Sun & Moon, Derived, Records, Wind Rose |
-| About | Version, copyright, the web settings page's addresses and PIN, a QR code for that page over HTTP, and credits for data and software |
+| About | Version, copyright, the web settings page's addresses and PIN, a QR code beside them for that page over HTTP, and credits for data and software |
 
 | | On battery | On USB |
 |---|---|---|

@@ -18,8 +18,11 @@
 #define SOURCE_URL "github.com/dewmercer/SenseCAPWeather"
 // Longest side of the QR code for the web settings page, and the white margin
 // it needs around it, pixels.
-#define QR_BOX 125
-#define QR_QUIET 20
+#define QR_BOX 100
+#define QR_QUIET 16
+// Heights of the introduction and of the settings section, pixels.
+#define INTRO_HEIGHT 126
+#define SETTINGS_HEIGHT 132
 // Left margin, and the second column's left edge, pixels.
 #define LEFT 12
 #define RIGHT 470
@@ -42,73 +45,69 @@ static const char *const SERVICES[][2] = {
 // translated. Keep in step with README.md's "Credits and licences".
 static const char *const SOFTWARE[] = {
     "ESP-IDF, Espressif (Apache-2.0)",
-    "FreeRTOS (MIT)",
+    "FreeRTOS, cJSON (MIT)",
     "Apache NimBLE, Mbed TLS (Apache-2.0)",
-    "lwIP, wpa_supplicant (BSD)",
-    "protobuf-c (BSD), cJSON (MIT)",
+    "lwIP, wpa_supplicant, protobuf-c (BSD)",
     "Zephyr Project: screen driver (Apache-2.0)",
     "Waveshare: screen settings (MIT)",
     "Montserrat font (SIL OFL 1.1)",
     "QR Code generator, Project Nayuki (MIT)",
 };
 
-// Draws where to change the settings in a web browser. top: first free y.
-// s: for the time zone. c: device state. Returns: nothing (void).
+// Draws where to change the settings in a web browser, with a QR code for the
+// address. top: first free y. s: for the time zone. c: device state.
+// Returns: nothing (void).
 static void web_settings(int top, const snapshot_t *s, const page_context_t *c)
 {
-    const int width = GFX_WIDTH - 2 * LEFT;
+    const int qr = GFX_WIDTH - QR_QUIET - QR_BOX, width = qr - QR_QUIET - LEFT;
     char text[96], until[24];
-    gfx_text_fit(LEFT, top + 22, width / 2, &FONT_18, INK_RED, ALIGN_LEFT, tr("Settings in a Web Browser"));
+    gfx_text_fit(LEFT, top + 24, width, &FONT_18, INK_RED, ALIGN_LEFT, tr("Settings in a Web Browser"));
     if (c->address[0] == '\0') {
-        gfx_text_wrap(LEFT, top + 42, width, 2, &FONT_15, INK_BLACK, ALIGN_LEFT,
+        gfx_text_wrap(LEFT, top + 50, GFX_WIDTH - 2 * LEFT, 3, &FONT_18, INK_BLACK, ALIGN_LEFT,
                       c->usb ? tr("No Connection")
                              : tr("To change settings in a web browser, press the green button on this page. Wi-Fi then "
                                   "stays on for 10 minutes."));
         return;
     }
+    // Over HTTP, as phones balk at the device's own certificate.
+    snprintf(text, sizeof(text), "http://%s/", c->address);
+    qr_draw(qr, top + (SETTINGS_HEIGHT - QR_BOX) / 2, QR_BOX, text);
+    snprintf(text, sizeof(text), "http://%s", c->address);
+    gfx_text(LEFT, top + 50, &FONT_18, INK_BLUE, ALIGN_LEFT, text);
+    snprintf(text, sizeof(text), "https://%s", c->address);
+    gfx_text(LEFT, top + 74, &FONT_18, INK_BLUE, ALIGN_LEFT, text);
+    if (c->pin[0] != '\0') snprintf(text, sizeof(text), "PIN: %s", c->pin);
+    gfx_text_fit(LEFT, top + 98, width, &FONT_18, INK_BLACK, ALIGN_LEFT,
+                 c->pin[0] != '\0' ? text : tr("PIN: the one you set"));
     if (c->web_until > 0) {
         text_time(c->web_until, s->utc_offset_s, until, sizeof(until));
         snprintf(text, sizeof(text), tr("Until %s"), until);
-        gfx_text(LEFT + width, top + 22, &FONT_18, INK_BLACK, ALIGN_RIGHT, text);
+        gfx_text(LEFT, top + 122, &FONT_18, INK_BLACK, ALIGN_LEFT, text);
     }
-    snprintf(text, sizeof(text), "https://%s", c->address);
-    gfx_text(LEFT, top + 46, &FONT_18, INK_BLUE, ALIGN_LEFT, text);
-    snprintf(text, sizeof(text), "http://%s", c->address);
-    gfx_text(LEFT + 260, top + 46, &FONT_18, INK_BLUE, ALIGN_LEFT, text);
-    if (c->pin[0] != '\0') snprintf(text, sizeof(text), "PIN: %s", c->pin);
-    gfx_text_fit(LEFT + width, top + 46, width - 520, &FONT_18, INK_BLACK, ALIGN_RIGHT,
-                 c->pin[0] != '\0' ? text : tr("PIN: the one you set"));
 }
 
 // See pages.h.
 void page_about_draw(int top, const snapshot_t *s, const page_context_t *c)
 {
-    char text[64];
-    const int qr = GFX_WIDTH - QR_QUIET - QR_BOX;
-    int width = GFX_WIDTH - 2 * LEFT;
-    if (c->address[0] != '\0') { // over HTTP, as phones balk at the device's own certificate
-        snprintf(text, sizeof(text), "http://%s/", c->address);
-        qr_draw(qr, top + QR_QUIET - 4, QR_BOX, text);
-        gfx_text_fit(qr + QR_BOX / 2, top + 166, QR_BOX + 2 * QR_QUIET, &FONT_15, INK_BLACK, ALIGN_CENTER, tr("Settings"));
-        width = qr - QR_QUIET - LEFT;
-    }
+    char version[48], text[96];
+    const int width = GFX_WIDTH - 2 * LEFT;
     gfx_text(LEFT, top + 36, &FONT_36, INK_BLACK, ALIGN_LEFT, "SenseCAP Weather");
-    snprintf(text, sizeof(text), tr("Version %s"), c->version);
-    gfx_text(LEFT, top + 60, &FONT_18, INK_BLACK, ALIGN_LEFT, text);
-    gfx_text(LEFT + width, top + 60, &FONT_18, INK_BLACK, ALIGN_RIGHT, "Copyright \xC2\xA9 2026 David Mercer");
-    int y = top + 84;
+    snprintf(version, sizeof(version), tr("Version %s"), c->version);
+    snprintf(text, sizeof(text), "%s   Copyright \xC2\xA9 2026 David Mercer", version);
+    gfx_text(LEFT + width, top + 18, &FONT_15, INK_BLACK, ALIGN_RIGHT, text);
+    gfx_text(LEFT + width, top + 38, &FONT_18, INK_BLUE, ALIGN_RIGHT, SOURCE_URL);
+    int y = top + 60;
     y += LINE * gfx_text_wrap(LEFT, y, width, 2, &FONT_15, INK_BLACK, ALIGN_LEFT,
         tr("See your SenseCAP weather station's live readings, with forecasts, weather alerts and air quality."));
     y += 4;
-    y += LINE * gfx_text_wrap(LEFT, y, width, 2, &FONT_15, INK_BLACK, ALIGN_LEFT,
+    gfx_text_wrap(LEFT, y, width, 2, &FONT_15, INK_BLACK, ALIGN_LEFT,
         tr("SenseCAP Weather firmware is free for noncommercial use under the PolyForm Noncommercial License 1.0.0. "
            "Commercial use needs a separate agreement."));
-    gfx_text(LEFT, y + 4, &FONT_18, INK_BLUE, ALIGN_LEFT, SOURCE_URL);
 
-    top += 176;
+    top += INTRO_HEIGHT;
     gfx_rect(0, top, GFX_WIDTH, 1, INK_BLACK);
     web_settings(top, s, c);
-    top += 66;
+    top += SETTINGS_HEIGHT;
     gfx_rect(0, top, GFX_WIDTH, 1, INK_BLACK);
     gfx_text_fit(LEFT, top + 22, LEFT_WIDTH, &FONT_18, INK_RED, ALIGN_LEFT, tr("Data Sources"));
     gfx_text_fit(RIGHT, top + 22, RIGHT_WIDTH, &FONT_18, INK_RED, ALIGN_LEFT, tr("Third-Party Software"));
@@ -116,7 +115,7 @@ void page_about_draw(int top, const snapshot_t *s, const page_context_t *c)
     for (size_t i = 0; i < sizeof(SERVICES) / sizeof(SERVICES[0]); i++) {
         gfx_text_fit(LEFT, y, LEFT_WIDTH, &FONT_18, INK_BLACK, ALIGN_LEFT, SERVICES[i][0]);
         y += LINE;
-        y += LINE * gfx_text_wrap(LEFT, y, LEFT_WIDTH, 2, &FONT_15, INK_BLACK, ALIGN_LEFT, tr(SERVICES[i][1])) + 5;
+        y += LINE * gfx_text_wrap(LEFT, y, LEFT_WIDTH, 2, &FONT_15, INK_BLACK, ALIGN_LEFT, tr(SERVICES[i][1])) + 2;
     }
     y = top + 44;
     for (size_t i = 0; i < sizeof(SOFTWARE) / sizeof(SOFTWARE[0]); i++, y += LINE) {
