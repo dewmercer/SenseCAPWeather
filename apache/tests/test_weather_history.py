@@ -63,7 +63,7 @@ class MainTests(unittest.TestCase):
         ]}}).encode()
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch("urllib.request.urlopen", return_value=testutil.fake_urlopen(200, body)), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X&measurement_id=4097&range=24h"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&measurement_id=4097&range=24h"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, _, response_body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 200 OK")
@@ -75,7 +75,7 @@ class MainTests(unittest.TestCase):
         """A non-200 SenseCAP response must be surfaced with that same status code."""
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch("urllib.request.urlopen", return_value=testutil.fake_urlopen(502, b"error")), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X&measurement_id=4097&range=24h"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&measurement_id=4097&range=24h"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, _, _ = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 502 Bad Gateway")
@@ -119,7 +119,7 @@ class MainTests(unittest.TestCase):
 
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch.object(endpoint, "fetch_history", side_effect=fake_fetch_history), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X&measurement_id=4213&range=24h"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&measurement_id=4213&range=24h"}):
             raw_response = testutil.run_capturing_stdout(endpoint.main)
         status_line, _, response_body = testutil.split_response(raw_response)
         self.assertEqual(status_line, "Status: 200 OK")
@@ -154,7 +154,7 @@ class MainTests(unittest.TestCase):
 
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch.object(endpoint, "fetch_history", side_effect=fake_fetch_history), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X&measurement_id=4097&range=24h"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&measurement_id=4097&range=24h"}):
             raw_response = testutil.run_capturing_stdout(endpoint.main)
         _, _, response_body = testutil.split_response(raw_response)
         self.assertEqual(captured["lead_in_ms"], 0)

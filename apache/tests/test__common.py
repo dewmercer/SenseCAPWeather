@@ -20,6 +20,7 @@ success/error/exception dispatch.
 """
 import os
 import tempfile
+import json
 import unittest
 from unittest import mock
 
@@ -453,6 +454,40 @@ class RunTests(unittest.TestCase):
             raw = testutil.run_capturing_stdout(lambda: common.run(build_request))
         status_line, _, _ = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 500 Internal Server Error")
+
+
+class RequireDeviceEuiTests(unittest.TestCase):
+    """common.require_device_eui(): a configured station is the only one served."""
+
+    def test_uses_configured_eui_when_none_requested(self):
+        self.assertEqual(common.require_device_eui({}, {"device_eui": "2CF7F1C0DEFA0000"}), "2CF7F1C0DEFA0000")
+
+    def test_accepts_configured_eui_in_any_case(self):
+        params = {"device_eui": "2cf7f1c0defa0000"}
+        self.assertEqual(common.require_device_eui(params, {"device_eui": "2CF7F1C0DEFA0000"}), "2CF7F1C0DEFA0000")
+
+    def test_rejects_another_station_with_403(self):
+        with self.assertRaises(common.ApiError) as ctx:
+            common.require_device_eui({"device_eui": "2CF7F1C0DEFA0001"}, {"device_eui": "2CF7F1C0DEFA0000"})
+        self.assertEqual(ctx.exception.status, 403)
+
+    def test_serves_requested_eui_when_none_configured(self):
+        self.assertEqual(common.require_device_eui({"device_eui": "ABC"}, {"device_eui": None}), "ABC")
+
+    def test_raises_400_when_neither_given(self):
+        with self.assertRaises(common.ApiError) as ctx:
+            common.require_device_eui({}, {"device_eui": None})
+        self.assertEqual(ctx.exception.status, 400)
+
+
+class JsonForScriptTests(unittest.TestCase):
+    """common.json_for_script(): JSON that can't close an inline <script>."""
+
+    def test_no_angle_bracket_survives_and_value_round_trips(self):
+        value = {"a": "</script><!--<script>"}
+        encoded = common.json_for_script(value)
+        self.assertNotIn("<", encoded)
+        self.assertEqual(json.loads(encoded), value)
 
 
 if __name__ == "__main__":

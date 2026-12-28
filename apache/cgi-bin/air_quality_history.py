@@ -49,7 +49,7 @@ def main():
         params = common.get_query_params()
         # Required to look up the device's registered position; falls back
         # to config.ini's `device_eui` when the caller doesn't supply one.
-        device_eui = common.require_param_or_default(params, "device_eui", config["device_eui"])
+        device_eui = common.require_device_eui(params, config)
         # Preset lookback window for the chart; must be one of "24h", "7d",
         # "30d" (validated/interpreted inside `get_air_quality_history`).
         range_key = common.require_param(params, "range")

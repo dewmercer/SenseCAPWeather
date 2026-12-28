@@ -119,23 +119,23 @@ class MainTests(unittest.TestCase):
             """
             mid = query["measurement_id"]
             return 200, _payload(mid, [("2026-11-20T10:00:00.000Z", 180 if mid == "4104" else 3.0)])
-        status, body = self._run({"device_eui": "X", "range": "30d"}, fake)
+        status, body = self._run({"device_eui": testutil.FAKE_CONFIG["device_eui"], "range": "30d"}, fake)
         self.assertEqual(status, "Status: 200 OK")
         self.assertIn("<svg", body)
         self.assertIn("Mostly from S", body)
 
     def test_no_readings_names_the_range(self):
         """An empty range says which range had no readings."""
-        status, body = self._run({"device_eui": "X", "range": "7d"},
+        status, body = self._run({"device_eui": testutil.FAKE_CONFIG["device_eui"], "range": "7d"},
                                  lambda name, query, config: (200, _payload(query["measurement_id"], [])))
         self.assertEqual(status, "Status: 200 OK")
         self.assertIn("No wind readings in the last 7 days", body)
 
     def test_bad_range_and_upstream_error(self):
         """400 for a bad range; 502 when SenseCAP returns an error code."""
-        status, _ = self._run({"device_eui": "X", "range": "1y"}, lambda *a: (200, b""))
+        status, _ = self._run({"device_eui": testutil.FAKE_CONFIG["device_eui"], "range": "1y"}, lambda *a: (200, b""))
         self.assertEqual(status, "Status: 400 Bad Request")
-        status, body = self._run({"device_eui": "X", "range": "7d"},
+        status, body = self._run({"device_eui": testutil.FAKE_CONFIG["device_eui"], "range": "7d"},
                                  lambda *a: (200, json.dumps({"code": "11", "msg": "nope"}).encode()))
         self.assertEqual(status, "Status: 502 Bad Gateway")
         self.assertIn("nope", body)

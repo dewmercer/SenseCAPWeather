@@ -31,7 +31,7 @@ class MainTests(unittest.TestCase):
     def test_missing_range_returns_400(self):
         """Omitting the required `range` query param must respond with 400 Bad Request."""
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, _, _ = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 400 Bad Request")
@@ -40,7 +40,7 @@ class MainTests(unittest.TestCase):
         """A failed device-position lookup must propagate its ApiError status/message into the response verbatim."""
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch.object(endpoint, "get_device_position", side_effect=common.ApiError(502, "no position")), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X&range=24h"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&range=24h"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, _, body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 502 Bad Gateway")
@@ -51,7 +51,7 @@ class MainTests(unittest.TestCase):
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch.object(endpoint, "get_device_position", return_value=(1.0, 2.0)), \
              mock.patch.object(endpoint, "get_air_quality_history", return_value={"label": "Air Quality", "unit": "AQI", "points": []}), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X&range=24h"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&range=24h"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, _, body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 200 OK")

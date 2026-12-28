@@ -57,11 +57,34 @@ Apache itself, mod_cgi/mod_cgid, and any `ufw` rule are left in place by
 default since other sites on the host may depend on them — see its comment
 header for the flags that also remove those.
 
+## Keep it on your home network
+
+The pages and endpoints ask for no sign-in. Anyone who can reach the server can
+read your station, see where it is (the radar map is centred on it) and use your
+SenseCAP API quota. Don't forward a port to it from the internet.
+
+To restrict it to your own network, create a separate file, because the
+installer rewrites `weatherstation.conf` each time it runs. On Ubuntu or
+Raspberry Pi OS, save this as
+`/etc/apache2/conf-available/weatherstation-access.conf`, with your network's
+range, then run `sudo a2enconf weatherstation-access && sudo systemctl reload apache2`:
+
+```
+<Location "/api/">
+    Require ip 127.0.0.1 ::1 192.168.1.0/24
+</Location>
+```
+
+To ask for a password instead, use Apache's
+[Basic authentication](https://httpd.apache.org/docs/2.4/howto/auth.html) in
+that file, over HTTPS only, since Basic sends the password unencrypted.
+
 ## Endpoints
 
-All endpoints require `device_eui` — either as a query param, or as a
-fallback via `device_eui` in `config.ini` (used when the request omits it) —
-and return the upstream SenseCAP JSON response (or `{"error": "..."}` with a
+All endpoints need a station. If `config.ini` sets `device_eui`, that is the
+only one served: a request naming any other gets a 403, so a visitor can't read
+the rest of your SenseCAP account. Leave it blank to have each request name its
+station with the `device_eui` query param. The endpoints return the upstream SenseCAP JSON response (or `{"error": "..."}` with a
 non-2xx status if the request is invalid or the upstream call fails).
 
 | Path | SenseCAP API | Notes |
@@ -72,8 +95,8 @@ non-2xx status if the request is invalid or the upstream call fails).
 | `/api/current_weather_txt.py` | `view_latest_telemetry_data` | **Not raw JSON** — renders the latest readings as a plain HTML table. Temperature shows °C and °F; pressure shows mmHg; wind speed/gust show knots — see `MEASUREMENT_FORMATTERS` in `_weather_readings.py`. |
 | `/api/current_weather.py` | `view_latest_telemetry_data` | **Not raw JSON** — same data as `current_weather_txt.py`, rendered as a graphical dashboard: icon-led stat tiles (`_weather_icons.py`), a rotating compass needle for wind direction, and a risk-tier badge (Low/Moderate/High/Very High/Extreme) for UV Index. Supports light/dark mode. Click a tile — including Air Quality — to open a smoothed history chart for that measurement (24 Hours / 1 Week / 1 Month). Below the tiles: a 24-hour and 7-day forecast from the National Weather Service — see below. |
 | `/api/weather_history.py` | `list_telemetry_data` | **Not raw JSON** — used by `current_weather.py`'s chart modal for the SenseCAP tiles. Takes `measurement_id` (required) and `range` (required: `24h`, `7d`, or `30d`) instead of `time_start`/`time_end`; returns `{"label", "unit", "points": [[epoch_ms, converted_value], ...]}` in the same converted units as the tiles (see `HISTORY_RANGES`/`fetch_history` in `_weather_readings.py`). Not meant to be called directly, but works standalone. |
-| `/api/wind_rose.py` | `list_telemetry_data` (twice: Wind Direction and Wind Speed) | **Not JSON** — returns an HTML fragment, the Wind Rose card's body (SVG and summary line) for `range` (required: `24h`, `7d` or `30d`), which `current_weather.py`'s range buttons swap in. Takes `device_eui` with the usual config.ini fallback, and labels speeds in the visitor's unit cookie. Uncached. See `fetch_wind_rose` in `_wind_rose.py`. |
-| `/api/air_quality_history.py` | *(none — Open-Meteo, via the station's SenseCAP position)* | **Not raw JSON** — used by the chart modal for the Air Quality tile specifically. Takes `device_eui` (to look up the station's position — same fallback-to-config.ini rule as the other endpoints) and `range` (`24h`/`7d`/`30d`); returns the same `{"label", "unit", "points": [...]}` shape as `weather_history.py` so the frontend chart code doesn't need to know which source it's plotting. See "Air Quality" below. |
+| `/api/wind_rose.py` | `list_telemetry_data` (twice: Wind Direction and Wind Speed) | **Not JSON** — returns an HTML fragment, the Wind Rose card's body (SVG and summary line) for `range` (required: `24h`, `7d` or `30d`), which `current_weather.py`'s range buttons swap in. Takes `device_eui` under the same station rule, and labels speeds in the visitor's unit cookie. Uncached. See `fetch_wind_rose` in `_wind_rose.py`. |
+| `/api/air_quality_history.py` | *(none — Open-Meteo, via the station's SenseCAP position)* | **Not raw JSON** — used by the chart modal for the Air Quality tile specifically. Takes `device_eui` (to look up the station's position — same station rule as the other endpoints) and `range` (`24h`/`7d`/`30d`); returns the same `{"label", "unit", "points": [...]}` shape as `weather_history.py` so the frontend chart code doesn't need to know which source it's plotting. See "Air Quality" below. |
 
 Both human-readable pages show the "As of" time in the `timezone` configured in `config.ini` (`[display]` section), not UTC, and only take `device_eui` as a param — they always show every measurement.
 

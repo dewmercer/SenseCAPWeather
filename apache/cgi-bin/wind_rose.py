@@ -43,7 +43,7 @@ def main():
     try:
         config = common.load_config()
         params = common.get_query_params()
-        device_eui = common.require_param_or_default(params, "device_eui", config["device_eui"])
+        device_eui = common.require_device_eui(params, config)
         range_key = common.require_param(params, "range")
         rose = fetch_wind_rose(config, device_eui, range_key)
         common.respond_html(200, render_wind_rose_body(rose, current_units(), range_key))
