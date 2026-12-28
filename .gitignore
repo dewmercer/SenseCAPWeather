@@ -20,6 +20,10 @@ reterminal/managed_components/
 reterminal/dependencies.lock
 reterminal/sdkconfig
 reterminal/sdkconfig.old
+xiao75/managed_components/
+xiao75/dependencies.lock
+xiao75/sdkconfig
+xiao75/sdkconfig.old
 daemons/poller/installer/poller.ini
 daemons/publishers/cwop/installer/cwop_publisher.ini
 daemons/publishers/weather_underground/installer/wu_publisher.ini

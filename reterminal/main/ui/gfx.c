@@ -38,6 +38,23 @@ static void little_endian(uint8_t *out, uint32_t value)
 }
 
 // See gfx.h.
+bool gfx_ink_black(ink_t ink)
+{
+    return ink != INK_WHITE && ink != INK_YELLOW;
+}
+
+// See gfx.h.
+void gfx_row_bits(const uint8_t *picture, int y, uint8_t out[GFX_WIDTH / 8])
+{
+    const uint8_t *row = picture + y * GFX_WIDTH / 2;
+    memset(out, 0, GFX_WIDTH / 8);
+    for (int x = 0; x < GFX_WIDTH; x++) {
+        const ink_t ink = (ink_t)((x & 1) ? row[x / 2] & 0x0F : row[x / 2] >> 4);
+        if (gfx_ink_black(ink)) out[x / 8] |= (uint8_t)(0x80 >> (x % 8));
+    }
+}
+
+// See gfx.h.
 void gfx_bmp_header(uint8_t out[GFX_BMP_HEADER])
 {
     // Blue, green, red for each ink, indexed by ink_t.
@@ -57,6 +74,11 @@ void gfx_bmp_header(uint8_t out[GFX_BMP_HEADER])
     out[28] = 4;                                        // bits per pixel
     little_endian(out + 34, GFX_BYTES);
     for (size_t i = 0; i < sizeof(COLOURS) / sizeof(COLOURS[0]); i++) memcpy(out + 54 + 4 * i, COLOURS[i], 3);
+#if BOARD_XIAO75
+    for (size_t i = 0; i < sizeof(COLOURS) / sizeof(COLOURS[0]); i++) {
+        memcpy(out + 54 + 4 * i, COLOURS[gfx_ink_black((ink_t)i) ? INK_BLACK : INK_WHITE], 3);
+    }
+#endif
 }
 
 // See gfx.h.

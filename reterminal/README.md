@@ -131,6 +131,9 @@ With `DIRECTORY`, every page is also saved there as a PNG (needs Pillow), and th
 
 ## Layout
 
+[`xiao75/`](../xiao75/README.md) builds these sources too, for a black-and-white
+board, with `BOARD_XIAO75` defined. **Build it after changing them.**
+
 `main/` holds this firmware's own code. `main/CMakeLists.txt` also compiles
 `../indicator/main`'s `net/`, `format/` and `storage/` sources in place, so **a
 change to one of those files must be built for both devices**.

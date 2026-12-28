@@ -1,13 +1,13 @@
 // reterminal/main/board/epd_ed2208.c
 // Purpose:
-//   Implementation of board/epd_ed2208.h. The command sequence is ported from Zephyr's
+//   Implementation of board/epd.h for the reTerminal's panel. The command sequence is ported from Zephyr's
 //   drivers/display/display_ed2208_gca.c (Apache-2.0).
 // Copyright (c) 2026 David Mercer
 // Copyright (c) 2026 The Zephyr Project Contributors
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 AND Apache-2.0
 // Commercial use or distribution of David Mercer's part requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
-#include "board/epd_ed2208.h"
+#include "board/epd.h"
 
 #include <string.h>
 
@@ -163,7 +163,7 @@ static esp_err_t start(void)
     return wait_ready(POWER_TIMEOUT_MS);
 }
 
-// See epd_ed2208.h.
+// See epd.h.
 esp_err_t epd_show(const uint8_t *picture)
 {
     static const uint8_t ZERO = 0x00, SLEEP_KEY = 0xA5;

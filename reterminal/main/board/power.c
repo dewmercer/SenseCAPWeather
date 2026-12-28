@@ -9,7 +9,12 @@
 
 #include "board/board_pins.h"
 #include "board/buttons.h"
+#if BOARD_XIAO75
+#include "driver/usb_serial_jtag.h"
+#include "esp_attr.h"
+#else
 #include "board/i2c_device.h"
+#endif
 #include "driver/rtc_io.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
@@ -29,17 +34,35 @@ static const char *TAG = "power";
 #define BATTERY_SETTLE_MS 10
 // Readings averaged.
 #define BATTERY_SAMPLES 8
+#if !BOARD_XIAO75
 // Charger register whose top bit (BUS_GD) says a good input supply is
 // attached. Zephyr's driver uses it the same way. Only read: the charge
 // settings are left as the hardware sets them.
 #define CHARGER_REG_INPUT 0x0A
 #define CHARGER_BUS_GOOD 0x80
+#else
+// How long a computer on USB is given to show itself after a start, ms.
+#define HOST_SETTLE_MS 20
+// The value of s_always_on that means on. Any value no power-up is likely to leave.
+#define ALWAYS_ON_MARK 0x616C776Fu
+// ALWAYS_ON_MARK if power_set_always_on() said so. Kept through a restart after
+// a fault, which looks at it before the saved settings are loaded; after other
+// starts it may hold anything until they are.
+static RTC_NOINIT_ATTR uint32_t s_always_on;
+#endif
 // Longest wait for buttons to be let go before sleeping, ms.
 #define RELEASE_TIMEOUT_MS 5000
 
 // See power.h.
 void power_init(void)
 {
+#if BOARD_XIAO75
+    // The panel's power (PIN_EPD_POWER) is the panel driver's to switch.
+    const gpio_config_t outputs = {.pin_bit_mask = 1ULL << PIN_BATTERY_ENABLE, .mode = GPIO_MODE_OUTPUT};
+    gpio_set_level(PIN_BATTERY_ENABLE, 0);
+    // Long enough for the first SOF packets, so the first look at USB is right.
+    vTaskDelay(pdMS_TO_TICKS(HOST_SETTLE_MS) + 1);
+#else
     const gpio_config_t outputs = {
         .pin_bit_mask = 1ULL << PIN_SD_POWER | 1ULL << PIN_MIC_POWER | 1ULL << PIN_BATTERY_ENABLE,
         .mode = GPIO_MODE_OUTPUT,
@@ -47,6 +70,7 @@ void power_init(void)
     gpio_set_level(PIN_SD_POWER, 0);
     gpio_set_level(PIN_MIC_POWER, 0);
     gpio_set_level(PIN_BATTERY_ENABLE, 0);
+#endif
     ESP_ERROR_CHECK(gpio_config(&outputs));
 }
 
@@ -91,8 +115,27 @@ int power_battery_percent(void)
     return battery_percent(mv);
 }
 
+#if BOARD_XIAO75
+// See power.h.
+bool power_supplied(void)
+{
+    return usb_serial_jtag_is_connected();
+}
+
 // See power.h.
 bool power_on_usb(void)
+{
+    return s_always_on == ALWAYS_ON_MARK || power_supplied();
+}
+
+// See power.h.
+void power_set_always_on(bool on)
+{
+    s_always_on = on ? ALWAYS_ON_MARK : 0;
+}
+#else
+// See power.h.
+bool power_supplied(void)
 {
     uint8_t value;
     esp_err_t err = i2c_device_query(I2C_NUM_1, PIN_CHARGER_SDA, PIN_CHARGER_SCL, SY6974B_ADDRESS, CHARGER_REG_INPUT, 0,
@@ -103,6 +146,19 @@ bool power_on_usb(void)
     }
     return value & CHARGER_BUS_GOOD;
 }
+
+// See power.h.
+bool power_on_usb(void)
+{
+    return power_supplied();
+}
+
+// See power.h.
+void power_set_always_on(bool on)
+{
+    (void)on; // the charger chip says
+}
+#endif
 
 // See power.h.
 _Noreturn void power_sleep(long seconds)

@@ -5,8 +5,9 @@
 #   only; no ESP-IDF toolchain), and draws every page with made-up data to
 #   check that none of them crashes.
 #   Usage: bash reterminal/host_tests/run.sh [DIRECTORY]
-#   With DIRECTORY, the pages are kept there as PNG files (needs Pillow),
-#   and the web settings page as HTML.
+#   Everything is built twice: for the reTerminal, and for the black-and-white
+#   kit in xiao75/. With DIRECTORY, the pages are kept there as PNG files (needs
+#   Pillow), the kit's in DIRECTORY/xiao75, and the web settings page as HTML.
 #   Needs cJSON's source: CJSON_DIR if set, else ESP-IDF's copy, else the
 #   system's libcjson (Debian/Ubuntu: libcjson-dev).
 # Copyright (c) 2026 David Mercer
@@ -41,18 +42,30 @@ flags=(-DI18N_CHINESE=1 -Wall -Wextra -Werror -std=c11 -D_DEFAULT_SOURCE -g -fsa
 sources=("$main"/format/*.c "$main"/model/{captive_dns,charts,page_order,prefs,schedule,sensor_math,snapshot,tiles,web_form}.c "$main"/ui/*.c "$main"/fonts/*.c "$main"/third_party/qrcodegen/qrcodegen.c
     "$shared"/format/{astronomy,day_records,derived,feels_like,i18n,i18n_strings,measurement,station_health}.c
     "$shared"/format/{trend,unit_conversion,unit_preferences,wind_arrows,wind_rose}.c "$here/stub/unit_store_stub.c")
-cc "${flags[@]}" -o "$out/test_model" "$here/test_model.c" "${sources[@]}" "${cjson_args[@]}" -lm
-"$out/test_model"
+# Builds, tests and draws one board's build.
+# $1: where its pictures are kept, or "" not to keep them.
+# $2...: extra compiler flags.
+build_and_draw() {
+    local keep="$1"
+    shift
+    cc "${flags[@]}" "$@" -o "$out/test_model" "$here/test_model.c" "${sources[@]}" "${cjson_args[@]}" -lm
+    "$out/test_model"
 
-cc "${flags[@]}" -o "$out/preview" "$here/preview.c" "${sources[@]}" "${cjson_args[@]}" -lm
-mkdir "$out/pages"
-"$out/preview" "$out/pages"
-if [[ $# -gt 0 ]]; then
-    mkdir -p "$1"
-    python3 -c 'import pathlib, sys
+    cc "${flags[@]}" "$@" -o "$out/preview" "$here/preview.c" "${sources[@]}" "${cjson_args[@]}" -lm
+    rm -rf "$out/pages"
+    mkdir "$out/pages"
+    "$out/preview" "$out/pages"
+    if [[ -n "$keep" ]]; then
+        mkdir -p "$keep"
+        python3 -c 'import pathlib, sys
 from PIL import Image
 for page in sorted(pathlib.Path(sys.argv[1]).glob("*.ppm")):
-    Image.open(page).save(pathlib.Path(sys.argv[2], page.stem + ".png"))' "$out/pages" "$1"
-    cp "$out"/pages/*.{html,bmp} "$1"
-    echo "pages written to $1"
-fi
+    Image.open(page).save(pathlib.Path(sys.argv[2], page.stem + ".png"))' "$out/pages" "$keep"
+        cp "$out"/pages/*.{html,bmp} "$keep"
+        echo "pages written to $keep"
+    fi
+}
+
+# The reTerminal, then the black-and-white 7.5" kit (xiao75/), which shares these sources.
+build_and_draw "${1:-}"
+build_and_draw "${1:+$1/xiao75}" -DBOARD_XIAO75=1

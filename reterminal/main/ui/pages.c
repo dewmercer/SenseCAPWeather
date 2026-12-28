@@ -50,7 +50,7 @@ void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c)
     }
     int x = GFX_WIDTH - 12;
     char text[64], when[40];
-    if (c->battery_percent >= 0 && !c->usb) {
+    if (c->battery_percent >= 0 && (!c->usb || c->always_on)) {
         battery(x - 33, 12, c->battery_percent);
         snprintf(text, sizeof(text), "%d%%", c->battery_percent);
         gfx_text(x - 39, 26, &FONT_18, INK_BLACK, ALIGN_RIGHT, text);

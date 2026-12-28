@@ -247,6 +247,19 @@ static void test_snapshot(void)
 // Pixel packing, clipping and text. Takes no arguments. Returns: nothing.
 static void test_gfx(void)
 {
+    // In black and white only white and yellow stay paper.
+    OK(gfx_ink_black(INK_BLACK) && gfx_ink_black(INK_RED) && gfx_ink_black(INK_BLUE) && gfx_ink_black(INK_GREEN));
+    OK(!gfx_ink_black(INK_WHITE) && !gfx_ink_black(INK_YELLOW));
+    // A row for the black-and-white panel: a bit a pixel, leftmost highest, set for black.
+    static uint8_t paper[GFX_BYTES];
+    uint8_t bits[GFX_WIDTH / 8];
+    memset(paper, INK_WHITE << 4 | INK_WHITE, sizeof(paper));
+    paper[GFX_WIDTH / 2] = INK_BLACK << 4 | INK_YELLOW; // row 1, pixels 0 and 1
+    paper[GFX_WIDTH - 1] = INK_WHITE << 4 | INK_RED;    // row 1, the last pixel
+    gfx_row_bits(paper, 1, bits);
+    OK(bits[0] == 0x80 && bits[GFX_WIDTH / 8 - 1] == 0x01 && bits[1] == 0);
+    gfx_row_bits(paper, 0, bits);
+    OK(bits[0] == 0 && bits[GFX_WIDTH / 8 - 1] == 0);
     static uint8_t picture[GFX_BYTES];
     gfx_set_target(picture);
     gfx_clear(INK_WHITE);
@@ -375,6 +388,13 @@ static void test_web(void)
 
     OK(web_form_settings("refresh_battery=60&refresh_usb=5&chart1=4097", &s) && s.refresh.battery == 60 && s.refresh.usb == 5);
     OK(web_form_settings("refresh_battery=1&refresh_usb=x&chart1=4097", &s) && s.refresh.battery == 60 && s.refresh.usb == 5);
+
+    // Always on starts off, and a form without the field leaves it be.
+    OK(!s.always_on);
+    OK(web_form_settings("always_on=1&chart1=4097", &s) && s.always_on);
+    OK(web_form_settings("chart1=4097", &s) && s.always_on);
+    OK(web_form_settings("always_on=x&chart1=4097", &s) && s.always_on);
+    OK(web_form_settings("always_on=0&chart1=4097", &s) && !s.always_on);
 
     OK(web_pin_valid("0000") && web_pin_valid("9341"));
     OK(!web_pin_valid("") && !web_pin_valid("123") && !web_pin_valid("12345") && !web_pin_valid("12a4") && !web_pin_valid(" 123"));
@@ -506,6 +526,11 @@ static void test_web(void)
     page.secure = true;
     OK(web_page_render(&page, html, sizeof html) > 0);
     OK(strstr(html, "value=\"&lt;script&gt;&quot;&#39;&amp;\"") != NULL && strstr(html, "<script") == NULL);
+#if BOARD_XIAO75
+    OK(strstr(html, "name=always_on") != NULL);
+#else
+    OK(strstr(html, "name=always_on") == NULL); // the reTerminal can tell when it's plugged in
+#endif
     OK(strstr(html, "<option value=\"4097\" selected>") != NULL);
     OK(strstr(html, "2CF7F1C0AABBCCDD") != NULL && strstr(html, "ID&quot;1") != NULL);
     OK(web_page_render(&page, html, 500) == 0);

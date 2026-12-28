@@ -8,7 +8,7 @@
 
 #include <stdbool.h>
 
-// Switches off the SD card and microphone, which this firmware doesn't use.
+// Switches off the parts this firmware doesn't use, or uses only now and then.
 // Call once at boot. Takes no arguments. Returns: nothing (void).
 void power_init(void);
 
@@ -16,9 +16,18 @@ void power_init(void);
 // Returns: 0-100 %, or -1 if it can't be read. Reads high while charging.
 int power_battery_percent(void);
 
-// Whether USB power is connected, as the charger chip reports it. Takes no arguments.
-// Returns: true on USB; false on battery or if the charger doesn't answer.
+// Whether to behave as on USB power: it's connected, or power_set_always_on()
+// said to. Takes no arguments. Returns: true if so.
 bool power_on_usb(void);
+
+// Whether power is known to be connected. The reTerminal asks its charger chip.
+// The black-and-white kit can only see a computer, not a wall charger.
+// Takes no arguments. Returns: true if it is; false on battery or if unknown.
+bool power_supplied(void);
+
+// Sets whether to behave as on USB power whatever is connected, which only the
+// black-and-white kit allows. on: true to. Returns: nothing (void).
+void power_set_always_on(bool on);
 
 // Sleeps until a button is pressed or the time is up, then restarts through
 // app_main(). A button still held down after a few seconds can't wake it.

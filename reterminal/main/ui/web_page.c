@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "format/i18n.h"
+#include "model/device_text.h"
 #include "ui/pages.h"
 
 // Names shown for the units, in the order of the PREFS_ lists. Symbols, so not translated.
@@ -172,7 +173,14 @@ static void settings_form(writer_t *w, const web_settings_t *s)
     refresh(w, "On battery, every", "refresh_battery", s->refresh.battery);
     add(w, "<p class='m e'>%</p>", tr("Refreshing more often drains the battery faster."));
     refresh(w, "On USB power, every", "refresh_usb", s->refresh.usb);
-    add(w, "<p>%</p>", tr("Each refresh flashes the screen for about 30 seconds. From 22:00 to 06:00 it refreshes at most once an hour."));
+    add(w, "<p>%</p>", tr(DEVICE_TEXT_REFRESH));
+#if BOARD_XIAO75
+    // This board can't tell that a wall charger is connected, so the user says.
+    add(w, "<label>%<select name=always_on>", tr("Always On (Wall Charger)"));
+    option(w, "0", tr("Off"), !s->always_on);
+    option(w, "1", tr("On"), s->always_on);
+    add(w, "</select></label><p>%</p>", tr("Leave this off on battery. When it's on, the screen updates as on USB power and Wi-Fi stays on."));
+#endif
     add(w, "<button>%</button></form>", tr("Save"));
 }
 

@@ -8,7 +8,7 @@
 # SPDX-License-Identifier: MIT
 """Usage, from the repo root, after building the firmware:
 
-    python3 scripts/licenses/make_firmware_licenses.py indicator|reterminal BUILD_DIRECTORY
+    python3 scripts/licenses/make_firmware_licenses.py indicator|reterminal|xiao75 BUILD_DIRECTORY
 
 Run it again after changing ESP-IDF's version or anything the firmware links.
 It stops if a linked library isn't accounted for below. Notices found only in
@@ -60,11 +60,15 @@ OWN = [
     ("TLSF memory allocator", TEXTS / "tlsf.txt", "", None),
     ("LVGL", SEEED / "lvgl/LICENCE.txt", "lvgl", "indicator"),
     ("Screen settings from Waveshare's e-Paper library", TEXTS / "waveshare.txt", "", "reterminal"),
+    ("The screen driver's command sequence, from Waveshare's e-Paper library", TEXTS / "waveshare.txt", "", "xiao75"),
     ("QR Code generator library", TEXTS / "qrcodegen.txt", "", "reterminal"),
     ("Montserrat, the font", TEXTS / "montserrat.txt", "", None),
     ("Noto Sans SC, the font for Chinese", TEXTS / "notosanssc.txt", "", "reterminal"),
     ("Newlib, the C library", IDF / "components/newlib/COPYING.NEWLIB", "c m newlib", None),
 ]
+
+# What each firmware's file calls its device.
+NAMES = {"indicator": "SenseCAP Indicator", "reterminal": "reTerminal E1002", "xiao75": "7.5-inch black-and-white kit"}
 
 # Libraries needing no text here: this project's own code, GCC's runtime (whose
 # exception allows this use), and Tensilica's, whose notice is in SOURCE_NOTICES.
@@ -134,12 +138,15 @@ def main():
     Raises:
         SystemExit: for wrong arguments, a missing build, or a library nothing accounts for.
     """
-    if len(sys.argv) != 3 or sys.argv[1] not in ("indicator", "reterminal"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("indicator", "reterminal", "xiao75"):
         sys.exit(__doc__)
     firmware, build = sys.argv[1], pathlib.Path(sys.argv[2])
     objects = linked(build)
     apache = [entry for entry in APACHE if entry[2] in (None, firmware)]
-    own = [entry for entry in OWN if entry[3] in (None, firmware)]
+    # xiao75/ is built from the reTerminal's sources, so it shares that firmware's entries,
+    # except those about the reTerminal's own screen.
+    shared = [entry for entry in OWN if firmware == "xiao75" and entry[3] == "reterminal" and "Screen settings" not in entry[0]]
+    own = [entry for entry in OWN if entry[3] in (None, firmware) or entry in shared]
     known = set(NO_TEXT.split())
     for entry in apache:
         known.update(entry[1].split())
@@ -150,7 +157,7 @@ def main():
         sys.exit("add these linked libraries to this script: " + ", ".join(sorted(missing)))
 
     rule = "=" * 78
-    parts = [f"SenseCAP Weather for the {'reTerminal E1002' if firmware == 'reterminal' else 'SenseCAP Indicator'}: licences\n\n"
+    parts = [f"SenseCAP Weather for the {NAMES[firmware]}: licences\n\n"
              "This firmware is under the PolyForm Noncommercial License 1.0.0, which doesn't\n"
              "allow commercial use, and includes the third-party software below, under its own\n"
              "licences. Source code, and contact for a commercial licence:\n"

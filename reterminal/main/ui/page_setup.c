@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "format/i18n.h"
+#include "model/device_text.h"
 #include "ui/gfx.h"
 #include "ui/pages.h"
 #include "ui/qr.h"
@@ -27,7 +28,7 @@ void pages_draw_setup(const setup_context_t *c)
     char text[320];
     const int width = GFX_WIDTH - 2 * LEFT;
     gfx_clear(INK_WHITE);
-    gfx_text_fit(LEFT, 44, width, &FONT_36, INK_BLACK, ALIGN_LEFT, tr("Set Up reTerminal E1002"));
+    gfx_text_fit(LEFT, 44, width, &FONT_36, INK_BLACK, ALIGN_LEFT, tr(DEVICE_TEXT_SET_UP));
     gfx_text_fit(LEFT, 74, width, &FONT_18, INK_BLACK, ALIGN_LEFT, tr("Scan these two QR codes, in order, with your phone's camera."));
 
     gfx_text_fit(LEFT, 108, COLUMN, &FONT_18, INK_RED, ALIGN_LEFT, tr("1. Join the device's Wi-Fi network"));

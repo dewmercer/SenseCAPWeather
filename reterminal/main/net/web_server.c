@@ -204,6 +204,7 @@ static void load(web_settings_t *out)
     settings_charts(&out->charts);
     settings_refresh(&out->refresh);
     settings_page_order(&out->pages);
+    out->always_on = settings_always_on();
 }
 
 // Checks a station's details with SenseCAP and saves them if it accepts them.
@@ -331,7 +332,8 @@ static bool act(const char *body, bool secure, char *message, size_t size)
             const bool data = strcmp(before.model, after.model) != 0 || memcmp(&before.charts, &after.charts, sizeof(after.charts)) != 0;
             unit_preferences_set(&after.units);
             ok = settings_save_forecast_model(after.model) == ESP_OK && settings_save_charts(&after.charts) == ESP_OK &&
-                 settings_save_refresh(&after.refresh) == ESP_OK && settings_save_page_order(&after.pages) == ESP_OK;
+                 settings_save_refresh(&after.refresh) == ESP_OK && settings_save_page_order(&after.pages) == ESP_OK &&
+                 settings_save_always_on(after.always_on) == ESP_OK;
             changed(data ? WEB_CHANGED_DATA : WEB_CHANGED_DISPLAY, NULL);
         }
     } else if (strcmp(action, "language") == 0) {

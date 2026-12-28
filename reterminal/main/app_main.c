@@ -12,7 +12,7 @@
 #include <time.h>
 
 #include "board/buttons.h"
-#include "board/epd_ed2208.h"
+#include "board/epd.h"
 #include "board/power.h"
 #include "cJSON.h"
 #include "esp_app_desc.h"
@@ -27,6 +27,7 @@
 #include "freertos/event_groups.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "model/device_text.h"
 #include "model/page_order.h"
 #include "model/prefs.h"
 #include "model/schedule.h"
@@ -59,8 +60,6 @@ static const char *TAG = "app_main";
 // Time for the phone to collect a "wrong password" answer before the device
 // accepts another attempt, ms.
 #define PAIRING_RETRY_MS 10000
-// How the device's own network is named, before the end of its MAC address.
-#define NETWORK_PREFIX "reTerminal-"
 // How long the setup page stays up to say that it worked, ms. It reloads every 4 s.
 #define SETUP_DONE_MS 10000
 // How often USB power and the web page's changes are checked while awake, ms.
@@ -159,8 +158,7 @@ static void show(bool force)
 static void draw_page(bool usb, int battery)
 {
     if (s_snapshot.magic != SNAPSHOT_MAGIC) {
-        pages_draw_notice(tr("No Connection"), tr("Check your Wi-Fi network, then press the green button. To set up "
-                                                  "again, hold the green button for five seconds."));
+        pages_draw_notice(tr("No Connection"), tr(DEVICE_TEXT_NO_CONNECTION));
         return;
     }
     char address[16], pin[WEB_PIN_DIGITS + 1] = "";
@@ -176,6 +174,7 @@ static void draw_page(bool usb, int battery)
         .now = now,
         .battery_percent = battery,
         .usb = usb,
+        .always_on = settings_always_on(),
         .wind_arrows = wind_arrow_store_get(),
         .version = esp_app_get_description()->version,
         .address = address,
@@ -341,7 +340,7 @@ static _Noreturn void pair(bool can_cancel)
     bool own;
     provisioning_service_name(service, sizeof(service));
     snprintf(name, sizeof(name), "reTerminal E1002 (%s)", service + strlen(NAME_PREFIX));
-    snprintf(network, sizeof(network), NETWORK_PREFIX "%s", service + strlen(NAME_PREFIX));
+    snprintf(network, sizeof(network), DEVICE_NETWORK_PREFIX "%s", service + strlen(NAME_PREFIX));
     // Setup is the way back in for someone who forgot the PIN they set.
     if (settings_pin(pin, &own) == ESP_OK && own) {
         settings_reset_pin();
@@ -361,7 +360,7 @@ static _Noreturn void pair(bool can_cancel)
         snprintf(text, sizeof(text),
                  tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."),
                  name);
-        pages_draw_notice(tr("Set Up reTerminal E1002"), text);
+        pages_draw_notice(tr(DEVICE_TEXT_SET_UP), text);
     }
     const bool web = err == ESP_OK;
     show(false);
@@ -412,7 +411,17 @@ static void handle_web(bool usb, int battery)
         settings_refresh(&s_refresh);
         settings_page_order(&s_order);
     }
-    if (changes & (WEB_CHANGED_WIFI | WEB_CHANGED_STATION)) vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
+    // Switching Always on off can put the device to sleep, so let the answer leave first.
+    bool sleeping = false;
+#if BOARD_XIAO75
+    if (changes != 0) {
+        const bool was_on = usb;
+        power_set_always_on(settings_always_on());
+        usb = power_on_usb(); // so what follows is drawn for the new state
+        sleeping = was_on && !usb;
+    }
+#endif
+    if ((changes & (WEB_CHANGED_WIFI | WEB_CHANGED_STATION)) || sleeping) vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
     if (changes & WEB_CHANGED_WIFI) { // before any restart, which would lose it
         const bool joined = wifi_switch(wifi.ssid, wifi.password, WIFI_TIMEOUT_MS);
         web_server_set_wifi_failed(joined ? "" : wifi.ssid);
@@ -439,11 +448,16 @@ static _Noreturn void run(void)
     for (;;) {
         const bool usb = power_on_usb();
         const int battery = power_battery_percent();
-        if (schedule_battery_empty(usb, battery)) {
+#if BOARD_XIAO75
+        const bool supplied = power_supplied(); // whatever Always On says
+#else
+        const bool supplied = usb; // asking the charger again could get another answer
+#endif
+        if (schedule_battery_empty(supplied, battery)) {
             web_server_stop();
             wifi_stop();
             if (!s_state.empty_drawn) {
-                pages_draw_notice(tr("Battery Empty"), tr("Charge the device, then press the green button."));
+                pages_draw_notice(tr("Battery Empty"), tr(DEVICE_TEXT_CHARGE));
                 show(false);
                 s_state.empty_drawn = true;
             }
@@ -513,6 +527,7 @@ static void load_settings(void)
     i18n_set_language(language);
     settings_refresh(&s_refresh);
     settings_page_order(&s_order);
+    power_set_always_on(settings_always_on());
 }
 
 // After a crash on battery, waits out a normal interval, so a fault that keeps
@@ -522,7 +537,8 @@ static void sleep_after_crash(void)
     esp_reset_reason_t reason = esp_reset_reason();
     bool crashed = reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT || reason == ESP_RST_TASK_WDT ||
                    reason == ESP_RST_WDT || reason == ESP_RST_BROWNOUT;
-    if (!crashed || power_on_usb()) return;
+    // Always On says to stay awake, but not to keep retrying a supply that failed.
+    if (!crashed || (reason == ESP_RST_BROWNOUT ? power_supplied() : power_on_usb())) return;
     ESP_LOGE(TAG, "restarted after a fault (%d)", (int)reason);
     power_sleep(SCHEDULE_FAULT_SLEEP_S);
 }

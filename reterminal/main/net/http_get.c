@@ -18,7 +18,11 @@
 // Log tag.
 static const char *TAG = "http_get";
 // How this device introduces itself; the National Weather Service requires it.
+#if BOARD_XIAO75
+#define USER_AGENT "SenseCAP_Weather-XIAO75/1.0 (self-hosted personal weather dashboard)"
+#else
 #define USER_AGENT "SenseCAP_Weather-reTerminal/1.0 (self-hosted personal weather dashboard)"
+#endif
 // Longest silence allowed from the server, ms.
 #define TIMEOUT_MS 15000
 // First buffer size, bytes; doubled as needed.
