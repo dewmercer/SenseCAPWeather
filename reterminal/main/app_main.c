@@ -412,9 +412,15 @@ static void handle_web(bool usb, int battery)
         settings_page_order(&s_order);
     }
     // Switching Always on off can put the device to sleep, so let the answer leave first.
-    const bool was_on = power_on_usb();
-    if (changes != 0) power_set_always_on(settings_always_on());
-    const bool sleeping = was_on && !power_on_usb();
+    bool sleeping = false;
+#if BOARD_XIAO75
+    if (changes != 0) {
+        const bool was_on = usb;
+        power_set_always_on(settings_always_on());
+        usb = power_on_usb(); // so what follows is drawn for the new state
+        sleeping = was_on && !usb;
+    }
+#endif
     if ((changes & (WEB_CHANGED_WIFI | WEB_CHANGED_STATION)) || sleeping) vTaskDelay(pdMS_TO_TICKS(WEB_ANSWER_MS));
     if (changes & WEB_CHANGED_WIFI) { // before any restart, which would lose it
         const bool joined = wifi_switch(wifi.ssid, wifi.password, WIFI_TIMEOUT_MS);
@@ -442,7 +448,12 @@ static _Noreturn void run(void)
     for (;;) {
         const bool usb = power_on_usb();
         const int battery = power_battery_percent();
-        if (schedule_battery_empty(power_supplied(), battery)) {
+#if BOARD_XIAO75
+        const bool supplied = power_supplied(); // whatever Always On says
+#else
+        const bool supplied = usb; // asking the charger again could get another answer
+#endif
+        if (schedule_battery_empty(supplied, battery)) {
             web_server_stop();
             wifi_stop();
             if (!s_state.empty_drawn) {
@@ -526,7 +537,8 @@ static void sleep_after_crash(void)
     esp_reset_reason_t reason = esp_reset_reason();
     bool crashed = reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT || reason == ESP_RST_TASK_WDT ||
                    reason == ESP_RST_WDT || reason == ESP_RST_BROWNOUT;
-    if (!crashed || power_on_usb()) return;
+    // Always On says to stay awake, but not to keep retrying a supply that failed.
+    if (!crashed || (reason == ESP_RST_BROWNOUT ? power_supplied() : power_on_usb())) return;
     ESP_LOGE(TAG, "restarted after a fault (%d)", (int)reason);
     power_sleep(SCHEDULE_FAULT_SLEEP_S);
 }

@@ -52,8 +52,8 @@
 #
 # The version is MARKETING_VERSION in macos/project.yml, which must match
 # <Version> in windows/SenseCAP_Weather/SenseCAP_Weather.csproj, versionName
-# in android/app/build.gradle.kts and PROJECT_VER in indicator/CMakeLists.txt
-# and reterminal/CMakeLists.txt.
+# in android/app/build.gradle.kts and PROJECT_VER in indicator/CMakeLists.txt,
+# reterminal/CMakeLists.txt and xiao75/CMakeLists.txt.
 
 # scripts/release/build_release.sh
 #
@@ -99,6 +99,11 @@ fi
 RETERMINAL_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/reterminal/CMakeLists.txt")
 if [[ "$MAC_VERSION" != "$RETERMINAL_VERSION" ]]; then
     echo "Version mismatch: macos/project.yml says $MAC_VERSION, reterminal/CMakeLists.txt says $RETERMINAL_VERSION." >&2
+    exit 1
+fi
+XIAO75_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/xiao75/CMakeLists.txt")
+if [[ "$MAC_VERSION" != "$XIAO75_VERSION" ]]; then
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, xiao75/CMakeLists.txt says $XIAO75_VERSION." >&2
     exit 1
 fi
 ANDROID_VERSION=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' "$REPO/android/app/build.gradle.kts")

@@ -11,6 +11,7 @@
 #include "board/buttons.h"
 #if BOARD_XIAO75
 #include "driver/usb_serial_jtag.h"
+#include "esp_attr.h"
 #else
 #include "board/i2c_device.h"
 #endif
@@ -42,8 +43,12 @@ static const char *TAG = "power";
 #else
 // How long a computer on USB is given to show itself after a start, ms.
 #define HOST_SETTLE_MS 20
-// Set by power_set_always_on().
-static bool s_always_on;
+// The value of s_always_on that means on. Any value no power-up is likely to leave.
+#define ALWAYS_ON_MARK 0x616C776Fu
+// ALWAYS_ON_MARK if power_set_always_on() said so. Kept through a restart after
+// a fault, which looks at it before the saved settings are loaded; after other
+// starts it may hold anything until they are.
+static RTC_NOINIT_ATTR uint32_t s_always_on;
 #endif
 // Longest wait for buttons to be let go before sleeping, ms.
 #define RELEASE_TIMEOUT_MS 5000
@@ -120,13 +125,13 @@ bool power_supplied(void)
 // See power.h.
 bool power_on_usb(void)
 {
-    return s_always_on || power_supplied();
+    return s_always_on == ALWAYS_ON_MARK || power_supplied();
 }
 
 // See power.h.
 void power_set_always_on(bool on)
 {
-    s_always_on = on;
+    s_always_on = on ? ALWAYS_ON_MARK : 0;
 }
 #else
 // See power.h.

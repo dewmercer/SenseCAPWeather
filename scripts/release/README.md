@@ -19,7 +19,8 @@ They're written to `build/release/<version>/`, which is gitignored. The
 version is `MARKETING_VERSION` in `macos/project.yml`, and the script
 stops if `<Version>` in the Windows `.csproj`, `versionName` in
 `android/app/build.gradle.kts` or `PROJECT_VER` in
-`indicator/CMakeLists.txt` doesn't match it.
+`indicator/CMakeLists.txt`, `reterminal/CMakeLists.txt` or `xiao75/CMakeLists.txt`
+doesn't match it.
 
 ## One-time setup: the Android release key
 
@@ -76,8 +77,8 @@ in `macos/project.yml`), which notarization requires. The export uses
 1. Set the new version in `macos/project.yml` (`MARKETING_VERSION`, both
    targets), `ios/project.yml`, `windows/SenseCAP_Weather/SenseCAP_Weather.csproj`
    (`<Version>`), `android/app/build.gradle.kts` (`versionName`, and raise
-   `versionCode` by one) `indicator/CMakeLists.txt` and
-   `reterminal/CMakeLists.txt` (`PROJECT_VER`), and
+   `versionCode` by one), `indicator/CMakeLists.txt`,
+   `reterminal/CMakeLists.txt` and `xiao75/CMakeLists.txt` (`PROJECT_VER`), and
    commit.
 2. Write `notes/v<version>.md`.
 3. Build:
