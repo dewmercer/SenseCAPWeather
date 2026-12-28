@@ -4,7 +4,7 @@ SenseCAP Weather shows the readings from your own
 [SenseCAP](https://www.seeedstudio.com/sensecap) weather station, such as
 the SenseCAP S2120 8-in-1, alongside forecasts, weather alerts, air quality
 and radar. It runs on iPhone and iPad, Apple Watch, Mac, Windows, Android, a
-SenseCAP Indicator display, and as a web page on your own server.
+SenseCAP Indicator display, a reTerminal E1002 or 7.5-inch e-paper display, and as a web page on your own server.
 
 This guide covers what you need, how to set each one up, and what the app
 can do. For building the apps from source, see each platform's README
@@ -20,6 +20,8 @@ see the [privacy policy](PRIVACY.md).
 - [Widgets and complications](#widgets-and-complications)
 - [Settings](#settings)
 - [The SenseCAP Indicator](#the-sensecap-indicator)
+- [The reTerminal E1002](#the-reterminal-e1002)
+- [The 7.5-inch black-and-white kit](#the-75-inch-black-and-white-kit)
 - [Languages](#languages)
 - [Good to know](#good-to-know)
 - [Troubleshooting](#troubleshooting)
@@ -304,6 +306,20 @@ and hourly at night. You can choose how often in the web page, separately for
 battery and USB power; more often drains the battery faster. On USB power, a new weather alert appears on the
 dashboard within a few minutes.
 
+## The 7.5-inch black-and-white kit
+
+Seeed's [TRMNL 7.5" (OG) DIY Kit](https://www.seeedstudio.com/TRMNL-7-5-Inch-OG-DIY-Kit-p-6481.html)
+can run the reTerminal's firmware in black and white. **It hasn't been run on
+the kit yet.** Setting up and using it is as for the reTerminal above, except:
+
+- Buttons 1 and 2 change page, and button 3 does what the green button does.
+- The screen changes in a few seconds, and there are no indoor readings.
+- The phone app lists it as "reTerminal E1002".
+- It can't tell that it's on a wall charger. If it stays plugged in, turn on
+  **Always On (Wall Charger)** on its web page.
+
+[The kit's page](xiao75/README.md) explains how to install the firmware.
+
 ## Languages
 
 The apps are available in English, French, German, Spanish, Italian,
@@ -312,7 +328,7 @@ device's language, with no setting to change. The web page follows your
 browser's language, and the Indicator uses the language of the phone that
 paired it. On Android 13 and later you can also pick a language for just
 this app, in the system Settings → Apps → SenseCAP Weather → Language. On a
-reTerminal, choose the language on its web page, which also offers Simplified
+reTerminal or the 7.5-inch kit, choose the language on its web page, which also offers Simplified
 Chinese. Forecast and alert text from the National Weather Service stays
 in English.
 

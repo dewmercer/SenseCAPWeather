@@ -11,6 +11,6 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # Firmware version, logged at boot. Matches the other platforms' app version;
 # must be set before project().
-set(PROJECT_VER "1.4.0")
+set(PROJECT_VER "1.4.1")
 
 project(sensecap_weather_xiao75)

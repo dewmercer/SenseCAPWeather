@@ -73,7 +73,8 @@ There is **no shared server and no shared runtime** between any of the ten
 clients. Each is an independent client of SenseCAP (and NWS / Open-Meteo). Three of
 them are companions rather than independent targets: the **watchOS** app (an
 embedded target inside the iOS Xcode project, credentialed over WatchConnectivity)
-and the **SenseCAP Indicator** and **reTerminal E1002** firmwares (separate ESP32-S3
+and the **SenseCAP Indicator** and **reTerminal E1002** firmwares, the latter also built
+for a 7.5-inch black-and-white kit (separate ESP32-S3
 devices, credentialed over BLE pairing initiated by the iOS or Android app). The server **daemons** are a separate
 concern again: a producer/consumer pipeline on one host, connected only by a
 shared file.
@@ -843,6 +844,7 @@ SENSECAP_POLLER_CONFIG=/path/poller.ini SENSECAP_POLLER_LOG_DIR=/tmp/log \
 | Windows | — (plain `.csproj`) | `dotnet build windows/SenseCAP_Weather/SenseCAP_Weather.csproj` | `dotnet test windows/SenseCAP_WeatherTests/SenseCAP_WeatherTests.csproj` |
 | Android | — (Gradle) | `cd android && ./gradlew assembleRelease` | `./gradlew testDebugUnitTest`; `./gradlew connectedDebugAndroidTest` (emulator) |
 | reTerminal | `idf.py set-target esp32s3` | `idf.py build` | `bash reterminal/host_tests/run.sh` |
+| 7.5-inch kit | `idf.py set-target esp32s3` | `idf.py build` | `bash reterminal/host_tests/run.sh` (covers both boards) |
 | Indicator | `idf.py set-target esp32s3` | `idf.py build` | — (verified on hardware; `-Wall -Wextra` clean on touched files) |
 | Daemons | — | `python3 -m py_compile daemons/**/src/*.py` | `unittest discover` per component (include, poller, WU, CWOP) |
 

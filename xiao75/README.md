@@ -36,6 +36,20 @@ If it stays plugged in, turn on **Always On (Wall Charger)** on that web page. I
 then updates as on USB power and stays awake. Turn it off before running on the
 battery, which it would drain quickly.
 
+## Installing a release
+
+Each [release](https://github.com/dewmercer/SenseCAPWeather/releases) from 1.4.1
+has `SenseCAP-Weather-<version>-7.5inch-kit-full.bin`, for a first install at
+`0x0`, and `-app.bin`, which updates a kit already running this firmware at
+`0x10000` and keeps its settings:
+
+```
+esptool.py --chip esp32s3 -p <PORT> write_flash 0x0 SenseCAP-Weather-<version>-7.5inch-kit-full.bin
+```
+
+`<PORT>` is `/dev/cu.usbmodem*` on a Mac. Back up first, and put a sleeping
+device into BOOT mode, as below.
+
 ## Build
 
 Needs ESP-IDF 5.3.5.
