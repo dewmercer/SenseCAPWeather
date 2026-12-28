@@ -1,0 +1,11 @@
+# seeed_studio/reterminal/partitions.csv
+# Purpose:
+#   Flash layout. "nvs" holds Wi-Fi details, credentials, settings and the daily
+#   records. No update slots: new firmware is flashed over USB.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+# Name,     Type, SubType,  Offset,  Size
+nvs,        data, nvs,      ,        0x6000,
+phy_init,   data, phy,      ,        0x1000,
+factory,    app,  factory,  ,        4M,

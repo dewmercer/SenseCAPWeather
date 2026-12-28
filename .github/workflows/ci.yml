@@ -96,7 +96,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - run: bash indicator/host_tests/run.sh
+      - run: bash seeed_studio/indicator/host_tests/run.sh
 
   reterminal:
     name: reTerminal host tests (C)
@@ -107,7 +107,7 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y libcjson-dev
-      - run: bash reterminal/host_tests/run.sh
+      - run: bash seeed_studio/reterminal/host_tests/run.sh
 
   android:
     name: Android unit tests

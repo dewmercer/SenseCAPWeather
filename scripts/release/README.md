@@ -12,7 +12,7 @@ anything. You publish them, with the release notes in `notes/`, as below.
 | `SenseCAP-Weather-<version>-Indicator-full.bin` | The SenseCAP Indicator firmware as one image for a first install, flashed at `0x0`. It also blanks the NVS partition, wiping the device's Wi-Fi settings, SenseCAP credentials and records |
 | `SenseCAP-Weather-<version>-Indicator-app.bin` | Just the Indicator app, flashed at `0x10000`, to update a device already running it without losing its settings |
 | `SenseCAP-Weather-<version>-reTerminal-E1002-full.bin`, `-app.bin` | The same two files for the reTerminal E1002. Built only when you pass `reterminal` |
-| `SenseCAP-Weather-<version>-7.5inch-kit-full.bin`, `-app.bin` | The same two files for the 7.5-inch black-and-white kit (`xiao75/`). Built only when you pass `xiao75` |
+| `SenseCAP-Weather-<version>-7.5inch-kit-full.bin`, `-app.bin` | The same two files for the 7.5-inch black-and-white kit (`seeed_studio/xiao75/`). Built only when you pass `xiao75` |
 | `SenseCAP-Weather-<version>-Indicator-licenses.txt`, `-reTerminal-E1002-licenses.txt`, `-7.5inch-kit-licenses.txt` | The firmware's own licence (PolyForm Noncommercial) and those of the software in it, from its `THIRD_PARTY_LICENSES.txt`. Publish them with the `.bin` files |
 | `SHA256SUMS.txt` | Their checksums |
 
@@ -20,7 +20,7 @@ They're written to `build/release/<version>/`, which is gitignored. The
 version is `MARKETING_VERSION` in `macos/project.yml`, and the script
 stops if `<Version>` in the Windows `.csproj`, `versionName` in
 `android/app/build.gradle.kts` or `PROJECT_VER` in
-`indicator/CMakeLists.txt`, `reterminal/CMakeLists.txt` or `xiao75/CMakeLists.txt`
+`seeed_studio/indicator/CMakeLists.txt`, `seeed_studio/reterminal/CMakeLists.txt` or `seeed_studio/xiao75/CMakeLists.txt`
 doesn't match it.
 
 ## One-time setup: the Android release key
@@ -38,7 +38,7 @@ defaulting to Android Studio's bundled one).
 
 The Indicator build needs ESP-IDF v5.3.5 and Seeed's
 `SenseCAP_Indicator_ESP32` board-support repo, set up as in
-[indicator/README.md](../../indicator/README.md)'s "Toolchain". The
+[seeed_studio/indicator/README.md](../../seeed_studio/indicator/README.md)'s "Toolchain". The
 script looks for ESP-IDF at `IDF_PATH` (default `~/esp/esp-idf`) and the
 board-support components at `SENSECAP_INDICATOR_BSP_DIR` (default: that
 repo cloned beside this one). You don't need to source `export.sh`
@@ -46,8 +46,8 @@ yourself.
 
 It builds from scratch in `build/release/<version>/work/indicator-build`,
 with an `sdkconfig` generated from the committed
-`indicator/sdkconfig.defaults` rather than your local
-`indicator/sdkconfig`, so a release can be rebuilt from its tag. If
+`seeed_studio/indicator/sdkconfig.defaults` rather than your local
+`seeed_studio/indicator/sdkconfig`, so a release can be rebuilt from its tag. If
 `export.sh` fails because your default `python3` is newer than the one
 ESP-IDF's Python environment was installed for, point `IDF_PYTHON` at the
 older one, e.g. `IDF_PYTHON=/opt/homebrew/bin/python3.14`. Or run
@@ -78,8 +78,8 @@ in `macos/project.yml`), which notarization requires. The export uses
 1. Set the new version in `macos/project.yml` (`MARKETING_VERSION`, both
    targets), `ios/project.yml`, `windows/SenseCAP_Weather/SenseCAP_Weather.csproj`
    (`<Version>`), `android/app/build.gradle.kts` (`versionName`, and raise
-   `versionCode` by one), `indicator/CMakeLists.txt`,
-   `reterminal/CMakeLists.txt` and `xiao75/CMakeLists.txt` (`PROJECT_VER`), and
+   `versionCode` by one), `seeed_studio/indicator/CMakeLists.txt`,
+   `seeed_studio/reterminal/CMakeLists.txt` and `seeed_studio/xiao75/CMakeLists.txt` (`PROJECT_VER`), and
    commit.
 2. Write `notes/v<version>.md`.
 3. Build:

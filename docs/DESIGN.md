@@ -171,7 +171,7 @@ for the common change types.
 These concepts appear, in near-identical form, in every client. The canonical
 Python lives in `apache/cgi-bin/_measurements.py` and `_weather_readings.py`; the
 Swift mirror is `Models/Measurement.swift` / `Formatting/`; the C mirror is
-`indicator/main/format/`; the C# mirror is
+`seeed_studio/indicator/main/format/`; the C# mirror is
 `windows/SenseCAP_Weather/Models` and `Formatting`; the Kotlin mirror is
 `android/app/src/main/java/org/davemercer/sensecapweather/models/` and `formatting/`.
 
@@ -657,7 +657,7 @@ cd android && export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Co
 
 | | |
 |---|---|
-| **Location** | `indicator/` |
+| **Location** | `seeed_studio/indicator/` |
 | **Hardware** | SenseCAP Indicator — ESP32-S3 (runs this app + drives the RGB-parallel LCD directly) + RP2040 (touch, onboard sensors); 3.95" 480×480 touchscreen; Wi-Fi + BLE; USB-C powered |
 | **Toolchain** | ESP-IDF v5.3.5 + LVGL 8.3 (not v6.x — see README); `idf.py set-target esp32s3` |
 | **External prereq** | Seeed's `SenseCAP_Indicator_ESP32` repo cloned as a sibling (board-support code, ~2.5 MB); referenced via `EXTRA_COMPONENT_DIRS`, not vendored. Override with `SENSECAP_INDICATOR_BSP_DIR`. |
@@ -720,23 +720,23 @@ dashboard is the active screen.
 
 ```
 cd .. && git clone https://github.com/Seeed-Solution/SenseCAP_Indicator_ESP32.git
-cd indicator && idf.py set-target esp32s3 && idf.py build
+cd seeed_studio/indicator && idf.py set-target esp32s3 && idf.py build
 idf.py -p <PORT> flash monitor    # ESP32-S3 port = the CH340 1A86:7523 bridge, not the RP2040's native USB
 ```
 
 ### reTerminal E1002
 
-`reterminal/` is a second ESP-IDF firmware, for a battery-powered e-paper
+`seeed_studio/reterminal/` is a second ESP-IDF firmware, for a battery-powered e-paper
 display. It compiles the Indicator's `net/`, `format/` and `storage/` sources in
 place, so a change to those must be built for both. It has its own screen code
 (no LVGL), a forecast page, and a deep-sleep cycle: wake → fetch → `snapshot_t` in
 RTC memory → draw → sleep. While awake it also serves a PIN-protected settings page over
 HTTP and HTTPS, with a self-signed certificate for its current IP address. Until it's set up it runs its own
-WPA2 network with a setup page, alongside Bluetooth pairing. See [reterminal/README.md](../reterminal/README.md).
+WPA2 network with a setup page, alongside Bluetooth pairing. See [seeed_studio/reterminal/README.md](../seeed_studio/reterminal/README.md).
 
-`xiao75/` builds the same sources for Seeed's 7.5-inch black-and-white kit, with
+`seeed_studio/xiao75/` builds the same sources for Seeed's 7.5-inch black-and-white kit, with
 `BOARD_XIAO75` defined and its own screen driver. Differences stay behind that
-definition. See [xiao75/README.md](../xiao75/README.md).
+definition. See [seeed_studio/xiao75/README.md](../seeed_studio/xiao75/README.md).
 
 ---
 
@@ -843,8 +843,8 @@ SENSECAP_POLLER_CONFIG=/path/poller.ini SENSECAP_POLLER_LOG_DIR=/tmp/log \
 | macOS | `cd macos && xcodegen generate` | `xcodebuild -target SenseCAP_Weather -sdk macosx CODE_SIGNING_ALLOWED=NO build` | `xcodebuild -scheme SenseCAP_Weather -sdk macosx test` |
 | Windows | — (plain `.csproj`) | `dotnet build windows/SenseCAP_Weather/SenseCAP_Weather.csproj` | `dotnet test windows/SenseCAP_WeatherTests/SenseCAP_WeatherTests.csproj` |
 | Android | — (Gradle) | `cd android && ./gradlew assembleRelease` | `./gradlew testDebugUnitTest`; `./gradlew connectedDebugAndroidTest` (emulator) |
-| reTerminal | `idf.py set-target esp32s3` | `idf.py build` | `bash reterminal/host_tests/run.sh` |
-| 7.5-inch kit | `idf.py set-target esp32s3` | `idf.py build` | `bash reterminal/host_tests/run.sh` (covers both boards) |
+| reTerminal | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/reterminal/host_tests/run.sh` |
+| 7.5-inch kit | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/reterminal/host_tests/run.sh` (covers both boards) |
 | Indicator | `idf.py set-target esp32s3` | `idf.py build` | — (verified on hardware; `-Wall -Wextra` clean on touched files) |
 | Daemons | — | `python3 -m py_compile daemons/**/src/*.py` | `unittest discover` per component (include, poller, WU, CWOP) |
 

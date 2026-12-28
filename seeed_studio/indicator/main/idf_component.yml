@@ -1,0 +1,33 @@
+# seeed_studio/indicator/main/idf_component.yml
+# Purpose:
+#   The firmware's managed components and the ESP-IDF version it needs.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+# ESP-IDF Component Manager manifest — pulls in the one dependency this
+# project needs beyond what ships in ESP-IDF itself (wifi_provisioning,
+# esp_http_client, nvs_flash, json/cJSON are all built-in components) or
+# comes from the vendored "bsp" component (see ../../CMakeLists.txt).
+#
+# idf/lvgl versions verified against a real local install: despite the
+# top-level SenseCAP_Indicator_ESP32 repo's own README warning "use IDF
+# v5.1.x, not any lower or higher," its examples/indicator_basis actually
+# builds clean under the locally-installed v5.3.5 (see this project's
+# build log) — so this accepts ">=5.1,<6.0" rather than that narrower,
+# apparently-stale range. 5.3.5 is the only version built and tested. 6.x is
+# refused because it fails to build: see ../README.md's "Toolchain".
+# lvgl 8.3 matches
+# components/lvgl/lvgl.h's LVGL_VERSION_MAJOR/MINOR in that same repo,
+# which main/board/display_init.c's LVGL v8 API calls (lv_disp_drv_t
+# etc.) depend on matching.
+#
+# espressif/mdns (Component Registry, not ESP-IDF core as of v5.3.5) used
+# to be listed here for the original mDNS-based credential-provisioning
+# design (net/provisioning.c advertising `_sensecap-indicator._tcp`).
+# Removed once that design was replaced with BLE provisioning via the
+# built-in `wifi_provisioning` component (see CMakeLists.txt's REQUIRES
+# and the "Credential provisioning" section of ../README.md) — nothing in
+# this app calls into mdns anymore.
+dependencies:
+  idf: ">=5.1,<6.0"
+  lvgl/lvgl: "^8.3"

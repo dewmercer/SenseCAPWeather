@@ -236,7 +236,8 @@ The Mac app has the same Settings, from the **⋯** button in its toolbar
 The [SenseCAP Indicator](https://www.seeedstudio.com/sensecap-indicator) is
 Seeed's 4-inch touchscreen. With this project's firmware it shows your
 station's dashboard, history charts and station cards, with no phone
-needed once it's set up.
+needed once it's set up. To install the firmware, see
+[Flashing the Seeed Studio displays](seeed_studio/FLASHING.md).
 
 To set it up:
 
@@ -273,7 +274,7 @@ is Seeed's 7.3-inch colour e-paper display. With this project's firmware it
 shows your station on four pages, plus an About page, on its battery or on USB power. Running it
 on the battery hasn't been tested yet.
 
-This is a summary. [Using the reTerminal E1002](reterminal/USING.md) has the full guide, with pictures
+This is a summary. [Using the reTerminal E1002](seeed_studio/reterminal/USING.md) has the full guide, with pictures
 and troubleshooting.
 
 To set it up, wait for the setup screen, then choose either way:
@@ -318,7 +319,8 @@ the kit yet.** Setting up and using it is as for the reTerminal above, except:
 - It can't tell that it's on a wall charger. If it stays plugged in, turn on
   **Always On (Wall Charger)** on its web page.
 
-[The kit's page](xiao75/README.md) explains how to install the firmware.
+To install the firmware, see [Flashing the Seeed Studio displays](seeed_studio/FLASHING.md).
+[The kit's page](seeed_studio/xiao75/README.md) has more about it.
 
 ## Languages
 
