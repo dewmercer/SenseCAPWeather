@@ -10,6 +10,10 @@ on:
     #   - "src/**/*.js"
     #   - "src/**/*.jsx"
 
+# Default for any job without its own permissions block.
+permissions:
+  contents: read
+
 jobs:
   claude-review:
     # Optional: Filter by PR author
