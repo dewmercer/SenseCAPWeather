@@ -25,6 +25,7 @@ from unittest import mock
 import testutil  # noqa: F401
 
 import _common as common
+import _dashboard_cards as cards
 import current_weather as endpoint
 
 # Matches _unit_preferences.py's defaults — used wherever a test needs a
@@ -507,7 +508,7 @@ class MainTests(unittest.TestCase):
              mock.patch.object(endpoint, "fetch_station_status", return_value={"online": True, "battery_low": True, "battery_percent": 12, "report_interval_minutes": 5}), \
              mock.patch.object(endpoint, "render_forecast_section", return_value="<div>FC</div>"), \
              mock.patch.object(endpoint, "render_air_quality_tile", return_value="<div>AQ</div>"), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, headers, response_body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 200 OK")
@@ -533,7 +534,7 @@ class MainTests(unittest.TestCase):
              mock.patch.object(endpoint, "get_device_name", return_value=None), \
              mock.patch.object(endpoint, "fetch_daily_summary", side_effect=common.ApiError(502, "down")), \
              mock.patch.object(endpoint, "fetch_station_status", side_effect=common.ApiError(502, "down")), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, _, response_body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 200 OK")
@@ -579,6 +580,21 @@ class WindArrowsPageTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             html = endpoint.render_page([], device_eui="E", units=DEFAULT_UNITS)
         self.assertIn("var WIND_ARROWS_TO = false;", html)
+
+
+class ScriptInjectionTests(unittest.TestCase):
+    """A device_eui from the URL must not be able to close the page's inline scripts."""
+
+    # A device_eui that would end a script block if embedded unescaped.
+    PAYLOAD = "</script><b id=probe>"
+
+    def test_page_script_escapes_device_eui(self):
+        html = endpoint.render_page([], device_eui=self.PAYLOAD, error="boom")
+        self.assertNotIn("<b id=probe>", html)
+
+    def test_wind_rose_card_script_escapes_device_eui(self):
+        html = cards.render_wind_rose_card(None, DEFAULT_UNITS, self.PAYLOAD)
+        self.assertNotIn("<b id=probe>", html)
 
 
 if __name__ == "__main__":

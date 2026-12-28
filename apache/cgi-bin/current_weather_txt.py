@@ -153,7 +153,7 @@ def main():
         params = common.get_query_params()
         # Required by SenseCAP; falls back to config.ini's `device_eui`
         # when the caller doesn't supply one explicitly.
-        device_eui = common.require_param_or_default(params, "device_eui", config["device_eui"])
+        device_eui = common.require_device_eui(params, config)
 
         # Honors whatever units the visitor last picked on current_weather.py
         # (a browser cookie — see _unit_preferences.py) even though this

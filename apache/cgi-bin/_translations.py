@@ -1044,6 +1044,15 @@ TRANSLATIONS = {
         'pt-BR': 'O SenseCAP não tem posição registrada para {0} — defina uma no portal SenseCAP',
         'pt-PT': 'O SenseCAP não tem posição registada para {0} — defina uma no portal SenseCAP',
     },
+    'This server only shows its own station.': {
+        'fr': 'Ce serveur n’affiche que sa propre station.',
+        'de': 'Dieser Server zeigt nur seine eigene Station an.',
+        'es': 'Este servidor solo muestra su propia estación.',
+        'it': 'Questo server mostra solo la propria stazione.',
+        'nl': 'Deze server toont alleen zijn eigen station.',
+        'pt-BR': 'Este servidor mostra apenas a própria estação.',
+        'pt-PT': 'Este servidor só mostra a sua própria estação.',
+    },
     'SenseCAP reports the station as offline.': {
         'fr': 'SenseCAP indique que la station est hors ligne.',
         'de': 'SenseCAP meldet die Station als offline.',

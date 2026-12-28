@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 
 import _cache as cache
+import _i18n as i18n
 
 # Absolute path to config.ini, derived from this file's own location
 # (apache/cgi-bin/_common.py -> apache/config/config.ini) so it resolves
@@ -46,6 +47,7 @@ LATEST_TELEMETRY_CACHE_MS = 5 * 60 * 1000
 STATUS_TEXT = {
     200: "OK",
     400: "Bad Request",
+    403: "Forbidden",
     500: "Internal Server Error",
     502: "Bad Gateway",
     504: "Gateway Timeout",
@@ -179,6 +181,52 @@ def require_param_or_default(params, name, default):
     if not value:
         raise ApiError(400, f"Missing required parameter: {name}")
     return value
+
+
+def require_device_eui(params, config):
+    """The station a request is for.
+
+    config.ini's `device_eui`, when set, is the only station served: these
+    pages ask for no sign-in, so a visitor mustn't be able to read the other
+    stations on the SenseCAP account.
+
+    Args:
+        params: dict of parsed query parameters, as returned by
+            `get_query_params()`.
+        config: dict of settings from `load_config()`; only `device_eui` is
+            used, and may be None.
+
+    Returns:
+        The configured EUI, or the requested one when none is configured.
+
+    Raises:
+        ApiError: status 403 if the request names a station other than the
+            configured one (letter case is ignored); status 400 if neither
+            the request nor config.ini names a station.
+    """
+    configured = config["device_eui"]
+    requested = params.get("device_eui")
+    if configured and requested and requested.lower() != configured.lower():
+        raise ApiError(403, i18n.t("This server only shows its own station."))
+    return configured or require_param(params, "device_eui")
+
+
+def json_for_script(value):
+    """JSON to embed inside an inline <script> element.
+
+    json.dumps alone leaves "</script>" intact, which would end the element
+    and let the rest of a request parameter run as HTML.
+
+    Args:
+        value: any JSON-serializable value.
+
+    Returns:
+        The JSON text, with every "<" written as the escape \\u003c.
+
+    Raises:
+        TypeError: if `value` can't be serialized.
+    """
+    return json.dumps(value).replace("<", "\\u003c")
 
 
 def optional_param(params, name):

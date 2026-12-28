@@ -10,7 +10,7 @@
 # SPDX-License-Identifier: MIT
 """Tests for apache/cgi-bin/view_latest_telemetry_data.py.
 
-Covers build_request()'s device_eui fallback/override behavior and optional
+Covers build_request()'s device_eui fallback behavior and optional
 param passthrough, plus end-to-end runs through `_common.run()` (using the
 cached fetch path) for both the success and missing-device_eui cases.
 """
@@ -27,9 +27,9 @@ import view_latest_telemetry_data as endpoint
 class BuildRequestTests(unittest.TestCase):
     """Unit tests for view_latest_telemetry_data.build_request()."""
 
-    def test_uses_query_device_eui_over_config_default(self):
-        """A `device_eui` supplied in the query string must take priority over config.ini's default."""
-        name, query = endpoint.build_request({"device_eui": "FROM-QUERY"}, {"device_eui": "FROM-CONFIG"})
+    def test_uses_query_device_eui_when_none_configured(self):
+        """With no station in config.ini, the `device_eui` in the query string is used."""
+        name, query = endpoint.build_request({"device_eui": "FROM-QUERY"}, {"device_eui": None})
         self.assertEqual(name, "view_latest_telemetry_data")
         self.assertEqual(query["device_eui"], "FROM-QUERY")
 
@@ -66,7 +66,7 @@ class EndToEndTests(unittest.TestCase):
         """A successful SenseCAP call must yield a 200 JSON response with SenseCAP's body passed through unchanged."""
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch("urllib.request.urlopen", return_value=testutil.fake_urlopen(200, b'{"code": "0"}')), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000"}):
             raw = testutil.run_capturing_stdout(lambda: common.run(endpoint.build_request, fetch=common.fetch_sensecap_cached))
         status_line, headers, body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 200 OK")

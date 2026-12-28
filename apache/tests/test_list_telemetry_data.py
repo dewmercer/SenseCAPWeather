@@ -60,7 +60,7 @@ class EndToEndTests(unittest.TestCase):
         """A successful SenseCAP call must yield a 200 response with SenseCAP's JSON body passed through unchanged (no caching)."""
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch("urllib.request.urlopen", return_value=testutil.fake_urlopen(200, b'{"code": "0"}')), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=X&limit=10"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&limit=10"}):
             raw = testutil.run_capturing_stdout(lambda: common.run(endpoint.build_request))
         status_line, _, body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 200 OK")

@@ -60,7 +60,7 @@ def main():
         params = common.get_query_params()
         # Required by SenseCAP; falls back to config.ini's `device_eui`
         # when the caller doesn't supply one explicitly.
-        device_eui = common.require_param_or_default(params, "device_eui", config["device_eui"])
+        device_eui = common.require_device_eui(params, config)
         # Which SenseCAP sensor measurement to chart; no default — the
         # frontend always supplies this when opening a history chart.
         measurement_id = common.require_param(params, "measurement_id")

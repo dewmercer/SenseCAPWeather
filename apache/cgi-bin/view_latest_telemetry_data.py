@@ -48,7 +48,7 @@ def build_request(params, config):
     query = {
         # Required by the SenseCAP API; falls back to config.ini's
         # `device_eui` when the caller doesn't supply one explicitly.
-        "device_eui": common.require_param_or_default(params, "device_eui", config["device_eui"]),
+        "device_eui": common.require_device_eui(params, config),
         # Narrows the response to one channel; omitted (None) means "all
         # channels" as far as SenseCAP is concerned.
         "channel_index": common.optional_param(params, "channel_index"),

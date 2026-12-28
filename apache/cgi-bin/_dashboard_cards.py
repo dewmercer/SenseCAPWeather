@@ -17,12 +17,12 @@ breaks the rest of the dashboard.
 """
 import datetime
 import html
-import json
 import math
 import time
 from zoneinfo import ZoneInfo
 
 import _astronomy as astronomy
+import _common as common
 import _i18n as i18n
 import _derived as derived
 import _wind_rose as wind_rose
@@ -430,7 +430,7 @@ def render_wind_rose_card(rose, units, device_eui=""):
         f'{html.escape(i18n.t(label))}</button>'
         for key, label in wind_rose.RANGE_LABELS.items()
     )
-    config = json.dumps({"deviceEui": device_eui, "failed": i18n.t("Couldn’t load that range right now.")})
+    config = common.json_for_script({"deviceEui": device_eui, "failed": i18n.t("Couldn’t load that range right now.")})
     script = f"""<script>
 (function () {{
   // Swaps in wind_rose.py's rose for the picked range; remembers the pick.
@@ -475,7 +475,7 @@ def render_radar_section(lat, lon):
     """
     if lat is None or lon is None:
         return ""
-    config = json.dumps({
+    config = common.json_for_script({
         "lat": lat, "lon": lon, "mapsUrl": RAINVIEWER_MAPS_URL, "maxZoom": RAINVIEWER_MAX_ZOOM,
         # The script's own text, translated server-side.
         "pause": i18n.t("Pause"), "play": i18n.t("Play"), "unavailable": i18n.t("Radar unavailable right now."),

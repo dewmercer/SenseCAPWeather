@@ -1810,7 +1810,7 @@ def render_page(
         lang=i18n.html_lang(),
         t=_template_text(),
         rain_decimals=rain_format(units if units is not None else current_units())[2],
-        i18n_json=json.dumps({
+        i18n_json=common.json_for_script({
             "loading": i18n.t("Loading…"),
             "requestFailed": i18n.t("Request failed"),
             "noData": i18n.t("No data available for this range."),
@@ -1819,14 +1819,14 @@ def render_page(
             "arrowsFrom": i18n.t("Arrows point where the wind is coming from."),
             "arrowsTo": i18n.t("Arrows point where the wind is going."),
         }),
-        wind_arrows_to_json=json.dumps(wind_arrows == "to"),
-        wind_edges_json=json.dumps(wind_edges),
-        wind_needle_full_json=json.dumps(round(wind_needle_full, 4)),
-        wind_unit_json=json.dumps(wind_unit),
+        wind_arrows_to_json=common.json_for_script(wind_arrows == "to"),
+        wind_edges_json=common.json_for_script(wind_edges),
+        wind_needle_full_json=common.json_for_script(round(wind_needle_full, 4)),
+        wind_unit_json=common.json_for_script(wind_unit),
         body=body,
         units_row=render_units_row(units, wind_arrows),
-        device_eui_json=json.dumps(device_eui),
-        tz_name_json=json.dumps(tz_name),
+        device_eui_json=common.json_for_script(device_eui),
+        tz_name_json=common.json_for_script(tz_name),
         page_title=html.escape(page_title),
     )
 
@@ -1986,7 +1986,7 @@ def main():
         params = common.get_query_params()
         # Required by SenseCAP; falls back to config.ini's `device_eui`
         # when the caller doesn't supply one explicitly.
-        device_eui = common.require_param_or_default(params, "device_eui", config["device_eui"])
+        device_eui = common.require_device_eui(params, config)
 
         readings, error, status = fetch_current_readings(config, device_eui, units)
         warnings_html = ""

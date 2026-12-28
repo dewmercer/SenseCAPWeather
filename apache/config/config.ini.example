@@ -6,8 +6,9 @@ api_key = YOUR_ACCESS_API_KEY
 # Global portal (default). Use https://sensecap.seeed.cn/openapi for the China portal.
 host = https://sensecap.seeed.cc/openapi
 
-# Optional: default device EUI, used when a request doesn't pass device_eui
-# as a query param. Leave blank/remove to require every request to specify one.
+# Your station's device EUI. When set, it is the only station served, and a
+# request naming another is refused. Leave blank/remove to require every request
+# to specify one, which lets visitors read any station on your account.
 device_eui = YOUR_DEVICE_EUI
 
 [display]
