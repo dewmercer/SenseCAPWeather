@@ -2,15 +2,17 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately, not in a public issue. Use
-GitHub's private reporting: on this repository's **Security** tab, choose
-**Report a vulnerability**. Only the maintainer sees the report.
+Please report security vulnerabilities privately, not in a public issue. Use
+GitHub's private reporting:
+<https://github.com/dewmercer/SenseCAPWeather/security/advisories/new>
+(or, on this repository's **Security** tab, choose **Report a vulnerability**).
+Only the maintainer sees the report.
 
 Helpful things to include:
 
 - which part is affected: an app (iPhone/iPad, Apple Watch, Mac, Windows,
-  Android), the SenseCAP Indicator firmware, the Apache web page, or one of
-  the daemons;
+  Android), the SenseCAP Indicator, reTerminal E1002 or 7.5-inch kit
+  firmware, the Apache web page, or one of the daemons;
 - the version (shown in the app's **Settings → About**, or the release you
   downloaded);
 - how to reproduce it, and what an attacker could gain.
