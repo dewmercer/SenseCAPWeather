@@ -120,6 +120,9 @@ bool web_form_settings(const char *body, web_settings_t *settings)
     u->rain = (unit_rain_t)choice(body, "rain", PREFS_RAIN, PREFS_RAIN_COUNT, (int)u->rain);
     refresh_choice(body, "refresh_battery", &settings->refresh.battery);
     refresh_choice(body, "refresh_usb", &settings->refresh.usb);
+    if (web_form_value(body, "always_on", value, sizeof(value)) && (value[0] == '0' || value[0] == '1') && value[1] == '\0') {
+        settings->always_on = value[0] == '1';
+    }
     const int model = choice(body, "model", PREFS_MODELS, PREFS_MODEL_COUNT, -1);
     if (model >= 0) strcpy(settings->model, PREFS_MODELS[model]);
     else if (web_form_value(body, "model", value, sizeof(value)) && value[0] == '\0') settings->model[0] = '\0';

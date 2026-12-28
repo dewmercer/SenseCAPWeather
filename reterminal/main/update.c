@@ -13,7 +13,9 @@
 #include <string.h>
 #include <time.h>
 
+#if !BOARD_XIAO75
 #include "board/sht4x.h"
+#endif
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -274,7 +276,11 @@ bool update_run(const sensecap_credentials_t *creds, snapshot_t *snapshot)
 {
     prepare();
     float celsius = 0, humidity = 0;
+#if BOARD_XIAO75
+    const bool indoor = false; // this board has no sensor
+#else
     bool indoor = sht4x_read(&celsius, &humidity); // before the radio warms the board
+#endif
     workspace_t *w = heap_caps_calloc(1, sizeof(*w), MALLOC_CAP_SPIRAM);
     bool ok = w != NULL && wifi_connect(WIFI_TIMEOUT_MS) && wifi_sync_time() &&
               fetch_all(creds, w, indoor, celsius, humidity, snapshot);

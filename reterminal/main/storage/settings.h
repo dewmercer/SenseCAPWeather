@@ -39,6 +39,13 @@ void settings_refresh(refresh_t *out);
 // Saves how often to refresh the screen. refresh: valid intervals. Returns: ESP_OK or the NVS error.
 esp_err_t settings_save_refresh(const refresh_t *refresh);
 
+// Reads whether to stay awake as on USB power. Takes no arguments. Returns: the
+// choice; false until one is saved.
+bool settings_always_on(void);
+
+// Saves it. on: true to stay awake. Returns: ESP_OK or the NVS error.
+esp_err_t settings_save_always_on(bool on);
+
 // Reads the order of the pages. out: receives it, or the default. Returns: nothing (void).
 void settings_page_order(page_order_t *out);
 

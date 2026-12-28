@@ -733,6 +733,10 @@ RTC memory → draw → sleep. While awake it also serves a PIN-protected settin
 HTTP and HTTPS, with a self-signed certificate for its current IP address. Until it's set up it runs its own
 WPA2 network with a setup page, alongside Bluetooth pairing. See [reterminal/README.md](../reterminal/README.md).
 
+`xiao75/` builds the same sources for Seeed's 7.5-inch black-and-white kit, with
+`BOARD_XIAO75` defined and its own screen driver. Differences stay behind that
+definition. See [xiao75/README.md](../xiao75/README.md).
+
 ---
 
 ## 11 · Server daemons

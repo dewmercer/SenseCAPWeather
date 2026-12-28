@@ -214,6 +214,10 @@ static void records(int x, int y, int w, const snapshot_t *s, const page_context
 static ink_t band_ink(int band, int x, int y)
 {
     static const int ORDER[2][2] = {{0, 2}, {3, 1}};
+#if BOARD_XIAO75
+    // Without blue the two fastest bands would both be solid: stripe the last.
+    if (band == WIND_ROSE_BANDS - 1) return (x + y) % 6 < 3 ? INK_BLACK : INK_WHITE;
+#endif
     if (ORDER[y & 1][x & 1] >= BAND_DENSITY[band]) return INK_WHITE;
     return band == WIND_ROSE_BANDS - 1 ? INK_BLACK : INK_BLUE;
 }

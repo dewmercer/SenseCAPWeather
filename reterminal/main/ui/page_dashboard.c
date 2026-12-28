@@ -39,6 +39,14 @@ static void banner(int top, ink_t fill, const char *text)
 {
     while (*text == ' ') text++; // station_health's icons are empty here
     gfx_rect(0, top, GFX_WIDTH, BANNER_HEIGHT - 2, fill);
+#if BOARD_XIAO75
+    if (fill == INK_YELLOW) { // prints white, so give it an edge
+        gfx_rect(0, top, GFX_WIDTH, 2, INK_BLACK);
+        gfx_rect(0, top + BANNER_HEIGHT - 4, GFX_WIDTH, 2, INK_BLACK);
+        gfx_rect(0, top, 4, BANNER_HEIGHT - 2, INK_BLACK);
+        gfx_rect(GFX_WIDTH - 4, top, 4, BANNER_HEIGHT - 2, INK_BLACK);
+    }
+#endif
     gfx_text_fit(12, top + 19, GFX_WIDTH - 24, &FONT_18, fill == INK_YELLOW ? INK_BLACK : INK_WHITE, ALIGN_LEFT, text);
 }
 

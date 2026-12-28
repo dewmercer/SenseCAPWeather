@@ -1,6 +1,7 @@
-// reterminal/main/board/epd_ed2208.h
+// reterminal/main/board/epd.h
 // Purpose:
-//   The 7.3-inch, 800x480, six-colour e-paper panel.
+//   The 800x480 e-paper panel: the reTerminal's six-colour one (epd_ed2208.c) or
+//   the 7.5-inch black-and-white kit's (xiao75/main/board/epd_uc8179.c).
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
@@ -11,8 +12,8 @@
 #include "esp_err.h"
 
 // Shows a picture: wakes the panel, sends it, refreshes and puts the panel back
-// to sleep. Blocks for the whole refresh, 25-30 s. The picture then stays up
-// without power.
-// picture: GFX_BYTES bytes in gfx.h's format, which is the panel's own.
+// to sleep. Blocks for the whole refresh: 25-30 s in colour, a few seconds in
+// black and white. The picture then stays up without power.
+// picture: GFX_BYTES bytes in gfx.h's format.
 // Returns: ESP_OK, ESP_ERR_TIMEOUT if the panel stayed busy, or an SPI error.
 esp_err_t epd_show(const uint8_t *picture);

@@ -31,12 +31,21 @@ typedef enum {
 // Which end of a text sits at the x given.
 typedef enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT } align_t;
 
+// Whether an ink prints black on a black-and-white screen: every ink but white
+// and yellow, which are too light. ink: any ink. Returns: true for black.
+bool gfx_ink_black(ink_t ink);
+
+// Packs one row of a picture for a black-and-white panel, a bit a pixel, the
+// leftmost in the highest bit, set for black (gfx_ink_black()).
+// picture: GFX_BYTES bytes. y: 0..GFX_HEIGHT-1. out: receives the row. Returns: nothing (void).
+void gfx_row_bits(const uint8_t *picture, int y, uint8_t out[GFX_WIDTH / 8]);
+
 // Size of the header that turns a picture into a BMP file, bytes.
 #define GFX_BMP_HEADER 118
 
 // Writes the header of a 16-colour BMP file. A picture's GFX_BYTES bytes follow
 // it unchanged, as BMP packs pixels the same way. The colours are roughly the
-// panel's. out: receives it. Returns: nothing (void).
+// panel's; on a black-and-white board, black and white. out: receives it. Returns: nothing (void).
 void gfx_bmp_header(uint8_t out[GFX_BMP_HEADER]);
 
 // Sets the buffer later calls draw into.

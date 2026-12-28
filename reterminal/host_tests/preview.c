@@ -36,7 +36,14 @@ static void save(const char *name)
     if (f == NULL) { perror(path); return; }
     fprintf(f, "P6 %d %d 255\n", GFX_WIDTH, GFX_HEIGHT);
     for (int y = 0; y < GFX_HEIGHT; y++) {
-        for (int x = 0; x < GFX_WIDTH; x++) fwrite(RGB[gfx_get(x, y)], 1, 3, f);
+        for (int x = 0; x < GFX_WIDTH; x++) {
+#if BOARD_XIAO75
+            const ink_t ink = gfx_ink_black(gfx_get(x, y)) ? INK_BLACK : INK_WHITE;
+#else
+            const ink_t ink = gfx_get(x, y);
+#endif
+            fwrite(RGB[ink], 1, 3, f);
+        }
     }
     fclose(f);
 }

@@ -31,7 +31,8 @@ typedef struct {
     int position;                        // where the page comes in the user's order, from 0
     time_t now;                          // Unix seconds
     int battery_percent;                 // 0-100, or -1 if unknown
-    bool usb;                            // on USB power
+    bool usb;                            // on USB power, or set to behave so
+    bool always_on;                      // set to behave so, so the battery is still shown
     wind_arrow_convention_t wind_arrows; // which way wind arrows point
     const char *version;                 // the firmware's version, e.g. "1.4.0"
     const char *address;                 // IP address the web settings page is at, or "" if it's off

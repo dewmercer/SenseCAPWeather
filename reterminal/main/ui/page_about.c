@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "format/i18n.h"
+#include "model/device_text.h"
 #include "ui/gfx.h"
 #include "ui/pages.h"
 #include "ui/qr.h"
@@ -48,8 +49,12 @@ static const char *const SOFTWARE[] = {
     "FreeRTOS, cJSON (MIT)",
     "Apache NimBLE, Mbed TLS (Apache-2.0)",
     "lwIP, wpa_supplicant, protobuf-c (BSD)",
+#if BOARD_XIAO75
+    "Waveshare: screen driver (MIT)",
+#else
     "Zephyr Project: screen driver (Apache-2.0)",
     "Waveshare: screen settings (MIT)",
+#endif
     "Montserrat, Noto Sans SC (SIL OFL 1.1)",
     "QR Code generator, Project Nayuki (MIT)",
 };
@@ -65,8 +70,7 @@ static void web_settings(int top, const snapshot_t *s, const page_context_t *c)
     if (c->address[0] == '\0') {
         gfx_text_wrap(LEFT, top + 50, GFX_WIDTH - 2 * LEFT, 3, &FONT_18, INK_BLACK, ALIGN_LEFT,
                       c->usb ? tr("No Connection")
-                             : tr("To change settings in a web browser, press the green button on this page. Wi-Fi then "
-                                  "stays on for 10 minutes."));
+                             : tr(DEVICE_TEXT_WEB_OFF));
         return;
     }
     // Over HTTP, as phones balk at the device's own certificate.

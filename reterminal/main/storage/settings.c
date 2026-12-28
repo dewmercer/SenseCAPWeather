@@ -26,6 +26,8 @@
 #define KEY_REFRESH "refresh"
 // NVS key of the pages' order, a string for page_order_parse().
 #define KEY_PAGES "pages"
+// NVS key of "Always on": "1" to stay awake as on USB power, else "0".
+#define KEY_ALWAYS_ON "always_on"
 // NVS keys of the PIN: one the device made up, and the user's own, which wins. Strings.
 #define KEY_PIN "pin"
 #define KEY_OWN_PIN "own_pin"
@@ -132,6 +134,19 @@ esp_err_t settings_save_refresh(const refresh_t *refresh)
     char text[16];
     snprintf(text, sizeof(text), "%u,%u", refresh->battery, refresh->usb);
     return save(KEY_REFRESH, text);
+}
+
+// See settings.h.
+bool settings_always_on(void)
+{
+    char text[2];
+    return load(KEY_ALWAYS_ON, text, sizeof(text)) && text[0] == '1';
+}
+
+// See settings.h.
+esp_err_t settings_save_always_on(bool on)
+{
+    return save(KEY_ALWAYS_ON, on ? "1" : "0");
 }
 
 // See settings.h.

@@ -43,6 +43,7 @@ typedef struct {
     charts_t charts;
     refresh_t refresh;
     page_order_t pages;
+    bool always_on; // stay awake as on USB power; offered only on the black-and-white kit
 } web_settings_t;
 
 // Reads one field of a posted form (application/x-www-form-urlencoded).

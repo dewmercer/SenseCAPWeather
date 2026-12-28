@@ -26,7 +26,7 @@ Every platform and daemon below is feature-complete; [README.md](README.md)'s pl
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 ```
-  **Except in `indicator/` and `reterminal/`**, which are under the PolyForm Noncommercial License: use `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0` there, followed by the line `Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather`. Generated Montserrat and Noto Sans SC fonts are `OFL-1.1`, and code ported from another project adds that project's licence (`PolyForm-Noncommercial-1.0.0 AND Apache-2.0`).
+  **Except in `indicator/`, `reterminal/` and `xiao75/`**, which are under the PolyForm Noncommercial License: use `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0` there, followed by the line `Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather`. Generated Montserrat and Noto Sans SC fonts are `OFL-1.1`, and code ported from another project adds that project's licence (`PolyForm-Noncommercial-1.0.0 AND Apache-2.0`).
 
 * All static variables, constants, defines, etc. shall be commented and, where appropriate, should have their valid ranges specified.  For example:
 ```
@@ -138,6 +138,14 @@ Firmware for Seeed's reTerminal E1002 (ESP32-S3, 7.3" six-colour e-paper, batter
 - Build: `cd reterminal && idf.py set-target esp32s3 && idf.py build`. Flash: `idf.py -p <PORT> flash monitor` (back up the original firmware first; see its README).
 - Host tests, which also draw every page: `bash reterminal/host_tests/run.sh [DIRECTORY]` (needs cJSON's source, from ESP-IDF or `libcjson-dev`; with `DIRECTORY`, saves the pages as PNGs).
 - Behaviour, layout, pairing and what's still to check on a device: [reterminal/README.md](reterminal/README.md).
+
+## Commands (7.5-inch black-and-white kit)
+
+`xiao75/` is the reTerminal firmware for Seeed's TRMNL 7.5" (OG) DIY Kit (XIAO ESP32-S3 Plus). It holds only the screen driver and build files, and compiles `reterminal/main` and `indicator/main`'s shared sources with `BOARD_XIAO75` defined, so **build it too after changing any of those**. Not yet run on the kit.
+
+- Build: `cd xiao75 && idf.py set-target esp32s3 && idf.py build`.
+- Host tests: `bash reterminal/host_tests/run.sh [DIRECTORY]` runs everything for both boards; this one's pages go in `DIRECTORY/xiao75`.
+- Pins, differences and what's still to check: [xiao75/README.md](xiao75/README.md).
 
 ## Commands (daemons implementation)
 
