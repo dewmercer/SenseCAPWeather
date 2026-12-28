@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # scripts/licenses/make_firmware_licenses.py
 # Purpose:
-#   Writes <firmware>/THIRD_PARTY_LICENSES.txt: the licences and copyright notices of
-#   the third-party software linked into the Indicator or reTerminal firmware, after
-#   the firmware's own LICENSE and NOTICE.
+#   Writes seeed_studio/<firmware>/THIRD_PARTY_LICENSES.txt: the licences and copyright notices of
+#   the third-party software linked into the Indicator, reTerminal or 7.5-inch kit firmware, after
+#   the firmware's own LICENSE and NOTICE, which they share.
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
 """Usage, from the repo root, after building the firmware:
@@ -67,6 +67,8 @@ OWN = [
     ("Newlib, the C library", IDF / "components/newlib/COPYING.NEWLIB", "c m newlib", None),
 ]
 
+# Holds each firmware's source directory, and the LICENSE and NOTICE they share.
+FIRMWARE = REPO / "seeed_studio"
 # What each firmware's file calls its device.
 NAMES = {"indicator": "SenseCAP Indicator", "reterminal": "reTerminal E1002", "xiao75": "7.5-inch black-and-white kit"}
 
@@ -143,7 +145,7 @@ def main():
     firmware, build = sys.argv[1], pathlib.Path(sys.argv[2])
     objects = linked(build)
     apache = [entry for entry in APACHE if entry[2] in (None, firmware)]
-    # xiao75/ is built from the reTerminal's sources, so it shares that firmware's entries,
+    # seeed_studio/xiao75/ is built from the reTerminal's sources, so it shares that firmware's entries,
     # except those about the reTerminal's own screen.
     shared = [entry for entry in OWN if firmware == "xiao75" and entry[3] == "reterminal" and "Screen settings" not in entry[0]]
     own = [entry for entry in OWN if entry[3] in (None, firmware) or entry in shared]
@@ -162,8 +164,8 @@ def main():
              "allow commercial use, and includes the third-party software below, under its own\n"
              "licences. Source code, and contact for a commercial licence:\n"
              "https://github.com/dewmercer/SenseCAPWeather\n",
-             "SenseCAP Weather\n\n" + (REPO / firmware / "NOTICE").read_text().strip() + "\n\n"
-             + (REPO / firmware / "LICENSE").read_text().strip() + "\n"]
+             "SenseCAP Weather\n\n" + (FIRMWARE / "NOTICE").read_text().strip() + "\n\n"
+             + (FIRMWARE / "LICENSE").read_text().strip() + "\n"]
     names = "\n".join("- " + entry[0] for entry in apache) + "\n- Apache Mynewt NimBLE, with this notice:\n\n"
     notice = (IDF / "components/bt/host/nimble/nimble/NOTICE").read_text().strip()
     parts.append("Under the Apache License 2.0, whose text follows:\n\n" + names + notice + "\n\n" + (IDF / "LICENSE").read_text().strip() + "\n")
@@ -176,7 +178,7 @@ def main():
     parts.append("Notices from individual source files\n\n"
                  + f"\n\n{'-' * 78}\n".join(f"{', '.join(files)}:\n\n{body}" for body, files in found) + "\n")
     text = f"\n{rule}\n".join(parts)
-    output = REPO / firmware / "THIRD_PARTY_LICENSES.txt"
+    output = FIRMWARE / firmware / "THIRD_PARTY_LICENSES.txt"
     output.write_text("\n".join(line.expandtabs().rstrip() for line in text.replace("\f", "").split("\n")).rstrip("\n") + "\n")
     print(f"{output.relative_to(REPO)}: {output.stat().st_size} bytes, {len(found)} notices from source files")
 

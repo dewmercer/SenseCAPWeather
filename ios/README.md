@@ -17,7 +17,7 @@ third-party libraries; see [android/README.md](../android/README.md)) —
 section), used only by `Networking/IndicatorProvisioningClient.swift` to
 pair with a SenseCAP Indicator over BLE from the Settings screen's "Add
 SenseCAP Indicator" row (see "Settings screen" below and
-[indicator/README.md](../indicator/README.md)'s "Credential
+[seeed_studio/indicator/README.md](../seeed_studio/indicator/README.md)'s "Credential
 provisioning").
 
 ## Setup
@@ -120,7 +120,7 @@ What's in place:
   The prompt can never appear, since nothing starts the scanner.
 - Store-ready icons (1024 px, no alpha), all four iPad orientations (needed
   for iPad multitasking), translated name and permission prompts, and
-  version `1.4.1` build `1`.
+  version `1.4.2` build `1`.
 
 To upload both apps to TestFlight in one go, run
 `bash scripts/testflight/upload_to_testflight.sh` (see
@@ -524,7 +524,7 @@ A third row, "Add SenseCAP Indicator or reTerminal," presents `AddIndicatorView.
 — a sheet that scans for a SenseCAP Indicator advertising over BLE in
 provisioning mode and pairs with it, pushing this app's saved SenseCAP
 credentials plus a Wi-Fi network/password the user enters. See
-[indicator/README.md](../indicator/README.md)'s "Credential provisioning"
+[seeed_studio/indicator/README.md](../seeed_studio/indicator/README.md)'s "Credential provisioning"
 for the full design and the device-side counterpart to
 `IndicatorProvisioningClient.swift`.
 
@@ -881,7 +881,7 @@ English as the fallback. There's no in-app language picker.
   Spanish and Italian; E becomes O in German; S and E become Z and O in
   Dutch; and E becomes L in Brazilian Portuguese.
 - Pairing a SenseCAP Indicator also sends it the app's language (see
-  [indicator/README.md](../indicator/README.md)'s "Translations").
+  [seeed_studio/indicator/README.md](../seeed_studio/indicator/README.md)'s "Translations").
 - Not translated: National Weather Service forecast and alert text (the
   NWS publishes English only). Numbers keep a decimal point in every
   language. The unit tests assert English text, which is what the

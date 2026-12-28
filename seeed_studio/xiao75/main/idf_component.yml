@@ -1,0 +1,13 @@
+# seeed_studio/xiao75/main/idf_component.yml
+# Purpose:
+#   The ESP-IDF versions the 7.5-inch kit firmware accepts. It uses no managed components.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+
+dependencies:
+  # 5.3.5 is the only version built and tested. 6.0 and later no longer include
+  # wifi_provisioning or json (cJSON), which main/CMakeLists.txt requires. Keep the
+  # range the same here, in ../CMakeLists.txt, and in indicator/, reterminal/ and
+  # xiao75/, which share sources.
+  idf: ">=5.1,<6.0"

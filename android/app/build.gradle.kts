@@ -34,10 +34,10 @@ android {
         applicationId = "org.davemercer.sensecapweather"
         minSdk = 29
         targetSdk = 37
-        versionCode = 6
+        versionCode = 7
         // Must match MARKETING_VERSION in macos/project.yml —
         // scripts/release/build_release.sh checks it.
-        versionName = "1.4.1"
+        versionName = "1.4.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

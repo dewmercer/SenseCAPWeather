@@ -16,7 +16,7 @@ import SwiftUI
 /// the Wi-Fi network to join before sending it that plus this app's
 /// already-saved SenseCAP credentials — the same role
 /// WatchConnectivityManager plays for the paired Apple Watch (see
-/// indicator/README.md's "Credential provisioning").
+/// seeed_studio/indicator/README.md's "Credential provisioning").
 ///
 /// Two steps, pushed via NavigationStack rather than done as one screen:
 /// discovery (this view's own body) then `WiFiCredentialsStep` once a

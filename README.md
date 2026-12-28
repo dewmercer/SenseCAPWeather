@@ -12,9 +12,9 @@ A multi-platform application that pulls weather data from the [SenseCAP Portal](
 | Standalone macOS app | Complete | [macos/README.md](macos/README.md) |
 | Windows app | Complete | [windows/README.md](windows/README.md) |
 | Android app | Complete; Indicator pairing not yet tested on hardware | [android/README.md](android/README.md) |
-| SenseCAP Indicator firmware (companion touchscreen display) | Complete, verified on hardware | [indicator/README.md](indicator/README.md) |
-| reTerminal E1002 firmware (e-paper display) | Complete; not yet tested on battery | [reterminal/README.md](reterminal/README.md), [user guide](reterminal/USING.md) |
-| 7.5-inch black-and-white e-paper kit firmware (TRMNL 7.5" OG DIY Kit) | Supported from 1.4.1; not yet run on the kit | [xiao75/README.md](xiao75/README.md) |
+| SenseCAP Indicator firmware (companion touchscreen display) | Complete, verified on hardware | [seeed_studio/indicator/README.md](seeed_studio/indicator/README.md) |
+| reTerminal E1002 firmware (e-paper display) | Complete; not yet tested on battery | [seeed_studio/reterminal/README.md](seeed_studio/reterminal/README.md), [user guide](seeed_studio/reterminal/USING.md) |
+| 7.5-inch black-and-white e-paper kit firmware (TRMNL 7.5" OG DIY Kit) | Supported from 1.4.1; not yet run on the kit | [seeed_studio/xiao75/README.md](seeed_studio/xiao75/README.md) |
 
 Every platform shows the station's latest readings as tiles with 24-hour charts, plus station cards: Sun & Moon (sunrise, sunset, moonrise, moonset, phase), Derived values (heat index, wind chill, degree days, evapotranspiration), Records (kept locally, so they outlast SenseCAP's ~3-month history), a Wind Rose (24 hours, 7 days or 30 days; 24 hours only on the Indicator), and an animated RainViewer Radar map. The web page and the iOS, macOS, watchOS, Windows and Android apps also show any National Weather Service alerts (watches, warnings, advisories) in force at the station's location. The watch shows the compact cards, and the Indicator everything but radar. The reTerminal E1002 and the 7.5-inch kit show the cards on a page of their own, without radar. iOS, macOS and watchOS also have WidgetKit widgets and complications, and Android a home-screen widget.
 
@@ -24,7 +24,7 @@ Each platform target above talks to SenseCAP directly (and, where it renders a f
 
 Every platform uses only its own operating system's frameworks (and, for the iOS app's Indicator pairing, Espressif's `ESPProvision`), except the Android app, which uses open-source third-party libraries: OkHttp, osmdroid, Espressif's `esp-idf-provisioning-android` and what they depend on. [android/README.md](android/README.md#third-party-software) lists each one with its licence, and the app shows them under Settings → About.
 
-For setting the apps up and what they can do, see [USING.md](USING.md); for what happens to your data, see [PRIVACY.md](PRIVACY.md).
+For setting the apps up and what they can do, see [USING.md](USING.md); for installing the Indicator, reTerminal and 7.5-inch kit firmware from a Mac, Windows or Linux computer, see [seeed_studio/FLASHING.md](seeed_studio/FLASHING.md), and [seeed_studio/README.md](seeed_studio/README.md) for that directory as a whole; for what happens to your data, see [PRIVACY.md](PRIVACY.md).
 
 ## Daemons
 
@@ -45,7 +45,7 @@ See [CLAUDE.md](CLAUDE.md) for commands (build/run/test) and architecture notes 
 
 The code here is under two licences:
 
-- **SenseCAP Indicator, reTerminal and 7.5-inch kit firmware** (everything in `indicator/`, `reterminal/` and `xiao75/`): [PolyForm Noncommercial 1.0.0](indicator/LICENSE). Free for noncommercial use; commercial use or distribution needs a separate written agreement with David Mercer. To ask for one, use this [GitHub repo](https://github.com/dewmercer/SenseCAPWeather). Indicator versions 1.0.0 to 1.3.0 remain available under MIT.
+- **SenseCAP Indicator, reTerminal and 7.5-inch kit firmware** (everything in `seeed_studio/`): [PolyForm Noncommercial 1.0.0](seeed_studio/LICENSE). Free for noncommercial use; commercial use or distribution needs a separate written agreement with David Mercer. To ask for one, use this [GitHub repo](https://github.com/dewmercer/SenseCAPWeather). Indicator versions 1.0.0 to 1.3.0 remain available under MIT.
 - **Everything else:** [MIT](LICENSE).
 
 Third-party parts keep their own licences. The Android app bundles third-party libraries under their own licences (Apache 2.0 and BSD 3-Clause); see [android/README.md](android/README.md#third-party-software).

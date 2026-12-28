@@ -40,13 +40,13 @@ November 2025 have an SY6974B, but publishes no schematic for them.
 
 1. **A new folder compiling the reTerminal's sources in place (chosen).** Fixes reach both;
    the released firmware's behaviour is untouched. Needs small seams in shared files.
-2. A build switch inside `reterminal/`: fewer files, more risk to the released firmware.
+2. A build switch inside `seeed_studio/reterminal/`: fewer files, more risk to the released firmware.
 3. A copy: every fix made twice.
 
 ## Design
 
-- `xiao75/` holds pins, panel driver, power and buttons differences and its own build files.
-  `reterminal/` sources are shared. PolyForm Noncommercial, as `reterminal/`.
+- `seeed_studio/xiao75/` holds pins, panel driver, power and buttons differences and its own build files.
+  `seeed_studio/reterminal/` sources are shared. PolyForm Noncommercial, as `seeed_studio/reterminal/`.
 - Pages keep drawing into the six-ink buffer. The panel driver turns it into one bit per
   pixel; yellow items are changed where they would otherwise vanish.
 - No indoor tiles.

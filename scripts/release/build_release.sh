@@ -43,17 +43,17 @@
 #
 # Indicator: needs ESP-IDF (IDF_PATH, default ~/esp/esp-idf) and Seeed's
 # SenseCAP_Indicator_ESP32 board-support repo (SENSECAP_INDICATOR_BSP_DIR,
-# default: cloned beside this repo); see indicator/README.md's "Toolchain".
+# default: cloned beside this repo); see seeed_studio/indicator/README.md's "Toolchain".
 # The firmware is built from scratch in build/release/<version>/work, with
-# an sdkconfig generated from the committed indicator/sdkconfig.defaults,
-# never your local indicator/sdkconfig, so a release can be reproduced from
+# an sdkconfig generated from the committed seeed_studio/indicator/sdkconfig.defaults,
+# never your local seeed_studio/indicator/sdkconfig, so a release can be reproduced from
 # its tag. The reTerminal is built the same way, without Seeed's repo. If your default python3 is newer than the one ESP-IDF's Python
 # environment was installed for, set IDF_PYTHON to that older python3.
 #
 # The version is MARKETING_VERSION in macos/project.yml, which must match
 # <Version> in windows/SenseCAP_Weather/SenseCAP_Weather.csproj, versionName
-# in android/app/build.gradle.kts and PROJECT_VER in indicator/CMakeLists.txt,
-# reterminal/CMakeLists.txt and xiao75/CMakeLists.txt.
+# in android/app/build.gradle.kts and PROJECT_VER in seeed_studio/indicator/CMakeLists.txt,
+# seeed_studio/reterminal/CMakeLists.txt and seeed_studio/xiao75/CMakeLists.txt.
 
 # scripts/release/build_release.sh
 #
@@ -91,19 +91,19 @@ if [[ "$MAC_VERSION" != "$WIN_VERSION" ]]; then
     echo "Version mismatch: macos/project.yml says $MAC_VERSION, the Windows .csproj says $WIN_VERSION." >&2
     exit 1
 fi
-INDICATOR_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/indicator/CMakeLists.txt")
+INDICATOR_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/seeed_studio/indicator/CMakeLists.txt")
 if [[ "$MAC_VERSION" != "$INDICATOR_VERSION" ]]; then
-    echo "Version mismatch: macos/project.yml says $MAC_VERSION, indicator/CMakeLists.txt says $INDICATOR_VERSION." >&2
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/indicator/CMakeLists.txt says $INDICATOR_VERSION." >&2
     exit 1
 fi
-RETERMINAL_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/reterminal/CMakeLists.txt")
+RETERMINAL_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/seeed_studio/reterminal/CMakeLists.txt")
 if [[ "$MAC_VERSION" != "$RETERMINAL_VERSION" ]]; then
-    echo "Version mismatch: macos/project.yml says $MAC_VERSION, reterminal/CMakeLists.txt says $RETERMINAL_VERSION." >&2
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/reterminal/CMakeLists.txt says $RETERMINAL_VERSION." >&2
     exit 1
 fi
-XIAO75_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/xiao75/CMakeLists.txt")
+XIAO75_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/seeed_studio/xiao75/CMakeLists.txt")
 if [[ "$MAC_VERSION" != "$XIAO75_VERSION" ]]; then
-    echo "Version mismatch: macos/project.yml says $MAC_VERSION, xiao75/CMakeLists.txt says $XIAO75_VERSION." >&2
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/xiao75/CMakeLists.txt says $XIAO75_VERSION." >&2
     exit 1
 fi
 ANDROID_VERSION=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' "$REPO/android/app/build.gradle.kts")
@@ -262,12 +262,13 @@ build_android() {
 # Builds one firmware from scratch with ESP-IDF and writes the two .bin files:
 # the full image (bootloader, partition table and app merged from 0x0, with
 # the NVS partition between them left blank) and the app on its own.
-# Arguments: $1 = source directory in the repo, also the name of the built
-# app (sensecap_weather_$1.bin); $2 = name for the output files.
+# Arguments: $1 = source directory, relative to the repo root; its last part is
+# also the name of the built app (sensecap_weather_<last part>.bin); $2 = name
+# for the output files.
 # Also copies the firmware's THIRD_PARTY_LICENSES.txt.
 # Returns 0; exits non-zero on failure.
 build_firmware() {
-    local dir=$1 label=$2
+    local source=$1 dir=${1##*/} label=$2
     echo "== $label $VERSION"
     local idf="${IDF_PATH:-$HOME/esp/esp-idf}"
     [[ -f "$idf/export.sh" ]] || { echo "No ESP-IDF at $idf (set IDF_PATH)." >&2; exit 1; }
@@ -289,7 +290,7 @@ build_firmware() {
         source "$idf/export.sh" >"$WORK/$dir-export.log" 2>&1 \
             || { echo "ESP-IDF's export.sh failed; see $WORK/$dir-export.log" >&2; exit 1; }
         echo "Building (a few minutes)..."
-        idf.py -C "$REPO/$dir" -B "$build" -D SDKCONFIG="$build/sdkconfig" build \
+        idf.py -C "$REPO/$source" -B "$build" -D SDKCONFIG="$build/sdkconfig" build \
             >"$WORK/$dir-build.log" 2>&1 \
             || { grep -E 'error' "$WORK/$dir-build.log" | sed 's/^/  /' >&2; echo "Build failed; full log: $WORK/$dir-build.log" >&2; exit 1; }
         cd "$build"
@@ -299,7 +300,7 @@ build_firmware() {
     )
     cp "$build/sensecap_weather_$dir.bin" "$OUT/$NAME-$label-app.bin"
     # The firmware's own licence and the third-party ones require their notices to come with the binaries.
-    cp "$REPO/$dir/THIRD_PARTY_LICENSES.txt" "$OUT/$NAME-$label-licenses.txt"
+    cp "$REPO/$source/THIRD_PARTY_LICENSES.txt" "$OUT/$NAME-$label-licenses.txt"
     echo "  $OUT/$NAME-$label-licenses.txt"
     echo "  $OUT/$NAME-$label-full.bin"
     echo "  $OUT/$NAME-$label-app.bin"
@@ -310,7 +311,7 @@ build_firmware() {
 build_indicator() {
     export SENSECAP_INDICATOR_BSP_DIR="${SENSECAP_INDICATOR_BSP_DIR:-$REPO/../SenseCAP_Indicator_ESP32/components}"
     [[ -d "$SENSECAP_INDICATOR_BSP_DIR" ]] || { echo "No SenseCAP_Indicator_ESP32 components at $SENSECAP_INDICATOR_BSP_DIR (set SENSECAP_INDICATOR_BSP_DIR)." >&2; exit 1; }
-    build_firmware indicator Indicator
+    build_firmware seeed_studio/indicator Indicator
 }
 
 mkdir -p "$OUT" "$WORK"
@@ -320,8 +321,8 @@ for platform in "${PLATFORMS[@]}"; do
         windows) build_windows ;;
         android) build_android ;;
         indicator) build_indicator ;;
-        reterminal) build_firmware reterminal reTerminal-E1002 ;;
-        xiao75) build_firmware xiao75 7.5inch-kit ;;
+        reterminal) build_firmware seeed_studio/reterminal reTerminal-E1002 ;;
+        xiao75) build_firmware seeed_studio/xiao75 7.5inch-kit ;;
     esac
 done
 
