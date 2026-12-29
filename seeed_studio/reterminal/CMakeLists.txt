@@ -19,6 +19,6 @@ endif()
 
 # Firmware version, logged at boot. Matches the other platforms' app version;
 # must be set before project().
-set(PROJECT_VER "1.4.2")
+set(PROJECT_VER "1.4.3")
 
 project(sensecap_weather_reterminal)
