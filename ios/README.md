@@ -837,7 +837,8 @@ It shows temperature, humidity, wind, rain, pressure, UV and today's
 sunrise/sunset. It needs the credentials, the display units and the station
 position, which the app hands over as one JSON item, `WidgetConfig`
 (`Models/WidgetConfig.swift`). The app saves that item after each refresh and
-asks WidgetKit to reload only when it changes. Settings → Reset clears it, so
+whenever a unit is changed in Settings, and asks WidgetKit to reload only when
+it changes. Settings → Reset clears it, so
 the widgets go back to "Open SenseCAP Weather to set up".
 
 The handover goes through the **keychain**, not an App Group. This project's

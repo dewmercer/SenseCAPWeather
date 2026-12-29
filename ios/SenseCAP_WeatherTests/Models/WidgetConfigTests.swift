@@ -36,4 +36,37 @@ final class WidgetConfigTests: XCTestCase {
         WidgetConfigStore.clear()
         XCTAssertNil(WidgetConfigStore.load())
     }
+
+    /// Changing any one of the four units counts as a change (so the widgets
+    /// reload), and keeps the saved position when none is passed.
+    ///
+    /// - Throws: If the test defaults suite or the saved configuration is unavailable.
+    func testEachUnitChangeIsSaved() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "WidgetConfigTests"))
+        defaults.removePersistentDomain(forName: "WidgetConfigTests")
+        let credentials = Credentials(deviceEUI: "EUI", apiID: "id", apiKey: "key")
+        WidgetConfigStore.save(credentials: credentials,
+                               position: DevicePosition(latitude: 1, longitude: 2), defaults: defaults)
+
+        var expected = UnitPreferences.default
+        expected.temperature = try XCTUnwrap(TemperatureUnit.allCases.first { $0 != expected.temperature })
+        expected.pressure = try XCTUnwrap(PressureUnit.allCases.first { $0 != expected.pressure })
+        expected.speed = try XCTUnwrap(SpeedUnit.allCases.first { $0 != expected.speed })
+        expected.rain = try XCTUnwrap(RainUnit.allCases.first { $0 != expected.rain })
+        let changes = [
+            (UnitPreferenceKeys.temperature, expected.temperature.rawValue),
+            (UnitPreferenceKeys.pressure, expected.pressure.rawValue),
+            (UnitPreferenceKeys.speed, expected.speed.rawValue),
+            (UnitPreferenceKeys.rain, expected.rain.rawValue),
+        ]
+        for (key, value) in changes {
+            defaults.set(value, forKey: key)
+            XCTAssertTrue(WidgetConfigStore.save(credentials: credentials, position: nil, defaults: defaults), key)
+        }
+
+        let loaded = try XCTUnwrap(WidgetConfigStore.load())
+        XCTAssertEqual(loaded.unitPreferences, expected)
+        XCTAssertEqual(loaded.latitude, 1)
+        XCTAssertEqual(loaded.longitude, 2)
+    }
 }
