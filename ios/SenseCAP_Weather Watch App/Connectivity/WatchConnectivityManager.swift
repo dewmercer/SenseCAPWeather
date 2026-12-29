@@ -9,6 +9,7 @@
 
 import Foundation
 import WatchConnectivity
+import WidgetKit
 
 /// Receives SenseCAP credentials and unit preferences pushed from the
 /// paired iPhone app (see
@@ -106,6 +107,21 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
         }
         if let rawValue = context["rainUnit"] as? String, RainUnit(rawValue: rawValue) != nil {
             defaults.set(rawValue, forKey: UnitPreferenceKeys.rain)
+        }
+        // Queued after the credentials save above, so it sees any new ones.
+        Task { @MainActor in self.updateComplications() }
+    }
+
+    /// Passes the units and credentials just received on to the complications,
+    /// which have their own copy (see WidgetConfig.swift), and reloads them if
+    /// anything changed. Done here rather than in DashboardView because the
+    /// phone can push units while the dashboard isn't on screen.
+    private func updateComplications() {
+        // Screenshot runs (Debug only) leave the real config alone, as in
+        // DashboardView.updateWidgets().
+        guard ScreenshotMode.credentials == nil, let credentials = credentialsStore.credentials else { return }
+        if WidgetConfigStore.save(credentials: credentials, position: nil) {
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 }

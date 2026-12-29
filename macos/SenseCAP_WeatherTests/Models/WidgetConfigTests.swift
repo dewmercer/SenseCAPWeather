@@ -18,7 +18,7 @@ final class WidgetConfigTests: XCTestCase {
         super.tearDown()
     }
 
-    /// Save, load, keep the previous position, and clear.
+    /// Save, load, change a unit, keep the previous position, and clear.
     ///
     /// - Throws: If the test defaults suite or the saved configuration is unavailable,
     ///   or the configuration file's attributes can't be read.
@@ -38,26 +38,13 @@ final class WidgetConfigTests: XCTestCase {
         XCTAssertEqual(loaded.credentials, credentials)
         XCTAssertEqual(loaded.unitPreferences.temperature, .celsius)
         XCTAssertEqual(loaded.latitude, 1)
-        WidgetConfigStore.clear()
-        XCTAssertNil(WidgetConfigStore.load())
-    }
-
-    /// Changing only a unit counts as a change (so the widgets reload), and
-    /// keeps the saved position when none is passed.
-    ///
-    /// - Throws: If the test defaults suite or the saved configuration is unavailable.
-    func testUnitChangeIsSaved() throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: "WidgetConfigTests"))
-        defaults.removePersistentDomain(forName: "WidgetConfigTests")
-        defaults.set(TemperatureUnit.celsius.rawValue, forKey: UnitPreferenceKeys.temperature)
-        let credentials = Credentials(deviceEUI: "EUI", apiID: "id", apiKey: "key")
-        WidgetConfigStore.save(credentials: credentials,
-                               position: DevicePosition(latitude: 1, longitude: 2), defaults: defaults)
+        // Changing only a unit is saved, and keeps the position.
         defaults.set(TemperatureUnit.fahrenheit.rawValue, forKey: UnitPreferenceKeys.temperature)
         XCTAssertTrue(WidgetConfigStore.save(credentials: credentials, position: nil, defaults: defaults))
-        let loaded = try XCTUnwrap(WidgetConfigStore.load())
-        XCTAssertEqual(loaded.unitPreferences.temperature, .fahrenheit)
-        XCTAssertEqual(loaded.latitude, 1)
-        XCTAssertEqual(loaded.longitude, 2)
+        let changed = try XCTUnwrap(WidgetConfigStore.load())
+        XCTAssertEqual(changed.unitPreferences.temperature, .fahrenheit)
+        XCTAssertEqual(changed.latitude, 1)
+        WidgetConfigStore.clear()
+        XCTAssertNil(WidgetConfigStore.load())
     }
 }

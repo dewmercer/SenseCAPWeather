@@ -289,7 +289,8 @@ cards (see [ios/README.md](../README.md)'s "Station cards"):
   (circular, rectangular, inline and corner), built from the shared
   `ios/Widgets/Shared/WeatherWidget.swift`. The watch app saves
   `WidgetConfig` (credentials paired from the phone, units, position) to the
-  shared keychain group the same way the iOS app does. See
+  shared keychain group the same way the iOS app does, after each refresh and
+  whenever the phone pushes new units. See
   [ios/README.md](../README.md)'s "Widgets".
 
 Records, the wind rose and radar stay phone-, Mac- and PC-only.

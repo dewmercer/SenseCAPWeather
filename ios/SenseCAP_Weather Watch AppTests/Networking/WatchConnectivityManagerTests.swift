@@ -112,6 +112,22 @@ final class WatchConnectivityManagerTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: UnitPreferenceKeys.speed), "kph")
     }
 
+    /// Units pushed by the phone must reach the complications' own copy too,
+    /// without waiting for a dashboard refresh.
+    ///
+    /// - Throws: If no widget configuration was saved.
+    func testUnitPreferencesReachComplications() async throws {
+        manager.session(WCSession.default, didReceiveApplicationContext: [
+            "deviceEUI": "EUI123", "apiID": "id", "apiKey": "key",
+            "temperatureUnit": "celsius", "pressureUnit": "hPa", "speedUnit": "kph",
+        ])
+        await yieldForPendingTask()
+        let units = try XCTUnwrap(WidgetConfigStore.load()).unitPreferences
+        XCTAssertEqual(units.temperature, .celsius)
+        XCTAssertEqual(units.pressure, .hPa)
+        XCTAssertEqual(units.speed, .kph)
+    }
+
     /// An unrecognized raw value for one unit preference must be ignored
     /// (leaving whatever was previously stored, or nothing) rather than
     /// saved as garbage.
