@@ -109,6 +109,20 @@ struct DashboardView: View {
     /// The user's custom tile order (see TileOrder.swift), set on Settings →
     /// Tile Order; "" until they change it.
     @AppStorage(TileOrder.storageKey) private var tileOrderStorage = ""
+    /// The chosen temperature unit, watched (with the three below) so a change
+    /// in Settings reaches the widgets straight away.
+    @AppStorage(UnitPreferenceKeys.temperature) private var temperatureUnit = UnitPreferenceKeys.defaultTemperature
+    /// The chosen pressure unit.
+    @AppStorage(UnitPreferenceKeys.pressure) private var pressureUnit = UnitPreferenceKeys.defaultPressure
+    /// The chosen wind-speed unit.
+    @AppStorage(UnitPreferenceKeys.speed) private var speedUnit = UnitPreferenceKeys.defaultSpeed
+    /// The chosen rain unit.
+    @AppStorage(UnitPreferenceKeys.rain) private var rainUnit = UnitPreferenceKeys.defaultRain
+
+    /// The four unit choices above, bundled so one `.onChange` covers them all.
+    private var unitPreferences: UnitPreferences {
+        UnitPreferences(temperature: temperatureUnit, pressure: pressureUnit, speed: speedUnit, rain: rainUnit)
+    }
 
     // SenseCAP only refreshes "latest telemetry" every ~5 minutes; matches
     // the cadence the Apache backend's own cache uses (see _cache.py).
@@ -327,6 +341,9 @@ struct DashboardView: View {
             .onReceive(autoRefreshTimer) { _ in
                 Task { await refreshAll() }
             }
+            // The widgets have their own copy of the units, otherwise only
+            // saved at the end of the next refresh.
+            .onChange(of: unitPreferences) { _, _ in updateWidgets() }
             .sheet(item: $selectedTile) { tile in
                 switch tile {
                 case .reading(let reading):
