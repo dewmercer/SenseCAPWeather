@@ -106,6 +106,7 @@ HTML, with the kit's in `DIRECTORY/xiao75`. All but the first two tests need cJS
 | `test_wifi.c` | Joining, dropping, refusing and changing networks |
 | `test_storage.c` | Saved settings, including their names and types in flash, and the Indicator's web settings form |
 | `test_network.c` | The services' requests, replies and failures, and the clock |
+| `test_sensor.c` | The Indicator's `sensor/frame_reader.c` and `cobs.c`, its link to the indoor sensors |
 | `test_model.c` | `epaper_app/model/` and `format/`, for both boards, and `device_web`'s forms and pages |
 | `preview.c` | Draws every page for both boards |
 

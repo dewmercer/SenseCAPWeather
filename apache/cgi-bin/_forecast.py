@@ -15,6 +15,7 @@ current_weather.py pulls from NWS instead, using the station coordinates
 configured in config.ini's [location] section. Free, no API key, US-only.
 """
 import datetime
+import http.client
 import json
 import re
 import urllib.error
@@ -54,8 +55,9 @@ def _fetch_json(url):
         raise ApiError(exc.code, i18n.tf("National Weather Service returned HTTP {0}", exc.code)) from exc
     except TimeoutError as exc:
         raise ApiError(504, i18n.t("Timed out waiting for the National Weather Service")) from exc
-    except urllib.error.URLError as exc:
-        raise ApiError(502, i18n.tf("Could not reach the National Weather Service: {0}", exc.reason)) from exc
+    except (OSError, http.client.HTTPException) as exc:
+        # URLError, or a connection dropped before or during the reply.
+        raise ApiError(502, i18n.tf("Could not reach the National Weather Service: {0}", getattr(exc, "reason", exc))) from exc
 
 
 def _grid_urls(lat, lon):
@@ -117,10 +119,11 @@ def _condition_icon(short_forecast, is_daytime):
     for keywords, icon in _ICON_KEYWORDS:
         if any(k in text for k in keywords):
             return icon
-    if "cloudy" in text or "overcast" in text:
-        return "cloud" if is_daytime else "cloud-moon"
+    # Before "cloudy", so that "Partly Cloudy" doesn't get the plain cloud.
     if "partly" in text or "mostly sunny" in text or "mostly clear" in text:
         return "cloud-sun" if is_daytime else "cloud-moon"
+    if "cloudy" in text or "overcast" in text:
+        return "cloud" if is_daytime else "cloud-moon"
     return "sun" if is_daytime else "moon"
 
 

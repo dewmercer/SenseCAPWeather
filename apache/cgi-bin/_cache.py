@@ -146,7 +146,8 @@ def write(endpoint, query, status, body_bytes, freshness_ms, max_age_ms):
             own SenseCAP timestamp, so re-fetching the same still-current
             reading doesn't reset the freshness clock). A None value means
             the caller couldn't determine one, so nothing is cached (there'd
-            be no way to judge staleness on the next read) — see below.
+            be no way to judge staleness on the next read) — see below. One
+            in the future counts as now.
         max_age_ms: how long, in milliseconds, the entry stays fresh once
             `freshness_ms` has elapsed; must be a non-negative number of
             milliseconds appropriate to how often the underlying data
@@ -171,7 +172,9 @@ def write(endpoint, query, status, body_bytes, freshness_ms, max_age_ms):
         entry = {
             "status": status,
             "body_hex": body_bytes.hex(),
-            "freshness_ms": freshness_ms,
+            # Data dated in the future (a wrong station clock) would otherwise
+            # stay fresh until that date.
+            "freshness_ms": min(freshness_ms, round(time.time() * 1000)),
             "max_age_ms": max_age_ms,
         }
         # Write to a process-unique temp file first, then atomically rename

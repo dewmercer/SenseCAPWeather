@@ -40,9 +40,15 @@ final class WeatherIconKeyTests: XCTestCase {
         XCTAssertEqual(WeatherIconKey.forCondition("Cloudy", isDaytime: false), .cloudMoon)
     }
 
-    /// "Partly Cloudy" must resolve to .cloud since the cloudy/overcast check runs before the partly/mostly check.
-    func testCloudyWordingWinsOverPartlyWording() {
-        XCTAssertEqual(WeatherIconKey.forCondition("Partly Cloudy", isDaytime: true), .cloud)
+    /// "Partly Cloudy" must map to .cloudSun by day and .cloudMoon by night, not the plain cloud.
+    func testPartlyCloudyShowsTheSunOrMoon() {
+        XCTAssertEqual(WeatherIconKey.forCondition("Partly Cloudy", isDaytime: true), .cloudSun)
+        XCTAssertEqual(WeatherIconKey.forCondition("Partly Cloudy", isDaytime: false), .cloudMoon)
+    }
+
+    /// "Mostly Cloudy" must stay .cloud by day.
+    func testMostlyCloudyIsAPlainCloudByDay() {
+        XCTAssertEqual(WeatherIconKey.forCondition("Mostly Cloudy", isDaytime: true), .cloud)
     }
 
     /// "Partly"/"Mostly" wording must map to .cloudSun by day and .cloudMoon by night.

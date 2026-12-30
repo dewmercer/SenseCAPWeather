@@ -16,6 +16,7 @@ history chart) on current_weather.py pulls from an external, location-based
 source instead, using the same [location] coordinates as the forecast.
 """
 import datetime
+import http.client
 import json
 import time
 import urllib.error
@@ -98,8 +99,9 @@ def _fetch_raw(query):
         raise ApiError(exc.code, i18n.tf("Open-Meteo returned HTTP {0}", exc.code)) from exc
     except TimeoutError as exc:
         raise ApiError(504, i18n.t("Timed out waiting for Open-Meteo")) from exc
-    except urllib.error.URLError as exc:
-        raise ApiError(502, i18n.tf("Could not reach Open-Meteo: {0}", exc.reason)) from exc
+    except (OSError, http.client.HTTPException) as exc:
+        # URLError, or a connection dropped before or during the reply.
+        raise ApiError(502, i18n.tf("Could not reach Open-Meteo: {0}", getattr(exc, "reason", exc))) from exc
 
 
 def _fetch(query):

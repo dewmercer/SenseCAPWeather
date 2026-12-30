@@ -84,7 +84,10 @@ static void test_forecast(void)
 {
     OK(forecast_icon_for_text("Chance Showers And Thunderstorms", true) == FORECAST_ICON_STORM);
     OK(forecast_icon_for_text("Mostly Cloudy", false) == FORECAST_ICON_CLOUD_MOON);
+    OK(forecast_icon_for_text("Mostly Cloudy", true) == FORECAST_ICON_CLOUD);
     OK(forecast_icon_for_text("Partly Sunny", true) == FORECAST_ICON_CLOUD_SUN);
+    OK(forecast_icon_for_text("Partly Cloudy", true) == FORECAST_ICON_CLOUD_SUN);
+    OK(forecast_icon_for_text("Partly Cloudy", false) == FORECAST_ICON_CLOUD_MOON);
     OK(forecast_icon_for_text(NULL, false) == FORECAST_ICON_MOON);
     OK(forecast_icon_for_wmo(63, true) == FORECAST_ICON_RAIN && forecast_icon_for_wmo(1234, true) == FORECAST_ICON_SUN);
 

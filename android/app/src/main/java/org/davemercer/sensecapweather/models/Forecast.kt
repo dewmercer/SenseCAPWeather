@@ -41,8 +41,9 @@ enum class WeatherIconKey {
                 matches("snow", "sleet", "flurries", "blizzard", "ice") -> SNOW
                 matches("rain", "showers", "drizzle") -> RAIN
                 matches("fog", "haze", "mist", "smoke") -> FOG
-                matches("cloudy", "overcast") -> if (isDaytime) CLOUD else CLOUD_MOON
+                // Before "cloudy", so that "Partly Cloudy" doesn't get the plain cloud.
                 matches("partly", "mostly sunny", "mostly clear") -> if (isDaytime) CLOUD_SUN else CLOUD_MOON
+                matches("cloudy", "overcast") -> if (isDaytime) CLOUD else CLOUD_MOON
                 else -> if (isDaytime) SUN else MOON
             }
         }

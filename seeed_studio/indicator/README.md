@@ -1431,6 +1431,8 @@ seeed_studio/indicator/
       cobs.c/.h                 — Consistent Overhead Byte Stuffing codec, ported
                                   from Seeed's reference firmware (see "Onboard
                                   sensor tiles" above)
+      frame_reader.c/.h         — finds packets in the bytes that arrive, even
+                                  when one is split between two reads
       onboard_sensor.c/.h       — RP2040 UART link: CO2/TVOC/temperature/humidity
                                   from the Indicator's own onboard sensor package
                                   (see "Onboard sensor tiles" above)

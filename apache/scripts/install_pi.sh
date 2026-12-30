@@ -268,7 +268,10 @@ chmod 755 "$(dirname "$INSTALL_DIR")" 2>/dev/null || true
 # Apache: CGI module (pick whichever variant matches the active MPM)
 # ---------------------------------------------------------------------------
 log "Enabling Apache CGI support ..."
-if apache2ctl -M 2>/dev/null | grep -q 'mpm_prefork'; then
+# Apache's loaded modules. Captured first: grep -q can end a pipe early, which
+# pipefail would report as no match.
+LOADED_MODULES="$(apache2ctl -M 2>/dev/null || true)"
+if [[ "$LOADED_MODULES" == *mpm_prefork* ]]; then
     a2enmod cgi >/dev/null
 else
     # mod_cgi requires the prefork MPM; mod_cgid works with event/worker
@@ -290,8 +293,10 @@ sed -E -e "s#\"[^\" ]*/apache/cgi-bin(/?)\"#\"$CGI_DIR\\1\"#g" \
        -e "s#\"[^\" ]*/apache/config(/?)\"#\"$CONFIG_DIR\\1\"#g" \
     "$SOURCE_DIR/apache/conf/weatherstation.conf" > /etc/apache2/conf-available/weatherstation.conf
 # Refuse to reload Apache with a conf that still points anywhere else.
-if grep -E '^[^#]*(ScriptAlias|<Directory)' /etc/apache2/conf-available/weatherstation.conf \
-        | grep -v -e "\"$CGI_DIR/\?\"" -e "\"$CONFIG_DIR\"" | grep -q .; then
+# Its lines with other paths; empty if there are none.
+STRAY_PATHS="$(grep -E '^[^#]*(ScriptAlias|<Directory)' /etc/apache2/conf-available/weatherstation.conf \
+    | grep -v -e "\"$CGI_DIR/\?\"" -e "\"$CONFIG_DIR\"" || true)"
+if [[ -n "$STRAY_PATHS" ]]; then
     die "weatherstation.conf still has paths outside $INSTALL_DIR after rewriting — check apache/conf/weatherstation.conf."
 fi
 
@@ -313,7 +318,7 @@ systemctl restart apache2
 # Firewall (optional)
 # ---------------------------------------------------------------------------
 if [[ "$MANAGE_FIREWALL" -eq 1 ]] && command -v ufw >/dev/null 2>&1; then
-    if ufw status | grep -q "Status: active"; then
+    if [[ "$(ufw status)" == *"Status: active"* ]]; then
         log "ufw is active — allowing Apache (port 80) ..."
         ufw allow 'Apache' >/dev/null || ufw allow 80/tcp >/dev/null
     fi

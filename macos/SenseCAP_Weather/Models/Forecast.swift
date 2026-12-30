@@ -52,10 +52,11 @@ enum WeatherIconKey {
         if matches(["snow", "sleet", "flurries", "blizzard", "ice"]) { return .snow }
         if matches(["rain", "showers", "drizzle"]) { return .rain }
         if matches(["fog", "haze", "mist", "smoke"]) { return .fog }
-        if text.contains("cloudy") || text.contains("overcast") { return isDaytime ? .cloud : .cloudMoon }
+        // Before "cloudy", so that "Partly Cloudy" doesn't get the plain cloud.
         if text.contains("partly") || text.contains("mostly sunny") || text.contains("mostly clear") {
             return isDaytime ? .cloudSun : .cloudMoon
         }
+        if text.contains("cloudy") || text.contains("overcast") { return isDaytime ? .cloud : .cloudMoon }
         return isDaytime ? .sun : .moon
     }
 

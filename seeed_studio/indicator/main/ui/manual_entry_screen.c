@@ -57,6 +57,9 @@ static lv_obj_t *s_screen = NULL;
 // save_current_step_text() before advancing/going back. NULL until
 // render_step() first runs.
 static lv_obj_t *s_textarea = NULL;
+// What's wrong with what was entered, between the text field and the keyboard;
+// empty if nothing is. NULL until render_step() first runs.
+static lv_obj_t *s_message = NULL;
 
 // The callbacks passed to the current manual_entry_screen_show() call.
 // NULL until then.
@@ -127,6 +130,7 @@ static void submit(void)
 {
     lv_obj_clean(s_screen);
     s_textarea = NULL;
+    s_message = NULL;
     lv_obj_t *label = lv_label_create(s_screen);
     lv_obj_set_width(label, lv_pct(80));
     lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
@@ -138,7 +142,8 @@ static void submit(void)
 
 // LV_EVENT_CLICKED handler for the "Next"/"Submit" button — saves the
 // current step's text, then either advances to the next step
-// (re-rendering) or, on the final step, calls submit().
+// (re-rendering) or, on the final step, calls submit(). A required field
+// left empty shows a message and stays on the step.
 // e: the LVGL click event; unused.
 // Returns: nothing (void) — matches lv_obj_add_event_cb()'s callback
 // signature.
@@ -147,14 +152,14 @@ static void next_btn_cb(lv_event_t *e)
     (void)e;
     save_current_step_text();
 
-    // The one field this screen actively guards against leaving empty —
-    // an empty SSID guarantees Wi-Fi can never connect, unlike an empty
-    // Wi-Fi password (a legitimate open network) or a wrong-but-non-empty
-    // SenseCAP field (which just fails later, recoverably, at the first
-    // API call rather than leaving Wi-Fi itself unable to even attempt a
-    // connection).
-    if (s_current_step == STEP_WIFI_SSID && s_entry.ssid[0] == '\0') {
-        lv_textarea_set_placeholder_text(s_textarea, tr("SSID cannot be empty"));
+    // Only the Wi-Fi password can be empty, for an open network. Without any
+    // of the others the display could never show the station.
+    size_t buf_size = 0;
+    const char *buf = step_buffer(s_current_step, &buf_size);
+    if (s_current_step != STEP_WIFI_PASSWORD && buf[0] == '\0') {
+        lv_label_set_text(s_message, s_current_step == STEP_WIFI_SSID
+                                         ? tr("SSID cannot be empty")
+                                         : tr("Enter a device EUI of 16 digits and letters A to F, an Application ID and an API key."));
         return;
     }
 
@@ -237,6 +242,12 @@ static void render_step(void)
         lv_textarea_set_text(s_textarea, buf);
     }
 
+    s_message = lv_label_create(s_screen);
+    lv_obj_set_width(s_message, lv_pct(90));
+    lv_label_set_long_mode(s_message, LV_LABEL_LONG_WRAP);
+    lv_label_set_text(s_message, "");
+    lv_obj_align(s_message, LV_ALIGN_TOP_MID, 0, 120);
+
     lv_obj_t *keyboard = lv_keyboard_create(s_screen);
     lv_obj_set_size(keyboard, lv_pct(100), lv_pct(55));
     lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
@@ -262,9 +273,5 @@ void manual_entry_screen_show_failed(void)
 {
     s_current_step = STEP_WIFI_SSID;
     render_step();
-    lv_obj_t *label = lv_label_create(s_screen); // between the text field and the keyboard
-    lv_obj_set_width(label, lv_pct(90));
-    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
-    lv_label_set_text_fmt(label, tr("Could not join %s."), s_entry.ssid);
-    lv_obj_align(label, LV_ALIGN_TOP_MID, 0, 120);
+    lv_label_set_text_fmt(s_message, tr("Could not join %s."), s_entry.ssid);
 }

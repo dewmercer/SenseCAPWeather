@@ -126,6 +126,10 @@ fi
 # The live database (and its -wal/-shm files), logs, and the Apache
 # response cache are excluded: the snapshot replaces the first, and the
 # rest are either regenerated or not worth restoring.
+#
+# tar's exit status: 1 means a file changed while it was being read, which is
+# normal on a running server and leaves a usable archive; 2 is a real failure.
+TAR_STATUS=0
 tar -czf - \
     --exclude="${HA_CONFIG_DIR#/}/$HA_DB_NAME" \
     --exclude="${HA_CONFIG_DIR#/}/$HA_DB_NAME-wal" \
@@ -135,4 +139,7 @@ tar -czf - \
     --exclude="__pycache__" \
     "${TRANSFORM[@]}" \
     -C / "${PATHS[@]}" \
-    "${EXTRA[@]}"
+    "${EXTRA[@]}" || TAR_STATUS=$?
+if [[ "$TAR_STATUS" -gt 1 ]]; then
+    exit "$TAR_STATUS"
+fi

@@ -295,7 +295,9 @@ build_firmware() {
             || { grep -E 'error' "$WORK/$dir-build.log" | sed 's/^/  /' >&2; echo "Build failed; full log: $WORK/$dir-build.log" >&2; exit 1; }
         cd "$build"
         python -m esptool --chip esp32s3 merge_bin -o "$OUT/$NAME-$label-full.bin" @flash_args >/dev/null
-        python -m esptool image_info --version 2 "sensecap_weather_$dir.bin" | grep -q "App version: $VERSION" \
+        # Captured first: grep -q can end a pipe early, which pipefail would report as no match.
+        info="$(python -m esptool image_info --version 2 "sensecap_weather_$dir.bin")"
+        [[ "$info" == *"App version: $VERSION"* ]] \
             || { echo "The built app doesn't report version $VERSION." >&2; exit 1; }
     )
     cp "$build/sensecap_weather_$dir.bin" "$OUT/$NAME-$label-app.bin"

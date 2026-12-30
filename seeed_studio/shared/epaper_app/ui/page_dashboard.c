@@ -108,8 +108,10 @@ static void hero(int top, int bottom, const snapshot_t *s)
     char number[24], text[80];
     const char *unit = text_value("4097", (double)t->value, CELSIUS, number, sizeof(number));
     const int unit_width = gfx_text_width(&FONT_36, unit) + 4;
-    // Three digits and a decimal don't fit; drop the decimal.
-    if (gfx_text_width(&FONT_104, number) + unit_width > HERO_WIDTH - 8) *strchr(number, '.') = '\0';
+    // Three digits and a decimal don't fit; drop the decimal, unless an absurd
+    // reading has so many digits that it was cut off already.
+    char *point = strchr(number, '.');
+    if (point != NULL && gfx_text_width(&FONT_104, number) + unit_width > HERO_WIDTH - 8) *point = '\0';
     const int width = gfx_text_width(&FONT_104, number);
     const int x = center - (width + unit_width) / 2;
     gfx_text(x, y, &FONT_104, INK_BLACK, ALIGN_LEFT, number);

@@ -114,6 +114,14 @@ class FetchStationStatusTests(unittest.TestCase):
         self.assertTrue(request.full_url.endswith("/view_device_running_status"))
         self.assertEqual(json.loads(request.data), {"device_euis": ["EUI"]})
 
+    def test_dropped_connection_raises_502(self):
+        """A connection lost before or during the reply must raise ApiError with status 502, not a generic error."""
+        for case in testutil.dropped_connections():
+            with self.subTest(case=case), mock.patch("urllib.request.urlopen", **case):
+                with self.assertRaises(ApiError) as ctx:
+                    ss._fetch_raw("EUI", dict(testutil.FAKE_CONFIG))
+                self.assertEqual(ctx.exception.status, 502)
+
     def test_http_error_raises(self):
         """A non-200 status raises ApiError."""
         with mock.patch("urllib.request.urlopen", return_value=testutil.fake_urlopen(500, b"{}")):

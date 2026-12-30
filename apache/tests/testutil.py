@@ -14,6 +14,7 @@ own directory at the top of its `if __name__ == "__main__":` block) so
 they do in the scripts under test. Import this before importing any
 cgi-bin module.
 """
+import http.client
 import io
 import os
 import sys
@@ -30,6 +31,24 @@ if CGI_BIN not in sys.path:
 # Station records (_records.py) persist to disk; point them at a throwaway
 # directory for the whole test run so no test writes into apache/data/.
 os.environ["SENSECAP_APACHE_DATA_DIR"] = tempfile.mkdtemp(prefix="sensecap-apache-tests-")
+
+
+def dropped_connections():
+    """The ways a connection can be lost that urllib doesn't wrap in URLError.
+
+    Returns:
+        A list of keyword-argument dicts for mock.patch("urllib.request.urlopen", ...):
+        lost before the reply, and part-way through reading its body.
+    """
+    lost = http.client.RemoteDisconnected("Remote end closed connection without response")
+    cases = [{"side_effect": lost}]
+    for error in (ConnectionResetError("reset by peer"), http.client.IncompleteRead(b"{", 10)):
+        response = mock.MagicMock(status=200)
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+        response.read.side_effect = error
+        cases.append({"return_value": response})
+    return cases
 
 
 class FakeHTTPResponse:

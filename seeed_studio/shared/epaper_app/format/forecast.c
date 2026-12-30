@@ -46,10 +46,11 @@ forecast_icon_t forecast_icon_for_text(const char *text, bool daytime)
     if (contains_any(lower, SNOW)) return FORECAST_ICON_SNOW;
     if (contains_any(lower, RAIN)) return FORECAST_ICON_RAIN;
     if (contains_any(lower, FOG)) return FORECAST_ICON_FOG;
+    // Before "cloudy", so that "Partly Cloudy" doesn't get the plain cloud.
+    if (contains_any(lower, PARTLY)) return daytime ? FORECAST_ICON_CLOUD_SUN : FORECAST_ICON_CLOUD_MOON;
     if (strstr(lower, "cloudy") != NULL || strstr(lower, "overcast") != NULL) {
         return daytime ? FORECAST_ICON_CLOUD : FORECAST_ICON_CLOUD_MOON;
     }
-    if (contains_any(lower, PARTLY)) return daytime ? FORECAST_ICON_CLOUD_SUN : FORECAST_ICON_CLOUD_MOON;
     return daytime ? FORECAST_ICON_SUN : FORECAST_ICON_MOON;
 }
 

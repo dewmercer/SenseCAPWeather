@@ -121,6 +121,10 @@ rsync() {
 }
 """
 
+# Options an installer can't do without when it can't prompt, by the name of the
+# folder above its installer/.
+REQUIRED_OPTIONS = {"cwop": ["--latitude", "49.0583", "--longitude", "-72.0292"]}
+
 # Every step at which the whole-install tests make the install fail.
 INSTALL_STEPS = (
     "apt-get", "backup", "rsync", "daemon-reload", "enable", "restart", "is-active",
@@ -240,7 +244,20 @@ def run_failed_service_step(installer, root, fail_verb):
     )
 
 
-def run_whole_install(installer, root, source, fail_verb, restore_fails=False):
+def required_options(installer):
+    """Finds the options an installer needs when it can't prompt.
+
+    Args:
+        installer: path of an install.sh.
+
+    Returns:
+        A list of command-line arguments; empty for most installers.
+    """
+    daemon = os.path.basename(os.path.dirname(os.path.dirname(installer)))
+    return REQUIRED_OPTIONS.get(daemon, [])
+
+
+def run_whole_install(installer, root, source, fail_verb, restore_fails=False, options=None):
     """Runs a complete install.sh against a temporary directory.
 
     Args:
@@ -250,6 +267,7 @@ def run_whole_install(installer, root, source, fail_verb, restore_fails=False):
         source: folder holding the daemons/ tree to deploy.
         fail_verb: the step to fail at, one of INSTALL_STEPS, or "" to succeed.
         restore_fails: True to make rollback's copy of the old code fail.
+        options: more arguments for the installer; None for the ones it needs.
 
     Returns:
         The subprocess.CompletedProcess of the bash run.
@@ -267,7 +285,8 @@ def run_whole_install(installer, root, source, fail_verb, restore_fails=False):
     preamble += "FAIL_VERB='%s'\nRESTORE_FAILS=%d\n" % (fail_verb, restore_fails)
     return subprocess.run(
         ["bash", "-c", preamble + script, "install.sh", "--non-interactive",
-         "--source-dir", source],
+         "--source-dir", source]
+        + (required_options(installer) if options is None else options),
         capture_output=True,
         text=True,
         check=False,
@@ -622,6 +641,40 @@ class WholeInstallTests(unittest.TestCase):
             with self.subTest(installer=installer, verb=verb):
                 self.assertNotEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(differences(before, after), [], result.stderr)
+
+    def test_cwop_needs_a_position(self):
+        """Without a prompt or a full position, CWOP's installer changes nothing."""
+        (installer,) = [path for path in INSTALLERS if required_options(path)]
+        for options in ([], ["--latitude", "49.0583"], ["--longitude", "-72.0292"]):
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as root:
+                for name in list(SHARED_DIRS.values()) + ["systemd"]:
+                    os.mkdir(os.path.join(root, name))
+                before = snapshot(root)
+                result = run_whole_install(installer, root, self.source, "", options=options)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("--latitude", result.stderr)
+                self.assertEqual(differences(before, snapshot(root)), [], result.stderr)
+
+    def test_cwop_writes_the_position_it_is_given(self):
+        """A fresh install puts --latitude and --longitude in the config file."""
+        (installer,) = [path for path in INSTALLERS if required_options(path)]
+        with tempfile.TemporaryDirectory() as root:
+            for name in list(SHARED_DIRS.values()) + ["systemd"]:
+                os.mkdir(os.path.join(root, name))
+            result = run_whole_install(installer, root, self.source, "")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            written = read_file(
+                os.path.join(root, "etc", "sensecap-weather", self.config_name(installer))
+            )
+            self.assertIn("\nlatitude = 49.0583\nlongitude = -72.0292\n", written)
+
+    def test_cwop_upgrade_does_not_need_a_position(self):
+        """An upgrade keeps the config file, so it needs no position."""
+        (installer,) = [path for path in INSTALLERS if required_options(path)]
+        with tempfile.TemporaryDirectory() as root:
+            self.make_old_version(installer, root)
+            result = run_whole_install(installer, root, self.source, "", options=[])
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_successful_upgrade_keeps_new_code_only(self):
         """A good upgrade runs the new code and leaves no backup behind."""

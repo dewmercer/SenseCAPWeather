@@ -17,6 +17,7 @@ idf_component_register(
         "fonts/sensecap_latin_14.c"
         "fonts/sensecap_latin_24.c"
         "sensor/cobs.c"
+        "sensor/frame_reader.c"
         "sensor/onboard_sensor.c"
         "sensor/onboard_sensor_history.c"
         "storage/brightness_store.c"
