@@ -523,8 +523,9 @@ struct DashboardView: View {
         }
         // Set as soon as we have it, before the Open-Meteo call — a
         // transient Air Quality failure shouldn't blank out a device name
-        // the title bar already has.
+        // the title bar already has, or remove the Radar and Sun & Moon cards.
         deviceName = info.name
+        devicePosition = info.position
         async let alerts: () = refreshAlerts(position: info.position)
         async let air: () = refreshAirQuality(position: info.position)
         _ = await (alerts, air)
@@ -558,7 +559,6 @@ struct DashboardView: View {
             let reading = try await airQualityClient.fetchCurrent(
                 latitude: position.latitude, longitude: position.longitude
             )
-            devicePosition = position
             airQualityReading = reading
             // The low/high line is optional — a failed history fetch just
             // leaves it off rather than dropping the whole tile.
@@ -571,7 +571,6 @@ struct DashboardView: View {
         } catch {
             airQualityReading = nil
             airQualityExtremes = nil
-            devicePosition = nil
         }
     }
 }

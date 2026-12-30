@@ -69,4 +69,41 @@ final class WidgetConfigTests: XCTestCase {
         XCTAssertEqual(loaded.latitude, 1)
         XCTAssertEqual(loaded.longitude, 2)
     }
+
+    /// When the saved widget configuration can be read.
+    ///
+    /// - Returns: Its `kSecAttrAccessible` value, or nil if nothing is saved.
+    private func accessibility() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrAccount as String: WidgetConfigStore.key,
+            kSecReturnAttributes as String: true,
+        ]
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+        return (result as? [String: Any])?[kSecAttrAccessible as String] as? String
+    }
+
+    /// Lock Screen widgets and complications refresh while the device is
+    /// locked, so the configuration must be readable then.
+    func testConfigIsReadableWhileLocked() {
+        WidgetConfigStore.save(credentials: Credentials(deviceEUI: "EUI", apiID: "id", apiKey: "key"), position: nil)
+        XCTAssertEqual(accessibility(), kSecAttrAccessibleAfterFirstUnlock as String)
+    }
+
+    /// A configuration saved by an earlier version, readable only while
+    /// unlocked, must be updated even though nothing in it has changed.
+    ///
+    /// - Throws: If the saved configuration is unavailable.
+    func testConfigFromAnEarlierVersionBecomesReadableWhileLocked() throws {
+        let credentials = Credentials(deviceEUI: "EUI", apiID: "id", apiKey: "key")
+        WidgetConfigStore.save(credentials: credentials, position: nil)
+        let json = try XCTUnwrap(KeychainStore.get(forKey: WidgetConfigStore.key))
+        KeychainStore.delete(forKey: WidgetConfigStore.key)
+        KeychainStore.set(json, forKey: WidgetConfigStore.key)
+        XCTAssertEqual(accessibility(), kSecAttrAccessibleWhenUnlocked as String)
+
+        XCTAssertFalse(WidgetConfigStore.save(credentials: credentials, position: nil))
+        XCTAssertEqual(accessibility(), kSecAttrAccessibleAfterFirstUnlock as String)
+    }
 }

@@ -23,16 +23,22 @@ enum KeychainStore {
     /// - Parameters:
     ///   - value: The UTF-8 string to store.
     ///   - key: The account name to store it under (see `baseQuery(forKey:)`).
+    ///   - whileLocked: True to make it readable while the device is locked
+    ///     (once it has been unlocked after starting up), for widgets that
+    ///     refresh then, even if it's already stored otherwise. False leaves
+    ///     that as it is; a new item is readable only while unlocked.
     /// - Returns: Nothing; Keychain failures are ignored.
-    static func set(_ value: String, forKey key: String) {
-        let data = Data(value.utf8)
+    static func set(_ value: String, forKey key: String, whileLocked: Bool = false) {
+        var attributes: [String: Any] = [kSecValueData as String: Data(value.utf8)]
+        if whileLocked {
+            attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        }
         var query = baseQuery(forKey: key)
 
         if SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess {
-            let attributes: [String: Any] = [kSecValueData as String: data]
             SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         } else {
-            query[kSecValueData as String] = data
+            query.merge(attributes) { _, new in new }
             SecItemAdd(query as CFDictionary, nil)
         }
     }

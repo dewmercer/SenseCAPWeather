@@ -52,7 +52,9 @@ manual editing needed unless you leave a field blank.
 
 `apache/scripts/uninstall_pi.sh` reverses it: disables/deletes the Apache
 site config and the deployed install directory (confirming first, unless
-`-y`), optionally backing up `config.ini` first (`--keep-config PATH`).
+`-y`), optionally backing up `config.ini` first (`--keep-config PATH`). The
+install directory includes your saved weather records, which go back further
+than SenseCAP's ~3 months of history; `--keep-records DIR` saves a copy.
 Apache itself, mod_cgi/mod_cgid, and any `ufw` rule are left in place by
 default since other sites on the host may depend on them — see its comment
 header for the flags that also remove those.

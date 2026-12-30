@@ -291,6 +291,38 @@ public sealed class SenseCAPClientTests
         Assert.AreEqual(10, points[1].Value);
     }
 
+    /// <summary>A null or text value in the history must be skipped, keeping the points around it, by every parser of that response.</summary>
+    /// <returns>A task that completes when the test finishes.</returns>
+    [TestMethod]
+    public async Task HistoryValuesThatAreNotNumbersAreSkipped()
+    {
+        // Canned history: a null, a text value and one good reading.
+        const string body = """
+        {"code": "0", "data": {"list": [
+            [[0, "4097"]],
+            [[[null, "2024-01-01T00:00:00.000Z"], ["7", "2024-01-01T00:01:00.000Z"], [10, "2024-01-01T00:02:00.000Z"]]]
+        ]}}
+        """;
+        _handler.Handler = _ => JsonResponse(200, body);
+
+        var points = await _client.FetchHistoryAsync("4097", HistoryRange.Day);
+        Assert.AreEqual(1, points.Count);
+        Assert.AreEqual(10, points[0].Value);
+        var data = System.Text.Encoding.UTF8.GetBytes(body);
+        Assert.AreEqual(1, SenseCAPClient.ParseSeries(data)["4097"].Count);
+        Assert.AreEqual(10, SenseCAPClient.ParseDailySummary(data).Extremes["4097"].Min);
+    }
+
+    /// <summary>A null latitude or longitude must be reported as a missing position, not crash the refresh.</summary>
+    [TestMethod]
+    public void ParseDeviceInfoNullPositionThrowsApiError()
+    {
+        var body = System.Text.Encoding.UTF8.GetBytes(
+            """{"code": "0", "data": [{"position": {"latitude": null, "longitude": null}}]}""");
+        var ex = Assert.ThrowsExactly<SenseCAPException>(() => SenseCAPClient.ParseDeviceInfo(body, "EUI123"));
+        Assert.AreEqual(SenseCAPErrorKind.Api, ex.Kind);
+    }
+
     /// <summary>A response with no "list" data must return an empty points array rather than throwing.</summary>
     /// <returns>A task that completes when the test finishes.</returns>
     [TestMethod]

@@ -39,11 +39,11 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
 
     /// The underlying Core Location manager driving authorization requests
     /// and one-shot location fixes.
-    private let manager = CLLocationManager()
-    /// Holds the in-flight continuation for `currentCoordinate()` between
-    /// calling `manager.requestLocation()` and one of the
-    /// `CLLocationManagerDelegate` callbacks resuming it below.
-    private var continuation: CheckedContinuation<CLLocationCoordinate2D, Error>?
+    private let manager: CLLocationManager
+    /// The `currentCoordinate()` calls waiting for the location fix now being
+    /// obtained; empty when none is. The `CLLocationManagerDelegate`
+    /// callbacks below resume them all.
+    private var continuations: [CheckedContinuation<CLLocationCoordinate2D, Error>] = []
 
     /// The manager's current authorization status, mirrored here so SwiftUI
     /// views can observe it without holding a reference to `manager` itself.
@@ -51,7 +51,10 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
 
     /// Creates the provider: records the current authorization status, becomes the
     /// location manager's delegate and asks for kilometre accuracy.
-    override init() {
+    ///
+    /// - Parameter manager: The location manager to use; tests pass a stand-in.
+    init(manager: CLLocationManager = CLLocationManager()) {
+        self.manager = manager
         authorizationStatus = manager.authorizationStatus
         super.init()
         manager.delegate = self
@@ -59,17 +62,17 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     /// Requests (prompting for permission first if needed) a single current
-    /// location fix.
+    /// location fix. Calls made while a fix is being obtained share it.
     ///
     /// - Returns: The device's current coordinate.
     /// - Throws: `LocationError.denied` if permission is denied,
-    ///   `LocationError.unavailable`/the underlying Core Location error if a
-    ///   fix couldn't be obtained.
+    ///   `CancellationError` if the task is cancelled while the permission
+    ///   prompt is up, `LocationError.unavailable`/the underlying Core
+    ///   Location error if a fix couldn't be obtained.
     func currentCoordinate() async throws -> CLLocationCoordinate2D {
         if authorizationStatus == .notDetermined {
             manager.requestWhenInUseAuthorization()
-            for _ in 0..<50 { // wait up to ~5s for the system prompt to be answered
-                if authorizationStatus != .notDetermined { break }
+            while authorizationStatus == .notDetermined { // until the system prompt is answered
                 try await Task.sleep(nanoseconds: 100_000_000)
             }
         }
@@ -78,8 +81,8 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         }
 
         return try await withCheckedThrowingContinuation { continuation in
-            self.continuation = continuation
-            manager.requestLocation()
+            continuations.append(continuation)
+            if continuations.count == 1 { manager.requestLocation() }
         }
     }
 
@@ -107,8 +110,17 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// `CLLocationManagerDelegate` callback: resumes the pending
-    /// `currentCoordinate()` continuation with the newest reported location.
+    /// Ends every waiting `currentCoordinate()` call.
+    ///
+    /// - Parameter result: What they return or throw.
+    private func finish(_ result: Result<CLLocationCoordinate2D, Error>) {
+        let waiting = continuations
+        continuations = []
+        for continuation in waiting { continuation.resume(with: result) }
+    }
+
+    /// `CLLocationManagerDelegate` callback: ends the waiting
+    /// `currentCoordinate()` calls with the newest reported location.
     ///
     /// - Parameters:
     ///   - manager: The location manager reporting the update.
@@ -116,21 +128,19 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let coordinate = locations.last?.coordinate else { return }
         Task { @MainActor in
-            self.continuation?.resume(returning: coordinate)
-            self.continuation = nil
+            self.finish(.success(coordinate))
         }
     }
 
-    /// `CLLocationManagerDelegate` callback: resumes the pending
-    /// `currentCoordinate()` continuation with the reported failure.
+    /// `CLLocationManagerDelegate` callback: ends the waiting
+    /// `currentCoordinate()` calls with the reported failure.
     ///
     /// - Parameters:
     ///   - manager: The location manager reporting the failure.
     ///   - error: The underlying Core Location error.
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
-            self.continuation?.resume(throwing: error)
-            self.continuation = nil
+            self.finish(.failure(error))
         }
     }
 }

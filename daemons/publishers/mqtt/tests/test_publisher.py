@@ -59,7 +59,7 @@ class _TempDirTestCase(unittest.TestCase):
             json.dump(envelope, f)
 
 
-def _envelope(timestamp_ms=2000, eui="2CF7F1C072300173", status=None):
+def _envelope(timestamp_ms=2000, eui="2CF7F1C0DEFA0000", status=None):
     """Returns a poller-shaped data file with one temperature point.
 
     Args:
@@ -105,7 +105,7 @@ class ReadDataFileTests(_TempDirTestCase):
         self.write_data(_envelope(status={"online": True}))
         reading = publisher._read_data_file()
         self.assertEqual(reading["timestamp_ms"], 2000)
-        self.assertEqual(reading["device_eui"], "2CF7F1C072300173")
+        self.assertEqual(reading["device_eui"], "2CF7F1C0DEFA0000")
         self.assertEqual(reading["station_status"], {"online": True})
         self.write_data(dict(_envelope(), station_status="bogus"))
         self.assertIsNone(publisher._read_data_file()["station_status"])
@@ -156,9 +156,9 @@ class RunOneCheckTests(_TempDirTestCase):
         self.assertEqual(publisher._read_last_published_timestamp_ms(), 2000)
         messages = publish.call_args.args[3]
         topics = [topic for topic, _, _ in messages]
-        self.assertIn("homeassistant/sensor/sensecap_2cf7f1c072300173/temperature/config", topics)
-        self.assertIn("homeassistant/binary_sensor/sensecap_2cf7f1c072300173/online/config", topics)
-        self.assertEqual(topics[-1], "sensecap/2cf7f1c072300173/state")
+        self.assertIn("homeassistant/sensor/sensecap_2cf7f1c0defa0000/temperature/config", topics)
+        self.assertIn("homeassistant/binary_sensor/sensecap_2cf7f1c0defa0000/online/config", topics)
+        self.assertEqual(topics[-1], "sensecap/2cf7f1c0defa0000/state")
         state = json.loads(messages[-1][1])
         self.assertEqual(state["temperature"], 20.0)
         self.assertEqual(state["battery"], 90)

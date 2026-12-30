@@ -35,7 +35,7 @@
 
 // One complete set of SenseCAP credentials.
 typedef struct {
-    // NUL-terminated SenseCAP device EUI (e.g. "2CF7F1C072300173"), at
+    // NUL-terminated SenseCAP device EUI (e.g. "2CF7F1C0DEFA0000"), at
     // most CREDS_DEVICE_EUI_MAX_LEN - 1 characters plus the NUL. Empty
     // string if never set.
     char device_eui[CREDS_DEVICE_EUI_MAX_LEN];

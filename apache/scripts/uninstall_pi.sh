@@ -7,8 +7,8 @@
 #   1. Disables and deletes the weatherstation Apache site config
 #      (/etc/apache2/conf-available/weatherstation.conf) and reloads Apache.
 #   2. Deletes the deployed install directory (default /opt/weatherstation)
-#      entirely — including config.ini (your SenseCAP credentials) and the
-#      cache directory.
+#      entirely — including config.ini (your SenseCAP credentials), the cache
+#      directory and your saved weather records.
 #   3. Leaves apache2 itself, mod_cgi/mod_cgid, and any ufw firewall rule in
 #      place by default, since other sites on the host may depend on them.
 #      Pass --purge-apache2 / --disable-cgi / --remove-firewall-rule to also
@@ -16,7 +16,11 @@
 #
 # This asks for confirmation before deleting anything (skip with -y/--yes).
 # Pass --keep-config PATH to save a copy of config.ini there first, in case
-# you want your credentials back for a future reinstall.
+# you want your credentials back for a future reinstall. Pass --keep-records DIR
+# to save a copy of the weather records: they go back further than SenseCAP's
+# ~3 months of history, so they can't be downloaded again. To restore them after
+# reinstalling, copy the files into the install directory's apache/data/ and make
+# www-data their owner.
 #
 # Usage:
 #   sudo bash apache/scripts/uninstall_pi.sh
@@ -25,6 +29,7 @@
 # Options:
 #   --install-dir DIR       Where the app was deployed (default: /opt/weatherstation)
 #   --keep-config PATH       Copy config.ini here before deleting the install dir
+#   --keep-records DIR        Copy the weather records here before deleting the install dir
 #   --purge-apache2           Also `apt-get purge` the apache2 package itself
 #   --disable-cgi               Also disable mod_cgi/mod_cgid (a2dismod)
 #   --remove-firewall-rule         Also remove the ufw "Apache"/port-80 allow rule
@@ -36,8 +41,8 @@ set -euo pipefail
 #
 # Purpose:
 #   Removes an install made by install_pi.sh, optionally keeping config.ini
-#   and removing Apache pieces. Exits 0 on success or when aborted, non-zero
-#   on failure.
+#   and the weather records, and removing Apache pieces. Exits 0 on success or
+#   when aborted, non-zero on failure.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
@@ -49,6 +54,8 @@ set -euo pipefail
 INSTALL_DIR="/opt/weatherstation"
 # Where to copy config.ini before deleting; empty means don't.
 KEEP_CONFIG_PATH=""
+# Folder to copy the weather records to before deleting; empty means don't.
+KEEP_RECORDS_PATH=""
 # 1 to purge the apache2 package, else 0.
 PURGE_APACHE2=0
 # 1 to disable mod_cgi/mod_cgid, else 0.
@@ -65,6 +72,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --install-dir) INSTALL_DIR="$2"; shift 2 ;;
         --keep-config) KEEP_CONFIG_PATH="$2"; shift 2 ;;
+        --keep-records) KEEP_RECORDS_PATH="$2"; shift 2 ;;
         --purge-apache2) PURGE_APACHE2=1; shift ;;
         --disable-cgi) DISABLE_CGI=1; shift ;;
         --remove-firewall-rule) REMOVE_FIREWALL_RULE=1; shift ;;
@@ -96,6 +104,8 @@ fi
 CGI_DIR="$INSTALL_DIR/apache/cgi-bin"
 # Deployed config.ini.
 CONFIG_FILE="$INSTALL_DIR/apache/config/config.ini"
+# Saved weather records (cgi-bin/_records.py).
+DATA_DIR="$INSTALL_DIR/apache/data"
 # Installed Apache site config.
 APACHE_CONF="/etc/apache2/conf-available/weatherstation.conf"
 
@@ -105,6 +115,15 @@ INSTALL_DIR_EXISTS=0
 # 1 if the site config exists, else 0.
 APACHE_CONF_EXISTS=0
 [[ -e "$APACHE_CONF" ]] && APACHE_CONF_EXISTS=1
+
+# 1 if there are saved weather records, else 0.
+RECORDS_EXIST=0
+if [[ -d "$DATA_DIR" && -n "$(ls -A "$DATA_DIR")" ]]; then
+    RECORDS_EXIST=1
+fi
+if [[ -n "$KEEP_RECORDS_PATH" && "$KEEP_RECORDS_PATH/" == "$INSTALL_DIR"/* ]]; then
+    die "--keep-records must be outside $INSTALL_DIR, which is about to be deleted."
+fi
 
 # ---------------------------------------------------------------------------
 # Show what's about to happen and confirm
@@ -119,6 +138,15 @@ if [[ "$INSTALL_DIR_EXISTS" -eq 1 ]]; then
     echo "  - Delete $INSTALL_DIR (app code, config.ini, and cached data)"
 else
     echo "  - (install directory $INSTALL_DIR not found — nothing to delete there)"
+fi
+if [[ "$RECORDS_EXIST" -eq 1 ]]; then
+    if [[ -n "$KEEP_RECORDS_PATH" ]]; then
+        echo "  - Copy your weather records to $KEEP_RECORDS_PATH first"
+    else
+        echo "  - Delete your weather records in $DATA_DIR. SenseCAP keeps only about"
+        echo "    3 months, so older ones can't be downloaded again. To save a copy,"
+        echo "    stop here and add --keep-records DIR"
+    fi
 fi
 [[ -n "$KEEP_CONFIG_PATH" && -f "$CONFIG_FILE" ]] && \
     echo "  - Back up config.ini to $KEEP_CONFIG_PATH first"
@@ -140,6 +168,16 @@ if [[ -n "$KEEP_CONFIG_PATH" && -f "$CONFIG_FILE" ]]; then
     mkdir -p "$(dirname "$KEEP_CONFIG_PATH")"
     cp "$CONFIG_FILE" "$KEEP_CONFIG_PATH"
     chmod 600 "$KEEP_CONFIG_PATH" || true
+fi
+
+# ---------------------------------------------------------------------------
+# Copy the weather records if requested. A failure stops the script here,
+# before anything has been deleted.
+# ---------------------------------------------------------------------------
+if [[ -n "$KEEP_RECORDS_PATH" && "$RECORDS_EXIST" -eq 1 ]]; then
+    log "Copying weather records to $KEEP_RECORDS_PATH ..."
+    mkdir -p "$KEEP_RECORDS_PATH"
+    cp -R "$DATA_DIR/." "$KEEP_RECORDS_PATH/"
 fi
 
 # ---------------------------------------------------------------------------
@@ -199,4 +237,6 @@ echo
 log "Uninstall complete."
 [[ -n "$KEEP_CONFIG_PATH" && -f "$KEEP_CONFIG_PATH" ]] && \
     echo "  Your config.ini was saved to: $KEEP_CONFIG_PATH"
+[[ -n "$KEEP_RECORDS_PATH" && "$RECORDS_EXIST" -eq 1 ]] && \
+    echo "  Your weather records were saved to: $KEEP_RECORDS_PATH"
 [[ "$PURGE_APACHE2" -ne 1 ]] && echo "  apache2 itself was left installed (pass --purge-apache2 to remove it too)."

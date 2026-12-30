@@ -92,10 +92,12 @@ enum WidgetConfigStore {
             latitude: position?.latitude ?? previous?.latitude,
             longitude: position?.longitude ?? previous?.longitude,
             rainUnit: defaults.string(forKey: UnitPreferenceKeys.rain) ?? UnitPreferenceKeys.defaultRain.rawValue)
-        guard config != previous, let data = try? JSONEncoder().encode(config),
+        guard let data = try? JSONEncoder().encode(config),
               let json = String(data: data, encoding: .utf8) else { return false }
-        KeychainStore.set(json, forKey: key)
-        return true
+        // Written even when unchanged: earlier versions saved it unreadable
+        // while the device is locked, when Lock Screen widgets refresh.
+        KeychainStore.set(json, forKey: key, whileLocked: true)
+        return config != previous
     }
 
     /// Removes the config (on Settings → Reset), so widgets show their

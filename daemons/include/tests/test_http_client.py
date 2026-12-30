@@ -174,7 +174,7 @@ class RedactUrlTests(unittest.TestCase):
 
     def test_url_without_secret_parameters_is_returned_unchanged(self):
         """A query string containing no secret parameter must be returned unchanged, so ordinary URLs aren't re-encoded in the log."""
-        url = "https://sensecap.seeed.cc/openapi/view_latest_telemetry_data?device_eui=2CF7F1C072300173"
+        url = "https://sensecap.seeed.cc/openapi/view_latest_telemetry_data?device_eui=2CF7F1C0DEFA0000"
 
         self.assertEqual(http_client.redact_url(url), url)
 

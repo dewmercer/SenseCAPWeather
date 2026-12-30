@@ -325,6 +325,14 @@ def _run_one_poll(cfg, logger, status_tracker, last_timestamp_ms):
             f"({next_poll_at:.0f} vs now {now:.0f}); scheduling from now instead."
         )
         next_poll_at = now + cfg["poll_interval_seconds"]
+    elif next_poll_at > now + cfg["poll_interval_seconds"]:
+        # The reading is dated in the future (a wrong station or host clock).
+        # Waiting for that time could stop polling for hours or days.
+        logger.warning(
+            f"Reading timestamp is {timestamp_ms / 1000 - now:.0f}s in the future; "
+            "scheduling from now instead."
+        )
+        next_poll_at = now + cfg["poll_interval_seconds"]
 
     return timestamp_ms, next_poll_at
 

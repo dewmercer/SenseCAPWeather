@@ -19,8 +19,10 @@ Three conditions are watched:
 
 * ``stale`` — no new reading for ``stale_minutes``. The reading's own
   ``timestamp_ms`` is what's aged, so this catches a dead station, a
-  SenseCAP outage and a stopped poller alike. With no data file at all,
-  the age is counted from when this daemon started instead.
+  SenseCAP outage and a stopped poller alike. A reading dated after it was
+  polled (a wrong station clock) is aged from ``polled_at`` instead, or it
+  would look fresh until that date. With no data file at all, the age is
+  counted from when this daemon started.
 * ``offline`` — SenseCAP's own ``online`` flag in the data file's
   ``station_status`` (see ``daemons/poller/README.md``) is false.
 * ``battery_low`` — that ``station_status`` says the battery is low.
@@ -31,6 +33,7 @@ as of its last reading. A station that goes quiet is reported by
 ``stale``, not by these two.
 """
 import time
+from datetime import datetime
 
 #: Every condition this module knows, in the order notifications for them
 #: are sent when several change in one check.
@@ -77,12 +80,33 @@ def format_duration(seconds):
     return f"{minutes} min"
 
 
+def _reading_time(envelope):
+    """Finds when the data file's reading was taken, distrusting future dates.
+
+    Args:
+        envelope (dict): The parsed data file: ``timestamp_ms`` and, from the
+            poller, ``polled_at`` (ISO 8601 with a UTC offset or "Z").
+
+    Returns:
+        float: Epoch seconds: the reading's own time, or ``polled_at`` if
+        that's earlier. A missing or unreadable ``polled_at`` is ignored.
+    """
+    reading_at = envelope["timestamp_ms"] / 1000
+    try:
+        polled_at = datetime.fromisoformat(envelope["polled_at"].replace("Z", "+00:00"))
+    except (KeyError, AttributeError, ValueError):
+        return reading_at
+    if polled_at.tzinfo is None:
+        return reading_at
+    return min(reading_at, polled_at.timestamp())
+
+
 def evaluate(envelope, cfg, now, started_at):
     """Works out which conditions are active right now.
 
     Args:
         envelope (dict | None): The parsed data file (``timestamp_ms``,
-            optional ``station_status``), or ``None`` if it's missing or
+            optional ``polled_at`` and ``station_status``), or ``None`` if it's missing or
             unreadable.
         cfg (dict): As returned by ``config.load_config()`` — uses
             ``stale_minutes``, ``battery_alerts``, ``offline_alerts``.
@@ -108,7 +132,7 @@ def evaluate(envelope, cfg, now, started_at):
         }
         return result
 
-    reading_at = envelope["timestamp_ms"] / 1000
+    reading_at = _reading_time(envelope)
     age = now - reading_at
     result["stale"] = {
         "active": age >= stale_seconds,

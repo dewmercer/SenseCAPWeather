@@ -50,8 +50,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * @property status online/battery status, or null.
  * @property airQuality the current AQI, or null.
  * @property airQualityExtremes the AQI's 24h low/high, or null.
- * @property position the station's SenseCAP position, set only once Air Quality has loaded for it (exactly as on iOS:
- *     AQ tile and Radar card come and go together).
+ * @property position the station's SenseCAP position, or null until device info has loaded.
  * @property deviceName the station's name, or null.
  * @property alerts active NWS alerts.
  * @property alertsError the alert check's failure text, or null.
@@ -75,6 +74,13 @@ data class DashboardState(
     val isLoading: Boolean = false,
     val error: String? = null,
 ) {
+    /**
+     * The state after Air Quality couldn't be fetched. The position stays, since Radar and Sun & Moon
+     * don't need Air Quality.
+     * @return a copy without the air quality.
+     */
+    fun withoutAirQuality(): DashboardState = copy(airQuality = null, airQualityExtremes = null)
+
     /**
      * The state once the station's device info (and so its position) can't be had: no Air Quality,
      * radar, Sun & Moon, alerts or station name — never a previous station's.
@@ -205,7 +211,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             _state.update { it.withoutPosition() }
             return
         }
-        _state.update { it.copy(deviceName = info.name) }
+        _state.update { it.copy(deviceName = info.name, position = info.position) }
         kotlinx.coroutines.coroutineScope {
             launch { refreshAlerts(info.position) }
             launch { refreshAirQuality(info.position) }
@@ -228,15 +234,14 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /**
-     * Current AQI and its 24 h range; success also publishes [position] (so Radar and Sun & Moon
-     * appear with the AQ tile, as on iOS), failure clears all three.
+     * Current AQI and its 24 h range; failure clears both.
      * @param position the station's SenseCAP position.
      */
     private suspend fun refreshAirQuality(position: DevicePosition) {
         val client = AirQualityClient()
         try {
             val reading = client.fetchCurrent(position.latitude, position.longitude)
-            _state.update { it.copy(position = position, airQuality = reading) }
+            _state.update { it.copy(airQuality = reading) }
             val history = try {
                 client.fetchHistory(position.latitude, position.longitude, HistoryRange.DAY)
             } catch (e: CancellationException) {
@@ -248,7 +253,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _state.update { it.copy(airQuality = null, airQualityExtremes = null, position = null) }
+            _state.update { it.withoutAirQuality() }
         }
     }
 }

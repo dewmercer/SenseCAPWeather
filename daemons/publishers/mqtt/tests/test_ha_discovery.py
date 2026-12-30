@@ -42,7 +42,7 @@ CFG = {"discovery_prefix": "homeassistant", "topic_prefix": "sensecap",
 TIMESTAMP_MS = 1796771753672
 
 #: A sample SenseCAP device EUI (16 hex digits).
-EUI = "2CF7F1C072300173"
+EUI = "2CF7F1C0DEFA0000"
 
 
 class BuildStateTests(unittest.TestCase):
@@ -110,9 +110,9 @@ class TopicTests(unittest.TestCase):
 
     def test_state_and_discovery_topics(self):
         """State and discovery topics must follow the documented layout."""
-        self.assertEqual(ha_discovery.state_topic(CFG, EUI), "sensecap/2cf7f1c072300173/state")
+        self.assertEqual(ha_discovery.state_topic(CFG, EUI), "sensecap/2cf7f1c0defa0000/state")
         self.assertEqual(ha_discovery.discovery_topic(CFG, EUI, "sensor", "temperature"),
-                         "homeassistant/sensor/sensecap_2cf7f1c072300173/temperature/config")
+                         "homeassistant/sensor/sensecap_2cf7f1c0defa0000/temperature/config")
 
 
 class BuildMessagesTests(unittest.TestCase):
@@ -144,7 +144,7 @@ class BuildMessagesTests(unittest.TestCase):
     def test_state_message_is_last_and_matches_state(self):
         """The final message must be the retained state JSON on the state topic."""
         topic, payload, retain = self.messages[-1]
-        self.assertEqual(topic, "sensecap/2cf7f1c072300173/state")
+        self.assertEqual(topic, "sensecap/2cf7f1c0defa0000/state")
         self.assertEqual(json.loads(payload), self.state)
         self.assertTrue(retain)
 
@@ -157,14 +157,14 @@ class BuildMessagesTests(unittest.TestCase):
     def test_measurement_config_contents(self):
         """A measurement config carries the device block, unit, classes, template and expiry."""
         config = self._config("sensor", "temperature")
-        self.assertEqual(config["unique_id"], "sensecap_2cf7f1c072300173_temperature")
+        self.assertEqual(config["unique_id"], "sensecap_2cf7f1c0defa0000_temperature")
         self.assertEqual(config["unit_of_measurement"], "°C")
         self.assertEqual(config["device_class"], "temperature")
         self.assertEqual(config["state_class"], "measurement")
         self.assertEqual(config["expire_after"], 1800)
-        self.assertEqual(config["state_topic"], "sensecap/2cf7f1c072300173/state")
+        self.assertEqual(config["state_topic"], "sensecap/2cf7f1c0defa0000/state")
         self.assertIn("value_json.temperature", config["value_template"])
-        self.assertEqual(config["device"]["identifiers"], ["sensecap_2cf7f1c072300173"])
+        self.assertEqual(config["device"]["identifiers"], ["sensecap_2cf7f1c0defa0000"])
         self.assertEqual(config["device"]["name"], "SenseCAP Weather Station")
         self.assertNotIn("entity_category", config)
 
