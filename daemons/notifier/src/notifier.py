@@ -59,6 +59,7 @@ import ntfy_client  # noqa: E402
 import nws_watch  # noqa: E402
 import daemon_logging  # noqa: E402
 import daemon_status  # noqa: E402
+import daemon_version  # noqa: E402
 
 #: Name used for this daemon's log file, status file, alert-state file and
 #: systemd unit, kept in lockstep as one constant.
@@ -340,7 +341,7 @@ def main(argv=None):
         delivered ``--test``; 1 on a config error or failed ``--test``.
 
     Raises:
-        SystemExit: From argparse, on ``--help`` or bad arguments.
+        SystemExit: From argparse, on ``--help``, ``--version`` or bad arguments.
         OSError: If the log, status or state files cannot be written.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -348,13 +349,14 @@ def main(argv=None):
                         help="Check the data file one time and exit, instead of looping.")
     parser.add_argument("--test", action="store_true",
                         help="Send one test notification to the configured topic and exit.")
+    daemon_version.add_version_argument(parser, DAEMON_NAME)
     args = parser.parse_args(argv)
 
     logger = daemon_logging.DailyRotatingLogger(DAEMON_NAME, log_dir=log_dir())
     status_tracker = daemon_status.StatusTracker(DAEMON_NAME, status_dir=status_dir())
     status_tracker.record_start()
     started_at = time.time()
-    logger.info(f"{DAEMON_NAME} starting (pid={os.getpid()})")
+    logger.info(f"{DAEMON_NAME} {daemon_version.VERSION} starting (pid={os.getpid()})")
 
     try:
         cfg = config.load_config()

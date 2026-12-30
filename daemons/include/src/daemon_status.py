@@ -11,7 +11,7 @@
 """Shared status-reporting helper for all SenseCAP Weather daemons.
 
 Implements the "Status Reporting" section of ``daemons/REQUIREMENTS.md``:
-every daemon must be able to report when it was last started, the date/
+every daemon must be able to report its version, when it was last started, the date/
 time and details of its last error, and counts/timing of HTTP requests it
 has made (total handled, succeeded, failed, and time since the last
 success/failure).
@@ -36,6 +36,8 @@ import datetime
 import json
 import os
 import tempfile
+
+import daemon_version
 
 
 def _now_iso():
@@ -127,6 +129,7 @@ class StatusTracker:
             corresponding event has never happened.
         """
         return {
+            "version": None,  # The version running when it last started up.
             "last_started": None,  # When the daemon process last started up.
             "last_error_time": None,  # When the most recent error (of any kind) occurred.
             "last_error_detail": None,  # Human-readable detail for that error.
@@ -138,7 +141,7 @@ class StatusTracker:
         }
 
     def record_start(self):
-        """Records that the daemon process has just started up.
+        """Records that the daemon process has just started up, and its version.
 
         Should be called exactly once, early in the daemon's main entry
         point, before entering its poll loop.
@@ -146,6 +149,7 @@ class StatusTracker:
         Raises:
             OSError: If the status file cannot be written.
         """
+        self.state["version"] = daemon_version.VERSION
         self.state["last_started"] = _now_iso()
         self._save()
 
@@ -299,6 +303,39 @@ def _format_paths(paths):
     return "\n".join(lines)
 
 
+def needs_restart(state):
+    """Whether a daemon last started with a different version from the installed one.
+
+    Installing one daemon updates the code of all of them but restarts only
+    that one, so the others keep running their old code until restarted.
+
+    Args:
+        state (dict | None): The daemon's recorded status, from
+            :func:`load_status`.
+
+    Returns:
+        bool: True if it has started, and with another version or one from
+        before versions were recorded. False if it has never started.
+    """
+    return bool(state and state.get("last_started")) and state.get("version") != daemon_version.VERSION
+
+
+def _format_version(state):
+    """Describes a daemon's version for its status report.
+
+    Args:
+        state (dict | None): The daemon's recorded status.
+
+    Returns:
+        str: The version it last started with, or the installed one if it has
+        never started. When the two differ, both, with a note to restart.
+    """
+    if not needs_restart(state):
+        return daemon_version.VERSION
+    return (f"{state.get('version') or 'unknown (older)'} "
+            f"({daemon_version.VERSION} is installed: restart the daemon to use it)")
+
+
 def format_report(daemon_name, state, paths=None):
     """Renders a persisted status dict as a human-readable report string.
 
@@ -328,7 +365,8 @@ def format_report(daemon_name, state, paths=None):
     if state is None:
         no_status = (
             f"{daemon_name}: no status recorded yet "
-            "(the daemon has not run since this file's location was last cleared)."
+            "(the daemon has not run since this file's location was last cleared).\n"
+            f"  Version:               {_format_version(state)}"
         )
         # The paths are still worth printing here — arguably more so than
         # in the healthy case, since "which .ini was it even reading?" is
@@ -366,6 +404,7 @@ def format_report(daemon_name, state, paths=None):
 
     lines = [
         f"{daemon_name} status:",
+        f"  Version:               {_format_version(state)}",
         f"  Last started:          {raw('last_started')}",
         f"  Last error:            {raw('last_error_time')}",
         f"    Detail:              {state.get('last_error_detail') or '(none)'}",

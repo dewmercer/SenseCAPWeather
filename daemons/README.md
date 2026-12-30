@@ -20,7 +20,7 @@ Further weather-aggregator pusher daemons (if any) would live alongside these un
 
 ## Poller and publisher status summary
 
-`scripts/daemons-status.sh` prints one table covering the poller and every installed publisher. The poller's row comes first, set off by a rule, then one row per publisher. Each row shows a verdict (`OK`, `FAILING`, `STOPPED` or `NO DATA`), the systemd service state, how old its newest reading is, its last successful and failed requests, and its request counts. Each daemon's last error follows the table. For the poller, the newest reading is the one it last wrote to `/var/tmp/SenseCAP.data`; for a publisher, it's the one it last sent. Both are the reading's own observation time, so a publisher that's behind the poller shows an older reading than the poller's row.
+`scripts/daemons-status.sh` prints one table covering the poller and every installed publisher. The poller's row comes first, set off by a rule, then one row per publisher. Each row shows a verdict (`OK`, `FAILING`, `STOPPED` or `NO DATA`), the version it's running, the systemd service state, how old its newest reading is, its last successful and failed requests, and its request counts. Each daemon's last error follows the table. For the poller, the newest reading is the one it last wrote to `/var/tmp/SenseCAP.data`; for a publisher, it's the one it last sent. Both are the reading's own observation time, so a publisher that's behind the poller shows an older reading than the poller's row.
 
 ```
 bash /opt/sensecap-weather/daemons/scripts/daemons-status.sh          # installed daemons only
@@ -28,6 +28,14 @@ bash /opt/sensecap-weather/daemons/scripts/daemons-status.sh --all    # include 
 ```
 
 It needs no sudo. It exits 0 when the poller and every installed publisher are OK, 1 when any isn't, and 2 when neither the poller nor any publisher is installed. A daemon counts as installed when its unit file is in `/etc/systemd/system`. It reads the same status files as `poller/scripts/poller-status.sh` and each publisher's own `*-publisher-status.sh` (honouring their `SENSECAP_POLLER_STATUS_DIR` / `SENSECAP_*_PUBLISHER_STATUS_DIR` overrides), and those scripts still give the full report for one daemon. A new publisher must be added to `PUBLISHERS` in `scripts/daemons_status.py` to appear.
+
+## Versions
+
+All the daemons share one version number, `VERSION` in `include/src/daemon_version.py`. It's the same as the apps' version, so bump them together; a unit test fails if it differs from the Mac app's.
+
+Each daemon's `*-status.sh`, and `daemons-status.sh`, show the version the daemon last started with. Any daemon's program prints its version with `--version`, and each daemon logs it when it starts.
+
+**Installing or upgrading one daemon updates the code of all of them, but restarts only that one.** The others keep running the version they started with, and their status says a newer version is installed until you restart them, for example with `sudo systemctl restart sensecap-poller`.
 
 ## Shared code
 

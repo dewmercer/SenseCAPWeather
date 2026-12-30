@@ -60,6 +60,7 @@ import config  # noqa: E402  (see sys.path setup above)
 import sensecap_client  # noqa: E402
 import daemon_logging  # noqa: E402
 import daemon_status  # noqa: E402
+import daemon_version  # noqa: E402
 
 #: Name used for this daemon's log file, status file, and log lines —
 #: shared as one constant so all three stay in lockstep with each other
@@ -366,7 +367,7 @@ def main(argv=None):
         a config error).
 
     Raises:
-        SystemExit: From argparse, on ``--help`` or bad arguments.
+        SystemExit: From argparse, on ``--help``, ``--version`` or bad arguments.
         OSError: If the log, status or data files cannot be written.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -376,12 +377,13 @@ def main(argv=None):
         help="Poll exactly one time and exit, instead of looping forever. "
         "Useful for manual testing/verification; not used by the systemd unit.",
     )
+    daemon_version.add_version_argument(parser, DAEMON_NAME)
     args = parser.parse_args(argv)
 
     logger = daemon_logging.DailyRotatingLogger(DAEMON_NAME, log_dir=log_dir())
     status_tracker = daemon_status.StatusTracker(DAEMON_NAME, status_dir=status_dir())
     status_tracker.record_start()
-    logger.info(f"{DAEMON_NAME} starting (pid={os.getpid()})")
+    logger.info(f"{DAEMON_NAME} {daemon_version.VERSION} starting (pid={os.getpid()})")
 
     try:
         cfg = config.load_config()

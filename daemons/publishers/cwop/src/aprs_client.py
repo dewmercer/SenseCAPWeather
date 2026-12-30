@@ -53,6 +53,8 @@ underneath is different.
 import datetime
 import socket
 
+import daemon_version
+
 #: Identifies this software to the APRS-IS server in the login line (the
 #: ``vers`` field) and as a trailing comment on the weather packet itself
 #: — conventional practice for APRS software, and useful for CWOP's own
@@ -60,7 +62,7 @@ import socket
 #: software that sent it.
 SOFTWARE_NAME = "SenseCAP-CWOP-Publisher"
 #: Version sent after SOFTWARE_NAME in the APRS-IS login line.
-SOFTWARE_VERSION = "1.0"
+SOFTWARE_VERSION = daemon_version.VERSION
 
 #: Socket timeout, in seconds, for connecting and for each read/write.
 #: Generous relative to a local network call since APRS-IS servers are
@@ -276,7 +278,7 @@ def _build_login_line(config):
             ``station_id``, ``passcode``.
 
     Returns:
-        str: e.g. ``user CW1234 pass -1 vers SenseCAP-CWOP-Publisher 1.0``
+        str: e.g. ``user CW1234 pass -1 vers SenseCAP-CWOP-Publisher 1.4.3``
         — the standard APRS-IS login format
         (``user CALLSIGN pass PASSCODE vers SOFTWARE VERSION``).
         ``-1`` as the passcode is CWOP's documented convention for a

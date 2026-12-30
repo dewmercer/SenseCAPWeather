@@ -55,6 +55,7 @@ Each daemon shall implement a means of:
    8. Full path to the daemon executable
    9. Full path to the daemon's active log file
    10. Full path to the daemon's `.ini` config file
+   11. The version it last started with, and the installed version if that's different
 
    Paths 8-10 shall be reported whether or not the files exist, and shall
    reflect any `*_CONFIG`/`*_LOG_DIR` environment override in effect, so

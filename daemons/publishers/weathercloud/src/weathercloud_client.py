@@ -31,6 +31,7 @@ particular:
 import urllib.parse
 import urllib.request
 
+import daemon_version
 import http_client
 
 
@@ -48,7 +49,7 @@ class WeathercloudRateLimited(WeathercloudPublishError):
 
 
 #: Software version sent as ``ver``, shown on the device's Weathercloud page.
-SOFTWARE_VERSION = "SenseCAP-Weathercloud-Publisher-1.0"
+SOFTWARE_VERSION = f"SenseCAP-Weathercloud-Publisher-{daemon_version.VERSION}"
 
 #: Device type code sent as ``type`` — the value pywws sends for a
 #: generic third-party uploader.
