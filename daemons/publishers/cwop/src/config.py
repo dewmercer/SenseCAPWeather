@@ -143,7 +143,7 @@ def load_config(path=None):
     Raises:
         ConfigError: If the file is missing or broken, lacks a required section/
             key, specifies a non-numeric or out-of-range latitude/
-            longitude/port, or specifies a check interval below the
+            longitude/port, leaves the position at the template's 0.0/0.0, or specifies a check interval below the
             allowed minimum.
     """
     resolved_path = path or config_path()
@@ -198,6 +198,11 @@ def load_config(path=None):
             f"{resolved_path}: latitude/longitude must be decimal numbers: {exc}"
         ) from exc
 
+    if result["latitude"] == 0 and result["longitude"] == 0:
+        raise ConfigError(
+            f"{resolved_path}: latitude and longitude are both 0, so the station's "
+            "position hasn't been set. Fill in its real position."
+        )
     if not -90 <= result["latitude"] <= 90:
         raise ConfigError(
             f"{resolved_path}: latitude ({result['latitude']}) must be between -90 and 90"

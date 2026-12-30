@@ -107,6 +107,7 @@
 		A8D0FEF224280AFD08466827 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0C3BD642A91EA9BC35CB4BC9 /* InfoPlist.xcstrings */; };
 		A94089D10184FF9388D087BA /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14025465102612087FD665E6 /* Reading.swift */; };
 		AB0F511C27099ECB73FB65E5 /* DevicePosition.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09560D97C1748CFDE56E4EC /* DevicePosition.swift */; };
+		B099C102BA8E366B75B9D0A9 /* LocationProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E2AC1251A7D514C184554E /* LocationProviderTests.swift */; };
 		B15D54DC469E74C34E6A8F64 /* SharedCredentialsOfferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517043A49D930B08B1332EB6 /* SharedCredentialsOfferView.swift */; };
 		B1ABD830CAACBD576AABB150 /* WidgetConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E82AF7981B09064C63CF6E /* WidgetConfig.swift */; };
 		B696BCB68C8FAE47C2CB5705 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14025465102612087FD665E6 /* Reading.swift */; };
@@ -210,6 +211,7 @@
 		4F807CB4271DDB1A69629D28 /* SenseCAP_Weather Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "SenseCAP_Weather Widgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		517043A49D930B08B1332EB6 /* SharedCredentialsOfferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedCredentialsOfferView.swift; sourceTree = "<group>"; };
 		52AF11DCD8624574C9207363 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		55E2AC1251A7D514C184554E /* LocationProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationProviderTests.swift; sourceTree = "<group>"; };
 		58532B53BD5FF330DAB42506 /* ReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTests.swift; sourceTree = "<group>"; };
 		59017E55788AFE801093EB61 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
 		5A7BFA9295B63890C7A74D3B /* RadarCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarCard.swift; sourceTree = "<group>"; };
@@ -500,6 +502,7 @@
 				9084B3BA050C3C0808B7FB0F /* ForecastModelTests.swift */,
 				DD4C2E4C09A9F13369A41F88 /* ForecastTests.swift */,
 				BF70EB8A54B860F21E52B2FA /* KeychainStoreTests.swift */,
+				55E2AC1251A7D514C184554E /* LocationProviderTests.swift */,
 				FFAACAB72369F7119569746F /* MeasurementInfoTests.swift */,
 				79D53EC7F72BE6B8B49E9BDA /* NWSAlertTests.swift */,
 				23269540937A6D27EF09DA91 /* RainAccumulationTests.swift */,
@@ -747,6 +750,7 @@
 				6B21242F98148A5D585F731E /* ForecastServiceTests.swift in Sources */,
 				38A6CFA38C6A30A75F4A9258 /* ForecastTests.swift in Sources */,
 				D8CFF3CD70D761580CFFEA66 /* KeychainStoreTests.swift in Sources */,
+				B099C102BA8E366B75B9D0A9 /* LocationProviderTests.swift in Sources */,
 				70535BF1EC3EDD530C9C849E /* MeasurementInfoTests.swift in Sources */,
 				48AF458491279FC91387258E /* MockURLProtocol.swift in Sources */,
 				8455458685AFCDE1A3AA0F80 /* NWSAlertTests.swift in Sources */,

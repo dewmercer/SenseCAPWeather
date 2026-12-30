@@ -14,6 +14,7 @@
 #include "driver/uart.h"
 #include "esp_log.h"
 #include "cobs.h"
+#include "frame_reader.h"
 
 // ESP_LOG tag for every log line this file emits. Fixed string, never
 // changes at runtime.
@@ -34,8 +35,7 @@ static const char *TAG = "onboard_sensor";
 // not negotiated; must match exactly.
 #define RP2040_UART_BAUD_RATE (115200)
 
-// Size, in bytes, of both the raw UART read buffer and the COBS-decode
-// scratch buffer below. Meaning/range: every packet this protocol sends
+// Size, in bytes, of the raw UART read buffer below. Meaning/range: every packet this protocol sends
 // is tiny (1 tag byte + a 4-byte float, COBS-encoded to at most 6-7
 // bytes), so 512 bytes comfortably holds many packets' worth of
 // backlog if this task is ever scheduled a little late — matches Seeed's
@@ -182,25 +182,12 @@ static void handle_packet(const uint8_t *payload, size_t len)
 // be at least one RTOS tick (10 ms at 100 Hz) so the task sleeps.
 #define RP2040_UART_READ_TIMEOUT_MS 20
 // Background FreeRTOS task: owns the UART port for its whole lifetime
-// (this app never stops it), reading raw bytes, splitting them on the
-// 0x00 frame delimiter, COBS-decoding each frame, and dispatching it via
-// handle_packet(). Runs forever; never returns.
+// (this app never stops it), reading raw bytes and passing each complete
+// packet in them to handle_packet(). Runs forever; never returns.
 //
-// Framing approach mirrors Seeed's own reference firmware's
-// esp32_rp2040_comm_task() exactly: each uart_read_bytes() call's chunk
-// is scanned for 0x00 bytes, each 0x00-delimited span between them is
-// COBS-decoded as one frame. One accepted limitation carried over from
-// that reference implementation: a frame that happens to straddle two
-// separate uart_read_bytes() calls (its 0x00 delimiter arriving in a
-// later read than its first byte) is not reassembled — the partial span
-// is decoded (and likely fails, or produces garbage that handle_packet()
-// then discards via its own length/tag checks) rather than being
-// buffered and completed on the next read. Not expected to matter in
-// practice: at 115200 baud, one of these packets (well under 10 bytes
-// on the wire) transmits in under a millisecond, and this task's own
-// per-iteration UART read call (see the blocking-read timeout comment
-// below) reliably drains everything the RP2040 has sent well before the
-// next one arrives, the same way it does for Seeed's own firmware.
+// Unlike Seeed's own reference firmware (esp32_rp2040_comm_task()), which
+// loses a packet that is split between two reads, frame_reader_add() keeps
+// the first part until the rest arrives.
 //
 // One deliberate deviation from that reference implementation: it polls
 // uart_read_bytes() with a 1-tick timeout that evaluates to 0 ticks at
@@ -219,37 +206,18 @@ static void rp2040_comm_task(void *arg)
 {
     (void)arg;
 
-    // Raw bytes read from the UART this iteration, and the COBS-decoded
-    // result of one 0x00-delimited span of it — static (not stack-local)
-    // purely to keep this task's own stack small; only ever touched from
-    // this one task, so there's no cross-task-safety concern despite
-    // being static.
+    // Raw bytes read from the UART this iteration, and what has arrived of
+    // the current packet. Static only to keep this task's stack small.
     static uint8_t raw_buf[RP2040_UART_BUF_SIZE];
-    static uint8_t decoded_buf[RP2040_UART_BUF_SIZE];
+    static frame_reader_t reader;
 
     send_command(PKT_TYPE_CMD_POWER_ON);
 
     for (;;) {
-        int len = uart_read_bytes(RP2040_UART_PORT, raw_buf, sizeof(raw_buf) - 1,
+        int len = uart_read_bytes(RP2040_UART_PORT, raw_buf, sizeof(raw_buf),
                                    pdMS_TO_TICKS(RP2040_UART_READ_TIMEOUT_MS));
-        if (len <= 0) {
-            continue;
-        }
-
-        uint8_t *span_start = raw_buf;
-        uint8_t *chunk_end = raw_buf + len;
-        while (span_start < chunk_end) {
-            uint8_t *span_end = span_start;
-            while (span_end < chunk_end && *span_end != 0x00) {
-                span_end++;
-            }
-
-            cobs_decode_result decoded = cobs_decode(decoded_buf, sizeof(decoded_buf), span_start, span_end - span_start);
-            if (decoded.status == COBS_DECODE_OK && decoded.out_len > 0) {
-                handle_packet(decoded_buf, decoded.out_len);
-            }
-
-            span_start = span_end + 1; // skip past the 0x00 delimiter itself
+        if (len > 0) {
+            frame_reader_add(&reader, raw_buf, (size_t)len, handle_packet);
         }
     }
 }

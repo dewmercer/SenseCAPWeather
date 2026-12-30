@@ -17,7 +17,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** The app's shared OkHttp client (one connection pool for every service). */
@@ -35,27 +34,28 @@ object Http {
 }
 
 /**
- * Runs an OkHttp call without blocking, cancelling it if the coroutine is cancelled.
- * @return the response; the caller closes it.
- * @throws IOException on a network failure.
+ * Runs an OkHttp call without blocking, cancelling it if the coroutine is cancelled. The body is read
+ * on OkHttp's own thread, because Android refuses network reads on the main one.
+ * @return (status, body text).
+ * @throws IOException on a network failure, including one part-way through the body.
  */
-suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
+suspend fun Call.awaitText(): Pair<Int, String> = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(object : Callback {
         /**
-         * Resumes the coroutine with the response.
+         * Reads the response and resumes the coroutine with it, or with the failure to read it.
          * @param call the finished call.
          * @param response its response.
          */
-        override fun onResponse(call: Call, response: Response) = continuation.resume(response)
+        override fun onResponse(call: Call, response: Response) =
+            continuation.resumeWith(runCatching { response.use { it.code to it.body.string() } })
+
         /**
-         * Resumes the coroutine with the failure, unless it was cancelled.
+         * Resumes the coroutine with the failure.
          * @param call the failed call.
          * @param e the failure.
          */
-        override fun onFailure(call: Call, e: IOException) {
-            if (!continuation.isCancelled) continuation.resumeWithException(e)
-        }
+        override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
     })
 }
 
@@ -110,15 +110,13 @@ suspend fun fetchText(
     acceptStatuses: Set<Int> = emptySet(),
 ): Pair<Int, String> {
     val request = okhttp3.Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
-    val response = try {
-        http.newCall(request).await()
+    val (code, text) = try {
+        http.newCall(request).awaitText()
     } catch (e: IOException) {
         throw ServiceException.Network(e)
     }
-    response.use {
-        if (it.code != 200 && it.code !in acceptStatuses) throw ServiceException.Http(it.code)
-        return it.code to it.body.string()
-    }
+    if (code != 200 && code !in acceptStatuses) throw ServiceException.Http(code)
+    return code to text
 }
 
 /**

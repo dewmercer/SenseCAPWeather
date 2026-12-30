@@ -114,7 +114,7 @@ The file is written atomically (temp file + rename) so a concurrent reader never
 
 Each poll attempt schedules the next one per `REQUIREMENTS.md` points 9-12:
 
-- **New reading**: write the file; next poll = *that reading's timestamp* + the polling interval (so the poller tracks SenseCAP's own update cadence, rather than drifting relative to it).
+- **New reading**: write the file; next poll = *that reading's timestamp* + the polling interval (so the poller tracks SenseCAP's own update cadence, rather than drifting relative to it), but never later than now + the polling interval, so a reading dated in the future can't stop polling.
 - **Unchanged reading** (same timestamp as last time): don't rewrite the file; next poll = now + the polling interval.
 - **Error** (network failure, non-2xx status, unparseable body): next poll = now + the polling interval.
 

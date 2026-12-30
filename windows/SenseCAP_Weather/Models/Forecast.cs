@@ -77,11 +77,12 @@ public static partial class WeatherIconKeyExtensions
         if (Matches("snow", "sleet", "flurries", "blizzard", "ice")) return WeatherIconKey.Snow;
         if (Matches("rain", "showers", "drizzle")) return WeatherIconKey.Rain;
         if (Matches("fog", "haze", "mist", "smoke")) return WeatherIconKey.Fog;
-        if (text.Contains("cloudy") || text.Contains("overcast")) return isDaytime ? WeatherIconKey.Cloud : WeatherIconKey.CloudMoon;
+        // Before "cloudy", so that "Partly Cloudy" doesn't get the plain cloud.
         if (text.Contains("partly") || text.Contains("mostly sunny") || text.Contains("mostly clear"))
         {
             return isDaytime ? WeatherIconKey.CloudSun : WeatherIconKey.CloudMoon;
         }
+        if (text.Contains("cloudy") || text.Contains("overcast")) return isDaytime ? WeatherIconKey.Cloud : WeatherIconKey.CloudMoon;
         return isDaytime ? WeatherIconKey.Sun : WeatherIconKey.Moon;
     }
 

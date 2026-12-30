@@ -90,6 +90,14 @@ class CacheTests(unittest.TestCase):
         cache.write("endpoint", {"a": "1"}, 200, b"body", stale_freshness_ms, max_age_ms=60_000)
         self.assertIsNone(cache.read("endpoint", {"a": "1"}))
 
+    def test_future_freshness_expires_from_when_it_was_written(self):
+        """A reading dated in the future (a wrong station clock) must stay cached for max_age_ms, not until then."""
+        now = time.time()
+        cache.write("endpoint", {"a": "1"}, 200, b"body", round((now + 86_400) * 1000), max_age_ms=60_000)
+        self.assertEqual(cache.read("endpoint", {"a": "1"}), (200, b"body"))
+        with mock.patch("time.time", return_value=now + 61):
+            self.assertIsNone(cache.read("endpoint", {"a": "1"}))
+
     def test_freshness_none_skips_writing(self):
         """A None freshness_ms must skip the write entirely, leaving the key unreadable."""
         cache.write("endpoint", {"a": "1"}, 200, b"body", None, max_age_ms=60_000)

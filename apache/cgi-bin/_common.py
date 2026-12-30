@@ -17,6 +17,7 @@ JSON output.
 import base64
 import configparser
 import datetime
+import http.client
 import json
 import os
 import sys
@@ -282,8 +283,9 @@ def fetch_sensecap(endpoint, query, config):
         return exc.code, exc.read()
     except TimeoutError as exc:
         raise ApiError(504, "Timed out waiting for the SenseCAP API") from exc
-    except urllib.error.URLError as exc:
-        raise ApiError(502, f"Could not reach the SenseCAP API: {exc.reason}") from exc
+    except (OSError, http.client.HTTPException) as exc:
+        # URLError, or a connection dropped before or during the reply.
+        raise ApiError(502, f"Could not reach the SenseCAP API: {getattr(exc, 'reason', exc)}") from exc
 
 
 def parse_iso_to_epoch_ms(iso_time):

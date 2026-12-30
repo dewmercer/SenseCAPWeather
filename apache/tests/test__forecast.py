@@ -57,11 +57,14 @@ class ConditionIconTests(unittest.TestCase):
         self.assertEqual(forecast._condition_icon("Cloudy", True), "cloud")
         self.assertEqual(forecast._condition_icon("Cloudy", False), "cloud-moon")
 
-    def test_cloudy_wording_wins_over_partly_wording(self):
-        # "Partly Cloudy" contains both "partly" and "cloudy" — the cloudy/
-        # overcast check runs first, so it wins.
-        """"Partly Cloudy" must resolve to "cloud" since the cloudy/overcast keyword check runs before the partly/mostly check."""
-        self.assertEqual(forecast._condition_icon("Partly Cloudy", True), "cloud")
+    def test_partly_cloudy_shows_the_sun_or_moon(self):
+        """"Partly Cloudy" must map to "cloud-sun" by day and "cloud-moon" by night, not the plain cloud."""
+        self.assertEqual(forecast._condition_icon("Partly Cloudy", True), "cloud-sun")
+        self.assertEqual(forecast._condition_icon("Partly Cloudy", False), "cloud-moon")
+
+    def test_mostly_cloudy_is_a_plain_cloud_by_day(self):
+        """"Mostly Cloudy" must stay "cloud" by day."""
+        self.assertEqual(forecast._condition_icon("Mostly Cloudy", True), "cloud")
 
     def test_partly_sunny_daytime_vs_nighttime(self):
         """"Partly"/"Mostly" wording must map to "cloud-sun" by day and "cloud-moon" by night."""
@@ -297,6 +300,14 @@ class FetchJsonTests(unittest.TestCase):
             with self.assertRaises(ApiError) as ctx:
                 forecast._fetch_json("http://x")
         self.assertEqual(ctx.exception.status, 500)
+
+    def test_dropped_connection_raises_502(self):
+        """A connection lost before or during the reply must raise ApiError with status 502, not a generic error."""
+        for case in testutil.dropped_connections():
+            with self.subTest(case=case), mock.patch("urllib.request.urlopen", **case):
+                with self.assertRaises(ApiError) as ctx:
+                    forecast._fetch_json("https://example.test/x")
+                self.assertEqual(ctx.exception.status, 502)
 
     def test_sends_user_agent(self):
         """Every request must include the module's `USER_AGENT` header, as NWS requires."""

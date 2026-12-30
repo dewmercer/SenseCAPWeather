@@ -67,7 +67,7 @@ check_interval_seconds = 60
 
 | Condition | Fires when | Notification |
 |---|---|---|
-| Not reporting | The newest reading is older than `stale_minutes`. With no data file at all, the time is counted from when the notifier started. | "Weather station not reporting: No new reading since 14:05 (52 min ago)." |
+| Not reporting | The newest reading is older than `stale_minutes`. A reading dated in the future, from a wrong station clock, counts from when it was polled. With no data file at all, the time is counted from when the notifier started. | "Weather station not reporting: No new reading since 14:05 (52 min ago)." |
 | Offline | `station_status.online` is false. | "Weather station offline" |
 | Battery low | `station_status.battery_low` is true. | "Weather station battery low: … (12%)." |
 

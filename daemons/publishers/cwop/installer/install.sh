@@ -75,7 +75,8 @@
 #   --check-interval SECONDS                     Check interval in seconds (min 10) —
 #                                                  skips its prompt
 #   --non-interactive                              Never prompt; leave any value not given
-#                                                    via the flags above as a placeholder
+#                                                    via the flags above as a placeholder. A new
+#                                                    install needs --latitude and --longitude
 #   -h, --help                                       Show this help
 set -euo pipefail
 
@@ -334,6 +335,12 @@ if [[ -n "$CHECK_INTERVAL" && "$CHECK_INTERVAL" -lt "$MIN_CHECK_INTERVAL_SECONDS
     die "--check-interval must be at least $MIN_CHECK_INTERVAL_SECONDS seconds."
 fi
 
+# Without a position, the station would be published at 0N 0E.
+if [[ ! -f "$CONFIG_FILE" && ( -z "$LATITUDE" || -z "$LONGITUDE" ) ]] &&
+    [[ "$NON_INTERACTIVE" -eq 1 || ! -t 0 ]]; then
+    die "Can't ask for the station's position here: pass both --latitude and --longitude."
+fi
+
 # ---------------------------------------------------------------------------
 # Resolve the source tree to deploy from
 # ---------------------------------------------------------------------------
@@ -460,8 +467,6 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
         fi
     fi
     [[ -z "$PASSCODE" ]] && PASSCODE="-1"
-    [[ -z "$LATITUDE" ]] && LATITUDE="0.0"
-    [[ -z "$LONGITUDE" ]] && LONGITUDE="0.0"
     [[ -z "$CHECK_INTERVAL" ]] && CHECK_INTERVAL="60"
     if [[ "$CHECK_INTERVAL" -lt "$MIN_CHECK_INTERVAL_SECONDS" ]]; then
         warn "Check interval $CHECK_INTERVAL is below the minimum — using $MIN_CHECK_INTERVAL_SECONDS instead."

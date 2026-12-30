@@ -45,10 +45,18 @@ public sealed class WeatherIconKeyTests
         Assert.AreEqual(WeatherIconKey.CloudMoon, WeatherIconKeyExtensions.ForCondition("Cloudy", false));
     }
 
-    /// <summary>"Partly Cloudy" must resolve to Cloud since the cloudy/overcast check runs before the partly/mostly check.</summary>
+    /// <summary>"Partly Cloudy" must map to CloudSun by day and CloudMoon by night, not the plain cloud.</summary>
     [TestMethod]
-    public void CloudyWordingWinsOverPartlyWording() =>
-        Assert.AreEqual(WeatherIconKey.Cloud, WeatherIconKeyExtensions.ForCondition("Partly Cloudy", true));
+    public void PartlyCloudyShowsTheSunOrMoon()
+    {
+        Assert.AreEqual(WeatherIconKey.CloudSun, WeatherIconKeyExtensions.ForCondition("Partly Cloudy", true));
+        Assert.AreEqual(WeatherIconKey.CloudMoon, WeatherIconKeyExtensions.ForCondition("Partly Cloudy", false));
+    }
+
+    /// <summary>"Mostly Cloudy" must stay Cloud by day.</summary>
+    [TestMethod]
+    public void MostlyCloudyIsAPlainCloudByDay() =>
+        Assert.AreEqual(WeatherIconKey.Cloud, WeatherIconKeyExtensions.ForCondition("Mostly Cloudy", true));
 
     /// <summary>"Partly"/"Mostly" wording must map to CloudSun by day and CloudMoon by night.</summary>
     [TestMethod]

@@ -80,6 +80,33 @@ class EvaluateTests(unittest.TestCase):
         self.assertTrue(current["stale"]["active"])
         self.assertIn("31 min ago", current["stale"]["detail"])
 
+    def test_future_reading_ages_from_when_it_was_polled(self):
+        """A reading dated a day ahead goes stale once the poller has had nothing newer for stale_minutes."""
+        env = envelope(-86_400)
+        env["polled_at"] = "2027-01-15T07:29:00Z"  # 31 minutes before NOW
+        current = alerts.evaluate(env, CFG, NOW, NOW)
+        self.assertTrue(current["stale"]["active"])
+        self.assertIn("31 min ago", current["stale"]["detail"])
+
+    def test_future_reading_just_polled_is_not_stale(self):
+        """A reading dated a day ahead that has only just arrived leaves `stale` inactive."""
+        env = envelope(-86_400)
+        env["polled_at"] = "2027-01-15T07:58:00Z"  # 2 minutes before NOW
+        self.assertFalse(alerts.evaluate(env, CFG, NOW, NOW)["stale"]["active"])
+
+    def test_old_reading_just_polled_is_still_stale(self):
+        """Polling an old reading again doesn't make it fresh."""
+        env = envelope(31 * 60)
+        env["polled_at"] = "2027-01-15T07:58:00Z"
+        self.assertTrue(alerts.evaluate(env, CFG, NOW, NOW)["stale"]["active"])
+
+    def test_unreadable_polled_at_is_ignored(self):
+        """A polled_at that isn't a UTC time falls back to the reading's own time."""
+        for polled_at in (None, 5, "yesterday", "2027-01-15"):
+            with self.subTest(polled_at=polled_at):
+                env = dict(envelope(300), polled_at=polled_at)
+                self.assertFalse(alerts.evaluate(env, CFG, NOW, NOW)["stale"]["active"])
+
     def test_missing_file_ages_from_daemon_start(self):
         """With no data file, staleness is measured from when the daemon started."""
         self.assertFalse(alerts.evaluate(None, CFG, NOW, started_at=NOW - 60)["stale"]["active"])

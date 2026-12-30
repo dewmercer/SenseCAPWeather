@@ -3,7 +3,7 @@
 # Purpose:
 #   Builds and runs the displays' host-side tests, with the host's C compiler
 #   and no ESP-IDF. In order: the calculations and translations (test_format.c);
-#   then, with a simulated ESP-IDF (fake/), Wi-Fi, saved settings and the
+#   the Indicator's link to its indoor sensors (test_sensor.c); then, with a simulated ESP-IDF (fake/), Wi-Fi, saved settings and the
 #   weather services; then the e-paper displays' own rules; and last, every page
 #   of every e-paper display drawn with made-up data.
 #   Usage: bash seeed_studio/shared/host_tests/run.sh [DIRECTORY]
@@ -52,6 +52,8 @@ for language_flags in -DI18N_CHINESE=1 -UI18N_CHINESE; do
         "$core"/format/{wind_arrows,wind_rose}.c "$core/net/retry.c"
     "$out/test_format"
 done
+build test_sensor -I"$top/indicator/main" "$top"/indicator/main/sensor/{cobs,frame_reader}.c
+"$out/test_sensor"
 build test_wifi "$here/fake/fake_idf.c" "$core"/net/{retry,wifi}.c
 "$out/test_wifi"
 

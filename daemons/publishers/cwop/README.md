@@ -56,7 +56,7 @@ Either way, a station whose passcode doesn't check out still connects and its re
 
 ### Station position
 
-Unlike Weather Underground (which looks a station's location up server-side from its registered `station_id`), every APRS weather report carries its position (`latitude`/`longitude`) inline — see "Publishing protocol" below — so this daemon needs it locally, in config. This daemon has no independent access to SenseCAP's own device-position API the way the Apache/iOS/macOS platforms do (per `daemons/README.md`, a publisher only ever reads the poller's shared data file — it isn't a SenseCAP API client itself), so fill in `latitude`/`longitude` here to match wherever you registered this same physical station's position on CWOP's own site.
+Unlike Weather Underground (which looks a station's location up server-side from its registered `station_id`), every APRS weather report carries its position (`latitude`/`longitude`) inline — see "Publishing protocol" below — so this daemon needs it locally, in config. This daemon has no independent access to SenseCAP's own device-position API the way the Apache/iOS/macOS platforms do (per `daemons/README.md`, a publisher only ever reads the poller's shared data file — it isn't a SenseCAP API client itself), so fill in `latitude`/`longitude` here to match wherever you registered this same physical station's position on CWOP's own site. The daemon won't start while both are 0, the template's values, and the installer needs `--latitude` and `--longitude` when it can't prompt for them (`--non-interactive`).
 
 ## Installing it
 

@@ -288,19 +288,16 @@ class SenseCAPClient(
      * @throws SenseCAPException.Http on a non-200 status.
      */
     private suspend fun send(request: Request): String {
-        val response = try {
-            http.newCall(request).await()
+        val (code, text) = try {
+            http.newCall(request).awaitText()
         } catch (e: IOException) {
             throw SenseCAPException.Network(e)
         }
-        response.use {
-            val text = it.body.string()
-            if (it.code != 200) {
-                val msg = runCatching { JSONObject(text).optString("msg").takeIf { m -> m.isNotEmpty() } }.getOrNull()
-                throw SenseCAPException.Http(it.code, msg)
-            }
-            return text
+        if (code != 200) {
+            val msg = runCatching { JSONObject(text).optString("msg").takeIf { m -> m.isNotEmpty() } }.getOrNull()
+            throw SenseCAPException.Http(code, msg)
         }
+        return text
     }
 
     companion object {

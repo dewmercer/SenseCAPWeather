@@ -49,4 +49,14 @@ class DashboardStateTest {
         val withError = previousStation.copy(error = "readings failed")
         assertEquals("readings failed", withError.withoutPosition().error)
     }
+
+    /** An air-quality outage keeps the position, so Radar and Sun & Moon stay. */
+    @Test
+    fun withoutAirQualityKeepsThePosition() {
+        val s = previousStation.withoutAirQuality()
+        assertNull(s.airQuality)
+        assertNull(s.airQualityExtremes)
+        assertEquals(DevicePosition(40.0, -75.0), s.position)
+        assertEquals("Old Station", s.deviceName)
+    }
 }

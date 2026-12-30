@@ -201,6 +201,15 @@ class RunOnePollTests(unittest.TestCase):
             _, next_poll_at = poller._run_one_poll(self.cfg, self.logger, self.status_tracker, last_timestamp_ms=None)
         self.assertEqual(next_poll_at, now + 360)
 
+    def test_future_reading_timestamp_does_not_delay_the_next_poll(self):
+        """A reading dated in the future (a wrong station clock) must not postpone the next poll past now + interval."""
+        now = 1_800_000_000.0
+        reading_ts_ms = round((now + 86_400) * 1000)  # a day ahead
+        with mock.patch.object(sensecap_client, "fetch_latest_telemetry", return_value=({"data": []}, reading_ts_ms)), \
+             mock.patch("time.time", return_value=now):
+            _, next_poll_at = poller._run_one_poll(self.cfg, self.logger, self.status_tracker, last_timestamp_ms=None)
+        self.assertEqual(next_poll_at, now + 360)
+
 
 class MainTests(unittest.TestCase):
     """Unit tests for poller.main()."""

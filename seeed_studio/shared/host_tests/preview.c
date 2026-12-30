@@ -259,6 +259,9 @@ int main(int argc, char **argv)
     s.updated = NOW - 100000;
     s.reading_time = NOW - 100000;
     draw_all("extreme", &s, &c);
+    // Too many digits for the text the page formats, so its decimal point is cut off.
+    s.tiles[0].value = 3e30f;
+    pages_draw(PAGE_DASHBOARD, &s, &c);
 
     // Nothing but a temperature: new station, no position, no history.
     i18n_set_language(I18N_EN);

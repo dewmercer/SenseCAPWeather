@@ -174,10 +174,12 @@
 		AB0F511C27099ECB73FB65E5 /* DevicePosition.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09560D97C1748CFDE56E4EC /* DevicePosition.swift */; };
 		ADC220124EB9280824541470 /* Severity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78321E894BF896B4F9E944B /* Severity.swift */; };
 		B06F9AF5D5FBB95A0D113173 /* SenseCAP_Weather Watch Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DD3AADCA70219E21CCA221BF /* SenseCAP_Weather Watch Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B099C102BA8E366B75B9D0A9 /* LocationProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E2AC1251A7D514C184554E /* LocationProviderTests.swift */; };
 		B15D54DC469E74C34E6A8F64 /* SharedCredentialsOfferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517043A49D930B08B1332EB6 /* SharedCredentialsOfferView.swift */; };
 		B1ABD830CAACBD576AABB150 /* WidgetConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E82AF7981B09064C63CF6E /* WidgetConfig.swift */; };
 		B1E72D35BC276A09108F7C93 /* SenseCAPModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8BD4C27EB574ECFE113EE6A /* SenseCAPModels.swift */; };
 		B3C9134FE5D354872E332A92 /* DerivedValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E718CEA2A6EB613CA2FFCD2 /* DerivedValues.swift */; };
+		B51AC35CD14DB7EC34B07DA9 /* WidgetConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D134C3E96AF8DD03B2E19DB0 /* WidgetConfigTests.swift */; };
 		B696BCB68C8FAE47C2CB5705 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14025465102612087FD665E6 /* Reading.swift */; };
 		B756F94A27FD8802965A59D8 /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 165B128CBD4BAA3AB571BDBF /* ScreenshotMode.swift */; };
 		BB8B71425A8EF8630610BDEE /* Trend.swift in Sources */ = {isa = PBXBuildFile; fileRef = E291D73AAAA029A5427B3F8C /* Trend.swift */; };
@@ -376,6 +378,7 @@
 		52CF8DCB1015883575629098 /* FeelsLikeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeelsLikeTests.swift; sourceTree = "<group>"; };
 		542D2040FD5C7755E2A68746 /* WatchConnectivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnectivityManager.swift; sourceTree = "<group>"; };
 		55590DDD6C3853E928D8BBD0 /* DevicePreferencesMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePreferencesMessage.swift; sourceTree = "<group>"; };
+		55E2AC1251A7D514C184554E /* LocationProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationProviderTests.swift; sourceTree = "<group>"; };
 		58532B53BD5FF330DAB42506 /* ReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTests.swift; sourceTree = "<group>"; };
 		58BF870E06D06628AF20770D /* UnitPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitPreferences.swift; sourceTree = "<group>"; };
 		59017E55788AFE801093EB61 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
@@ -453,6 +456,7 @@
 		C78321E894BF896B4F9E944B /* Severity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Severity.swift; sourceTree = "<group>"; };
 		CC8B1FD32DBFCABB9E650357 /* TileMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileMetrics.swift; sourceTree = "<group>"; };
 		D09560D97C1748CFDE56E4EC /* DevicePosition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePosition.swift; sourceTree = "<group>"; };
+		D134C3E96AF8DD03B2E19DB0 /* WidgetConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetConfigTests.swift; sourceTree = "<group>"; };
 		D1D82BC3EE64812CE1A6EC7E /* AirQualityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirQualityTests.swift; sourceTree = "<group>"; };
 		D2B8F9EAD269A1ACBB17065D /* WindArrows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindArrows.swift; sourceTree = "<group>"; };
 		D3BFF57199BEAB3EBC082655 /* Trend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Trend.swift; sourceTree = "<group>"; };
@@ -581,6 +585,7 @@
 				1A28F4DB6E386246FDDFCD02 /* ReadingTests.swift */,
 				241CC34DC8904BBD808781D1 /* StationStatusTests.swift */,
 				09362B1F98DDF28EC1111C41 /* TrendTests.swift */,
+				D134C3E96AF8DD03B2E19DB0 /* WidgetConfigTests.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -877,6 +882,7 @@
 				9084B3BA050C3C0808B7FB0F /* ForecastModelTests.swift */,
 				DD4C2E4C09A9F13369A41F88 /* ForecastTests.swift */,
 				BF70EB8A54B860F21E52B2FA /* KeychainStoreTests.swift */,
+				55E2AC1251A7D514C184554E /* LocationProviderTests.swift */,
 				FFAACAB72369F7119569746F /* MeasurementInfoTests.swift */,
 				79D53EC7F72BE6B8B49E9BDA /* NWSAlertTests.swift */,
 				23269540937A6D27EF09DA91 /* RainAccumulationTests.swift */,
@@ -1162,6 +1168,7 @@
 				54269DA3F228E70126361BD4 /* TrendTests.swift in Sources */,
 				610C198A2B7177AE97F70020 /* UnitConversionTests.swift in Sources */,
 				0A40BDF704EAD2A4B6C0C21A /* WatchConnectivityManagerTests.swift in Sources */,
+				B51AC35CD14DB7EC34B07DA9 /* WidgetConfigTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1322,6 +1329,7 @@
 				6B21242F98148A5D585F731E /* ForecastServiceTests.swift in Sources */,
 				38A6CFA38C6A30A75F4A9258 /* ForecastTests.swift in Sources */,
 				D8CFF3CD70D761580CFFEA66 /* KeychainStoreTests.swift in Sources */,
+				B099C102BA8E366B75B9D0A9 /* LocationProviderTests.swift in Sources */,
 				70535BF1EC3EDD530C9C849E /* MeasurementInfoTests.swift in Sources */,
 				48AF458491279FC91387258E /* MockURLProtocol.swift in Sources */,
 				8455458685AFCDE1A3AA0F80 /* NWSAlertTests.swift in Sources */,

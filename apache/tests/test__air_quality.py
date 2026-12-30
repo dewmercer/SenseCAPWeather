@@ -184,6 +184,14 @@ class FetchRawTests(unittest.TestCase):
                 air_quality._fetch_raw({"latitude": 1})
         self.assertEqual(ctx.exception.status, 503)
 
+    def test_dropped_connection_raises_502(self):
+        """A connection lost before or during the reply must raise ApiError with status 502, not a generic error."""
+        for case in testutil.dropped_connections():
+            with self.subTest(case=case), mock.patch("urllib.request.urlopen", **case):
+                with self.assertRaises(ApiError) as ctx:
+                    air_quality._fetch_raw({"latitude": 1})
+                self.assertEqual(ctx.exception.status, 502)
+
     def test_timeout_raises_504(self):
         """A request timeout must raise ApiError with status 504."""
         with mock.patch("urllib.request.urlopen", side_effect=TimeoutError()):

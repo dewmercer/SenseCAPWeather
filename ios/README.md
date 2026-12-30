@@ -855,6 +855,8 @@ which is why `KeychainStore` needs no access-group parameter. Items saved
 before the entitlement existed stay readable, because an app's own
 application-identifier group is always searched. On the watch, the
 companion's paired credentials take the same route to its complications.
+The configuration is saved as readable after the first unlock, because Lock
+Screen widgets and complications refresh while the device is locked.
 
 ## Translations
 
@@ -909,7 +911,9 @@ meaningful to assert without a real device pairing. `AstronomyTests` checks
 against US Naval Observatory sunrise/sunset times and published 2024 moon
 phases, `DerivedValuesTests` against the NWS charts and FAO-56's worked
 examples, and `RecordsStoreTests` uses a temporary directory and a stub
-SenseCAP session. `WidgetConfigTests` exercises the real keychain.
+SenseCAP session. `WidgetConfigTests` exercises the real
+keychain. `LocationProviderTests` answers the permission prompt through a
+stand-in location manager.
 
 Run the suite:
 ```

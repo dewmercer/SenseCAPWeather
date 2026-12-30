@@ -235,6 +235,14 @@ class FetchSensecapTests(unittest.TestCase):
                 common.fetch_sensecap("ep", {}, self._config())
         self.assertEqual(ctx.exception.status, 504)
 
+    def test_dropped_connection_raises_502(self):
+        """A connection lost before or during the reply must raise ApiError with status 502, not a generic error."""
+        for case in testutil.dropped_connections():
+            with self.subTest(case=case), mock.patch("urllib.request.urlopen", **case):
+                with self.assertRaises(common.ApiError) as ctx:
+                    common.fetch_sensecap("ep", {}, self._config())
+                self.assertEqual(ctx.exception.status, 502)
+
     def test_url_error_raises_502(self):
         """An unreachable host must raise ApiError with status 502."""
         import urllib.error

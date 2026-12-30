@@ -229,6 +229,19 @@ public sealed class SenseCAPClient
     }
 
     /// <summary>
+    /// Reads a JSON number. <see cref="JsonElement.TryGetDouble"/> alone throws
+    /// for anything that isn't one, and SenseCAP sends null for missing values.
+    /// </summary>
+    /// <param name="element">The value to read, of any kind.</param>
+    /// <param name="number">Receives the number, or 0 if there's none.</param>
+    /// <returns>True if <paramref name="element"/> is a number.</returns>
+    private static bool TryGetNumber(JsonElement element, out double number)
+    {
+        number = 0;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetDouble(out number);
+    }
+
+    /// <summary>
     /// Parses a <c>view_devices</c> response body into a <see cref="DeviceInfo"/>
     /// — a pure function (no network) so it can be unit tested directly
     /// against crafted JSON, independent of <see cref="PostFetchAsync"/>'s
@@ -277,8 +290,8 @@ public sealed class SenseCAPClient
         }
         var first = dataElement[0];
         if (!first.TryGetProperty("position", out var positionElement) || positionElement.ValueKind != JsonValueKind.Object
-            || !positionElement.TryGetProperty("latitude", out var latElement) || !latElement.TryGetDouble(out var latitude)
-            || !positionElement.TryGetProperty("longitude", out var lonElement) || !lonElement.TryGetDouble(out var longitude))
+            || !positionElement.TryGetProperty("latitude", out var latElement) || !TryGetNumber(latElement, out var latitude)
+            || !positionElement.TryGetProperty("longitude", out var lonElement) || !TryGetNumber(lonElement, out var longitude))
         {
             throw SenseCAPException.Api(Loc.T("SenseCAP has no position on file for this device — set one in the SenseCAP Portal"));
         }
@@ -386,7 +399,7 @@ public sealed class SenseCAPClient
                 {
                     continue;
                 }
-                if (!entry[0].TryGetDouble(out var rawValue) || entry[1].ValueKind != JsonValueKind.String)
+                if (!TryGetNumber(entry[0], out var rawValue) || entry[1].ValueKind != JsonValueKind.String)
                 {
                     continue;
                 }
@@ -549,7 +562,7 @@ public sealed class SenseCAPClient
             }
             foreach (var entry in seriesLists[i].EnumerateArray())
             {
-                if (entry.ValueKind != JsonValueKind.Array || entry.GetArrayLength() != 2 || !entry[0].TryGetDouble(out var value)
+                if (entry.ValueKind != JsonValueKind.Array || entry.GetArrayLength() != 2 || !TryGetNumber(entry[0], out var value)
                     || entry[1].ValueKind != JsonValueKind.String
                     || !DateTimeOffset.TryParse(entry[1].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date))
                 {
@@ -637,7 +650,7 @@ public sealed class SenseCAPClient
             var wantsTrend = Trend.SteadyThresholds.ContainsKey(measurementID);
             foreach (var entry in seriesLists[i].EnumerateArray())
             {
-                if (entry.ValueKind != JsonValueKind.Array || entry.GetArrayLength() != 2 || !entry[0].TryGetDouble(out var value))
+                if (entry.ValueKind != JsonValueKind.Array || entry.GetArrayLength() != 2 || !TryGetNumber(entry[0], out var value))
                 {
                     continue;
                 }

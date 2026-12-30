@@ -103,6 +103,24 @@ class LoadConfigTests(unittest.TestCase):
         with self.assertRaises(config.ConfigError):
             config.load_config(path)
 
+    def test_unset_position_raises(self):
+        """The template's 0.0/0.0 position must be refused, not published as 0N 0E."""
+        path = self._write_ini(
+            "[cwop]\nstation_id = CW1\nlatitude = 0.0\nlongitude = 0.0\n[publisher]\n"
+        )
+        with self.assertRaises(config.ConfigError) as ctx:
+            config.load_config(path)
+        self.assertIn("latitude", str(ctx.exception))
+
+    def test_position_on_the_equator_or_prime_meridian_is_accepted(self):
+        """Only both being zero means "not set"; one zero is a real position."""
+        for latitude, longitude in ((0.0, 9.45), (51.48, 0.0)):
+            with self.subTest(latitude=latitude, longitude=longitude):
+                cfg = config.load_config(self._write_ini(
+                    f"[cwop]\nstation_id = CW1\nlatitude = {latitude}\nlongitude = {longitude}\n[publisher]\n"
+                ))
+                self.assertEqual((cfg["latitude"], cfg["longitude"]), (latitude, longitude))
+
     def test_non_integer_port_raises(self):
         """A non-integer port value must raise ConfigError."""
         path = self._write_ini(

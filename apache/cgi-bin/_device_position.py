@@ -24,6 +24,7 @@ params), this is a POST with a JSON body, so it doesn't reuse
 fetch_sensecap() directly — it builds its own request.
 """
 import base64
+import http.client
 import json
 import time
 import urllib.error
@@ -212,5 +213,6 @@ def _fetch_raw(device_eui, config):
         return exc.code, exc.read()
     except TimeoutError as exc:
         raise ApiError(504, i18n.t("Timed out waiting for the SenseCAP API")) from exc
-    except urllib.error.URLError as exc:
-        raise ApiError(502, i18n.tf("Could not reach the SenseCAP API: {0}", exc.reason)) from exc
+    except (OSError, http.client.HTTPException) as exc:
+        # URLError, or a connection dropped before or during the reply.
+        raise ApiError(502, i18n.tf("Could not reach the SenseCAP API: {0}", getattr(exc, "reason", exc))) from exc
