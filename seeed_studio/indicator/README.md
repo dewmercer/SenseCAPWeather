@@ -1336,7 +1336,7 @@ so the following `%s` read half the double as a pointer (a LoadStoreError
 panic). The legend now formats with libc `snprintf()`. Never pass floats to
 `lv_label_set_text_fmt()`/`lv_snprintf()` in this firmware. The card pages
 also start 48 px down (`DASHBOARD_TOP_INSET`), below the floating date/time box
-and settings button, which otherwise covered the card titles. From 1.4.3 the
+and settings button, which otherwise covered the card titles. From 1.5.0 the
 tile pages do too: a Temperature tile with all its lines had its title covered.
 
 ## Translations

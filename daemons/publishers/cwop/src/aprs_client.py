@@ -278,7 +278,7 @@ def _build_login_line(config):
             ``station_id``, ``passcode``.
 
     Returns:
-        str: e.g. ``user CW1234 pass -1 vers SenseCAP-CWOP-Publisher 1.4.3``
+        str: e.g. ``user CW1234 pass -1 vers SenseCAP-CWOP-Publisher 1.5.0``
         — the standard APRS-IS login format
         (``user CALLSIGN pass PASSCODE vers SOFTWARE VERSION``).
         ``-1`` as the passcode is CWOP's documented convention for a
