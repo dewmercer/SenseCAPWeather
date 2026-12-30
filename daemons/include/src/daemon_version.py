@@ -17,7 +17,7 @@ why ``daemon_status`` records the version at each start.
 #: Version of all the daemons, as ``major.minor.patch``. The same as the apps'
 #: (``MARKETING_VERSION`` in ``macos/project.yml``), so bump them together;
 #: ``daemons/include/tests/test_daemon_version.py`` fails if they differ.
-VERSION = "1.4.3"
+VERSION = "1.5.0"
 
 
 def add_version_argument(parser, daemon_name):

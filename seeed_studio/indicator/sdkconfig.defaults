@@ -18,7 +18,7 @@ CONFIG_IDF_TARGET="esp32s3"
 # In menuconfig: Application manager > Project version. It must match the other
 # platforms' (scripts/release/README.md).
 CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
-CONFIG_APP_PROJECT_VER="1.4.3"
+CONFIG_APP_PROJECT_VER="1.5.0"
 
 # CONFIG_SPIRAM_SPEED_120M (matching indicator_basis's nominal setting)
 # requires `SPIRAM_MODE_QUAD || IDF_EXPERIMENTAL_FEATURES` for our
