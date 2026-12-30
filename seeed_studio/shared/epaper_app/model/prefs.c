@@ -47,7 +47,7 @@ static void copy_text(const cJSON *root, const char *key, char *out, size_t size
 void prefs_defaults(prefs_t *out)
 {
     memset(out, 0, sizeof(*out));
-    out->units = (unit_preferences_t){UNIT_TEMPERATURE_FAHRENHEIT, UNIT_PRESSURE_INHG, UNIT_SPEED_KNOTS, UNIT_RAIN_MM};
+    out->units = (unit_preferences_t){UNIT_TEMPERATURE_CELSIUS, UNIT_PRESSURE_MMHG, UNIT_SPEED_KNOTS, UNIT_RAIN_MM};
     out->wind_arrows = WIND_ARROWS_FROM;
 }
 

@@ -37,7 +37,7 @@ typedef struct {
     wind_arrow_convention_t wind_arrows; // which way wind arrows point
 } prefs_t;
 
-// Fills in the defaults: °F, inHg, knots, mm, default tile order, automatic
+// Fills in the defaults: °C, mmHg, knots, mm, default tile order, automatic
 // forecast, arrows showing where the wind comes from.
 // out: must not be NULL. Returns: nothing (void).
 void prefs_defaults(prefs_t *out);

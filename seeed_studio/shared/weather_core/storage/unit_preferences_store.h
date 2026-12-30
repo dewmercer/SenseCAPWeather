@@ -74,10 +74,8 @@ typedef struct {
 } unit_preferences_t;
 
 // Loads the user's saved unit preferences, falling back independently
-// per field to this app's defaults (Fahrenheit/inHg/knots/mm — matching
-// UnitPreferenceKeys.defaultTemperature/defaultPressure/defaultSpeed in
-// UnitPreferences.swift, so a fresh device looks the same as this app's
-// single-unit behavior did before this feature existed) for any field
+// per field to this app's defaults (Celsius/mmHg/knots/mm — matching
+// UnitPreferences.fallback in UnitPreferences.swift) for any field
 // that was never saved. Unlike credentials_store_load(), this never
 // reports "nothing saved yet" as an error — every field always has a
 // well-defined value to return.

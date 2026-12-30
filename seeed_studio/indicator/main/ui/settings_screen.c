@@ -53,8 +53,7 @@ static const char *kTemperatureLabels[] = {"\xC2\xB0" "C", "\xC2\xB0" "F"};
 #define TEMPERATURE_OPTION_COUNT (sizeof(kTemperatureValues) / sizeof(kTemperatureValues[0]))
 
 // The three Pressure options — see kTemperatureValues's doc comment for
-// the ordering rationale (inHg first since it's this app's own default,
-// not because of any alphabetical rule).
+// the ordering rationale.
 static const unit_pressure_t kPressureValues[] = {UNIT_PRESSURE_INHG, UNIT_PRESSURE_MMHG, UNIT_PRESSURE_HPA};
 static const char *kPressureLabels[] = {"inHg", "mmHg", "hPa"};
 // Number of Pressure options — always 3 (recomputed at compile time via

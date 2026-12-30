@@ -17,8 +17,10 @@
 // How early an automatic redraw on USB may come, seconds. Half a fetch, so it
 // lands on whichever fetch is nearest the interval.
 #define SCHEDULE_USB_DRAW_EARLY_S (SCHEDULE_USB_FETCH_S / 2)
-// Minutes between refreshes by day until the user chooses, on battery and on USB.
-#define SCHEDULE_REFRESH_DEFAULT_MIN 30
+// Minutes between refreshes by day on battery until the user chooses. One of SCHEDULE_REFRESH_MIN.
+#define SCHEDULE_BATTERY_DEFAULT_MIN 30
+// The same on USB, where power isn't scarce. One of SCHEDULE_REFRESH_MIN.
+#define SCHEDULE_USB_DEFAULT_MIN 10
 // Shortest time between refreshes at night, seconds.
 #define SCHEDULE_NIGHT_S (60 * 60)
 // Sleep after a fault on battery, seconds.

@@ -26,15 +26,12 @@ static const char *KEY_SPEED = "speed";
 // an int32). Fixed, never changes at runtime.
 static const char *KEY_RAIN = "rain";
 
-// This app's default display units — matches
-// UnitPreferenceKeys.defaultTemperature/defaultPressure/defaultSpeed in
-// ios/SenseCAP_Weather/Formatting/UnitPreferences.swift exactly, so a
-// freshly-flashed device (or one where NVS was erased) looks the same as
-// this app's original single-unit behavior (before this feature
-// existed). Fixed; only ever read, never modified.
+// The display units until the user chooses: the same as UnitPreferences.fallback
+// in ios/SenseCAP_Weather/Formatting/UnitPreferences.swift, which the apps use
+// when they can't tell the user's country. Only ever read.
 static const unit_preferences_t kDefaultPreferences = {
-    .temperature = UNIT_TEMPERATURE_FAHRENHEIT,
-    .pressure = UNIT_PRESSURE_INHG,
+    .temperature = UNIT_TEMPERATURE_CELSIUS,
+    .pressure = UNIT_PRESSURE_MMHG,
     .speed = UNIT_SPEED_KNOTS,
     .rain = UNIT_RAIN_MM,
 };

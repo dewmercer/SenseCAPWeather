@@ -993,8 +993,8 @@ On-device counterpart to iOS's Units settings page
 `format/unit_preferences.h`/`storage/unit_preferences_store.h` hold the
 user's chosen unit per category (Celsius/Fahrenheit;
 inHg/mmHg/hPa; m/s/knots/mph/km-h/Smoots-per-Fortnight), defaulting to
-Fahrenheit/inHg/knots to match this app's original single-unit behavior
-exactly. Rainfall adds mm (default), in and smoots; with no web browser on
+Celsius/mmHg/knots (the device doesn't know its country, so it can't
+pick regional units as the apps do). Rainfall adds mm (default), in and smoots; with no web browser on
 the device, its Settings page explains the smoot in plain text. Both `ui/tile.c` (dashboard tiles) and `ui/history_chart.c`
 (Y-axis labels) convert through the same `unit_preferences_apply()` call
 before formatting a value — since every conversion here is a linear

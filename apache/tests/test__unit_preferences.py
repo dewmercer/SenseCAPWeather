@@ -29,28 +29,28 @@ class CurrentUnitsTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(
                 up.current_units(),
-                {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots", "rain": "mm"},
+                {"temperature": "celsius", "pressure": "mmHg", "speed": "knots", "rain": "mm"},
             )
 
     def test_valid_cookies_are_respected(self):
         """A valid cookie value for each category must be used as-is."""
-        cookie = "unit_temperature=celsius; unit_pressure=hPa; unit_speed=kph"
+        cookie = "unit_temperature=fahrenheit; unit_pressure=hPa; unit_speed=kph"
         with mock.patch.dict(os.environ, {"HTTP_COOKIE": cookie}):
             self.assertEqual(
                 up.current_units(),
-                {"temperature": "celsius", "pressure": "hPa", "speed": "kph", "rain": "mm"},
+                {"temperature": "fahrenheit", "pressure": "hPa", "speed": "kph", "rain": "mm"},
             )
 
     def test_unrecognized_cookie_value_falls_back_to_default(self):
         """A cookie naming a value outside that category's option set must fall back to the default, not propagate the garbage value."""
         with mock.patch.dict(os.environ, {"HTTP_COOKIE": "unit_temperature=kelvin"}):
-            self.assertEqual(up.current_units()["temperature"], "fahrenheit")
+            self.assertEqual(up.current_units()["temperature"], "celsius")
 
     def test_missing_single_cookie_falls_back_to_default_for_that_category_only(self):
         """One category's cookie being absent must not affect the others."""
-        with mock.patch.dict(os.environ, {"HTTP_COOKIE": "unit_pressure=mmHg"}):
+        with mock.patch.dict(os.environ, {"HTTP_COOKIE": "unit_pressure=hPa"}):
             units = up.current_units()
-        self.assertEqual(units, {"temperature": "fahrenheit", "pressure": "mmHg", "speed": "knots", "rain": "mm"})
+        self.assertEqual(units, {"temperature": "celsius", "pressure": "hPa", "speed": "knots", "rain": "mm"})
 
     def test_smoots_per_fortnight_cookie_is_respected(self):
         """The whimsical "smootsPerFortnight" speed option must be accepted like any other valid choice."""
@@ -62,7 +62,7 @@ class CurrentUnitsTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HTTP_COOKIE": "not a cookie;;;==="}):
             self.assertEqual(
                 up.current_units(),
-                {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots", "rain": "mm"},
+                {"temperature": "celsius", "pressure": "mmHg", "speed": "knots", "rain": "mm"},
             )
 
     def test_rain_unit_cookie(self):

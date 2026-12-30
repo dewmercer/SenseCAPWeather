@@ -223,9 +223,8 @@ enum RainUnit: String, CaseIterable, Identifiable, Codable, LabeledUnit {
 
 /// The `@AppStorage` keys the unit pickers (DashboardView's overflow
 /// menu) are persisted under, plus the defaults every `@AppStorage`
-/// declaration below uses — chosen to match this app's single-unit
-/// conversions from before per-user unit selection existed (Fahrenheit,
-/// inHg, knots), so a fresh install looks the same as before. Declared once
+/// declaration below uses: the units usual in the user's region (see
+/// `UnitPreferences.usual(for:)`). Declared once
 /// here and reused by every `@AppStorage(UnitPreferenceKeys.temperature)`
 /// etc. declaration (DashboardView, TileView, HistoryChartView,
 /// SenseCAP_WeatherApp) — SwiftUI's `@AppStorage` reads/writes the same
@@ -242,13 +241,13 @@ enum UnitPreferenceKeys {
     static let rain = "unitRain"
 
     /// Temperature unit until the user picks one.
-    static let defaultTemperature = TemperatureUnit.fahrenheit
+    static let defaultTemperature = UnitPreferences.default.temperature
     /// Pressure unit until the user picks one.
-    static let defaultPressure = PressureUnit.inHg
+    static let defaultPressure = UnitPreferences.default.pressure
     /// Speed unit until the user picks one.
-    static let defaultSpeed = SpeedUnit.knots
+    static let defaultSpeed = UnitPreferences.default.speed
     /// Rain unit until the user picks one.
-    static let defaultRain = RainUnit.mm
+    static let defaultRain = UnitPreferences.default.rain
 }
 
 /// The three unit choices bundled together — a convenience for call sites
@@ -262,13 +261,37 @@ struct UnitPreferences: Equatable {
     /// Unit wind speed and gusts are shown in.
     var speed: SpeedUnit
     /// Unit rain is shown in.
-    var rain: RainUnit = UnitPreferenceKeys.defaultRain
+    var rain: RainUnit = .mm
 
-    /// The same defaults `UnitPreferenceKeys` documents — used by previews
-    /// and tests that don't need a live `@AppStorage`-backed value.
-    static let `default` = UnitPreferences(
-        temperature: UnitPreferenceKeys.defaultTemperature,
-        pressure: UnitPreferenceKeys.defaultPressure,
-        speed: UnitPreferenceKeys.defaultSpeed
-    )
+    /// Units for a locale that names no country, as on the web page and the displays.
+    static let fallback = UnitPreferences(temperature: .celsius, pressure: .mmHg, speed: .knots, rain: .mm)
+
+    /// The units used until the user chooses: the usual ones for this device's locale.
+    static let `default` = usual(for: .current)
+
+    /// The units usual for weather in a locale's country, from the system's own
+    /// tables. They follow the Temperature setting in Language & Region.
+    /// - Parameter locale: Any locale.
+    /// - Returns: Its units, or `fallback` when it names no country. A unit this
+    ///   app doesn't offer (Brazil measures rain in cm) becomes the metric one it does.
+    static func usual(for locale: Locale) -> UnitPreferences {
+        guard let region = locale.region?.identifier, region.count == 2 else { return fallback }
+        let speed: SpeedUnit = switch UnitSpeed(forLocale: locale, usage: .wind) {
+        case .milesPerHour: .mph
+        case .metersPerSecond: .metersPerSecond
+        case .knots: .knots
+        default: .kph
+        }
+        let pressure: PressureUnit = switch UnitPressure(forLocale: locale, usage: .barometric) {
+        case .inchesOfMercury: .inHg
+        case .millimetersOfMercury: .mmHg
+        default: .hPa // or millibars, the same thing
+        }
+        return UnitPreferences(
+            temperature: UnitTemperature(forLocale: locale, usage: .weather) == .fahrenheit ? .fahrenheit : .celsius,
+            pressure: pressure,
+            speed: speed,
+            rain: UnitLength(forLocale: locale, usage: .rainfall) == .inches ? .inches : .mm
+        )
+    }
 }

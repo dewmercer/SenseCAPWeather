@@ -63,7 +63,8 @@ class MainTests(unittest.TestCase):
         ]}}).encode()
         with mock.patch.object(common, "load_config", return_value=dict(testutil.FAKE_CONFIG)), \
              mock.patch("urllib.request.urlopen", return_value=testutil.fake_urlopen(200, body)), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&measurement_id=4097&range=24h"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000&measurement_id=4097&range=24h",
+                                          "HTTP_COOKIE": "unit_temperature=fahrenheit"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, _, response_body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 200 OK")

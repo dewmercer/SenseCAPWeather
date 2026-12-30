@@ -93,12 +93,12 @@ static void test_choices(void)
 {
     unit_preferences_t units;
     i18n_lang_t language;
-    OK(unit_preferences_store_load(&units) == ESP_OK && units.temperature == UNIT_TEMPERATURE_FAHRENHEIT);
-    OK(units.pressure == UNIT_PRESSURE_INHG && units.speed == UNIT_SPEED_KNOTS && units.rain == UNIT_RAIN_MM);
-    const unit_preferences_t metric = {UNIT_TEMPERATURE_CELSIUS, UNIT_PRESSURE_HPA, UNIT_SPEED_KPH, UNIT_RAIN_INCHES};
-    OK(unit_preferences_store_save(&metric) == ESP_OK && unit_preferences_store_load(&units) == ESP_OK);
-    OK(units.temperature == metric.temperature && units.pressure == metric.pressure);
-    OK(units.speed == metric.speed && units.rain == metric.rain);
+    OK(unit_preferences_store_load(&units) == ESP_OK && units.temperature == UNIT_TEMPERATURE_CELSIUS);
+    OK(units.pressure == UNIT_PRESSURE_MMHG && units.speed == UNIT_SPEED_KNOTS && units.rain == UNIT_RAIN_MM);
+    const unit_preferences_t chosen = {UNIT_TEMPERATURE_FAHRENHEIT, UNIT_PRESSURE_HPA, UNIT_SPEED_KPH, UNIT_RAIN_INCHES};
+    OK(unit_preferences_store_save(&chosen) == ESP_OK && unit_preferences_store_load(&units) == ESP_OK);
+    OK(units.temperature == chosen.temperature && units.pressure == chosen.pressure);
+    OK(units.speed == chosen.speed && units.rain == chosen.rain);
 
     OK(language_store_load(&language) == ESP_OK && language == I18N_EN);
     for (int i = 0; i < I18N_LANG_COUNT; i++) {
@@ -182,7 +182,7 @@ static void test_settings(void)
     settings_refresh(&refresh);
     settings_charts(&charts);
     OK(model[0] == '\0' && !settings_always_on() && charts.count == charts_default().count);
-    OK(refresh.battery == SCHEDULE_REFRESH_DEFAULT_MIN && refresh.usb == SCHEDULE_REFRESH_DEFAULT_MIN);
+    OK(refresh.battery == 30 && refresh.usb == 10);
 
     OK(settings_save_forecast_model("gfs_seamless") == ESP_OK && settings_save_always_on(true) == ESP_OK);
     settings_forecast_model(model, sizeof(model));
