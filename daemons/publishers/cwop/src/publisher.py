@@ -65,6 +65,7 @@ import rain_tracker  # noqa: E402
 import unit_conversion  # noqa: E402
 import daemon_logging  # noqa: E402
 import daemon_status  # noqa: E402
+import daemon_version  # noqa: E402
 
 #: Name used for this daemon's log file, status file, and log lines —
 #: shared as one constant so all three stay in lockstep with each other
@@ -393,7 +394,7 @@ def main(argv=None):
         the daemon could not even start, e.g. due to a config error).
 
     Raises:
-        SystemExit: From argparse, on ``--help`` or an unrecognised argument.
+        SystemExit: From argparse, on ``--help``, ``--version`` or an unrecognised argument.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -411,6 +412,7 @@ def main(argv=None):
         "a station identified by a real ham-radio callsign — see cwop/README.md's "
         "'Station ID and passcode' for when to use this vs. the default -1.",
     )
+    daemon_version.add_version_argument(parser, DAEMON_NAME)
     args = parser.parse_args(argv)
 
     if args.calc_passcode:
@@ -420,7 +422,7 @@ def main(argv=None):
     logger = daemon_logging.DailyRotatingLogger(DAEMON_NAME, log_dir=log_dir())
     status_tracker = daemon_status.StatusTracker(DAEMON_NAME, status_dir=status_dir())
     status_tracker.record_start()
-    logger.info(f"{DAEMON_NAME} starting (pid={os.getpid()})")
+    logger.info(f"{DAEMON_NAME} {daemon_version.VERSION} starting (pid={os.getpid()})")
 
     try:
         cfg = config.load_config()

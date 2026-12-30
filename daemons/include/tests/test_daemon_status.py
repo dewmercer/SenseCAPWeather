@@ -21,6 +21,7 @@ import unittest
 import testutil  # noqa: F401
 
 import daemon_status
+import daemon_version
 
 
 class StatusTrackerTests(unittest.TestCase):
@@ -119,6 +120,34 @@ class FormatReportTests(unittest.TestCase):
         """A None state (daemon has never run) must produce a "no status recorded yet" message."""
         report = daemon_status.format_report("testd", None)
         self.assertIn("no status recorded yet", report)
+
+    def test_version_is_reported_before_the_first_start(self):
+        """A daemon that has never run reports the installed version, with no advice to restart."""
+        for state in (None, daemon_status.StatusTracker._default_state()):
+            report = daemon_status.format_report("testd", state)
+            self.assertIn(f"Version:               {daemon_version.VERSION}", report)
+            self.assertNotIn("restart", report)
+
+    def test_version_is_reported_for_a_current_daemon(self):
+        """A daemon started with the installed version reports just that."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tracker = daemon_status.StatusTracker("testd", status_dir=tmpdir)
+            tracker.record_start()
+            state = daemon_status.load_status(tracker.status_path)
+        self.assertEqual(state["version"], daemon_version.VERSION)
+        self.assertFalse(daemon_status.needs_restart(state))
+        self.assertIn(f"Version:               {daemon_version.VERSION}\n", daemon_status.format_report("testd", state))
+
+    def test_an_older_running_version_says_to_restart(self):
+        """A daemon still running old code reports that version, and the installed one."""
+        state = {"last_started": "2026-12-01T08:00:00-08:00", "version": "0.0.1"}
+        self.assertIn(
+            f"Version:               0.0.1 ({daemon_version.VERSION} is installed: restart the daemon to use it)",
+            daemon_status.format_report("testd", state),
+        )
+        del state["version"]  # As written by a daemon from before versions were recorded.
+        self.assertTrue(daemon_status.needs_restart(state))
+        self.assertIn("unknown (older)", daemon_status.format_report("testd", state))
 
     def test_state_with_no_events_shows_never(self):
         """A freshly-defaulted state must render every unset timestamp/detail field as "never"/"(none)"."""

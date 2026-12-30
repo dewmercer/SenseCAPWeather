@@ -65,6 +65,7 @@ _INCLUDE_SRC_DIR = os.path.normpath(os.path.join(_SCRIPT_DIR, "..", "include", "
 sys.path.insert(0, _INCLUDE_SRC_DIR)
 
 import daemon_status  # noqa: E402
+import daemon_version  # noqa: E402
 
 #: The poller daemon (``daemons/poller/``), shown as the table's first row.
 #: Same shape as each :data:`PUBLISHERS` entry: ``(label, daemon name,
@@ -271,6 +272,8 @@ def summarize(label, daemon_name, env_var, now, is_poller=False):
         dict: Keys ``label``, ``health``, ``service`` (``active/enabled``
         style; ``"not installed"`` when the unit file is missing, which
         only happens with ``--all``; ``"n/a"`` without systemd),
+        ``version`` (the version it last started with, or ``"unknown"``),
+        ``restart`` (True if a different version is installed),
         ``reading`` (age of the newest reading the poller wrote or the
         publisher sent), ``success`` and ``failure`` (age of the last
         successful/failed request), ``requests`` (``succeeded/total``), and
@@ -299,6 +302,8 @@ def summarize(label, daemon_name, env_var, now, is_poller=False):
         "label": label,
         "health": health(active_state, state),
         "service": service,
+        "version": recorded.get("version") or "unknown",
+        "restart": is_installed(daemon_name) and daemon_status.needs_restart(state),
         "reading": age(last_written_time() if is_poller else last_published_time(daemon_name, directory), now),
         "success": age(daemon_status._parse_iso(recorded.get("last_success_time")), now),
         "failure": age(daemon_status._parse_iso(recorded.get("last_failure_time")), now),
@@ -321,6 +326,7 @@ def format_table(rows):
     """
     columns = (
         ("Daemon", "label"),
+        ("Version", "version"),
         ("Health", "health"),
         ("Service", "service"),
         ("Newest reading", "reading"),
@@ -383,6 +389,10 @@ def main(argv=None):
         print("\nLast errors:")
         for row in errors:
             print(f"  {row['label']}: {row['error']}")
+
+    outdated = [row["label"] for row in rows if row["restart"]]
+    if outdated:
+        print(f"\nVersion {daemon_version.VERSION} is installed. Restart to use it: {', '.join(outdated)}")
 
     print("\nDetail for one daemon: bash daemons/poller/scripts/poller-status.sh")
     print("                   or: bash daemons/publishers/<name>/scripts/<name>-publisher-status.sh")

@@ -819,7 +819,7 @@ login is a WARNING, not a failure.
   timestamped and prefixed `SUCCESS` / `FAILURE` / `ERROR` / `WARNING` / `INFO`.
 - All URL requests logged with credentials in the query string masked to `********`
   (`redact_url()`).
-- Status JSON persisted after every state change: last started, last error +
+- Status JSON persisted after every state change: version, last started, last error +
   detail, request counts (handled / succeeded / failed), time since last success /
   failure, and full paths to executable / active log / `.ini` (reported whether or
   not they exist, honouring env overrides).

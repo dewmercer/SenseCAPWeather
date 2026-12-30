@@ -52,6 +52,7 @@ sys.path.insert(0, _INCLUDE_SRC_DIR)
 import config  # noqa: E402  (see sys.path setup above)
 import daemon_logging  # noqa: E402
 import daemon_status  # noqa: E402
+import daemon_version  # noqa: E402
 import ha_discovery  # noqa: E402
 import mqtt_client  # noqa: E402
 
@@ -300,7 +301,7 @@ def main(argv=None):
         the daemon couldn't start (a config error).
 
     Raises:
-        SystemExit: On ``--help`` or unrecognised arguments (from argparse).
+        SystemExit: On ``--help``, ``--version`` or unrecognised arguments (from argparse).
         OSError: If a log, status or state file can't be written.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -310,12 +311,13 @@ def main(argv=None):
         help="Check the data file one time and exit, instead of looping forever. "
         "For manual testing; not used by the systemd unit.",
     )
+    daemon_version.add_version_argument(parser, DAEMON_NAME)
     args = parser.parse_args(argv)
 
     logger = daemon_logging.DailyRotatingLogger(DAEMON_NAME, log_dir=log_dir())
     status_tracker = daemon_status.StatusTracker(DAEMON_NAME, status_dir=status_dir())
     status_tracker.record_start()
-    logger.info(f"{DAEMON_NAME} starting (pid={os.getpid()})")
+    logger.info(f"{DAEMON_NAME} {daemon_version.VERSION} starting (pid={os.getpid()})")
 
     try:
         cfg = config.load_config()
