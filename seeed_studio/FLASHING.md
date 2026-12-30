@@ -240,26 +240,26 @@ Wi-Fi password.
 ### 4. Flash it
 
 Run the command from the directory with the download, and use the version you downloaded in
-place of `1.4.2`. Don't unplug the device until it finishes.
+place of `1.4.3`. Don't unplug the device until it finishes.
 
 **First install**
 
 Indicator:
 
 ```
-esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.4.2-Indicator-full.bin
+esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.4.3-Indicator-full.bin
 ```
 
 reTerminal:
 
 ```
-esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.4.2-reTerminal-E1002-full.bin
+esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.4.3-reTerminal-E1002-full.bin
 ```
 
 7.5-inch kit:
 
 ```
-esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.4.2-7.5inch-kit-full.bin
+esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.4.3-7.5inch-kit-full.bin
 ```
 
 **Update**
@@ -267,19 +267,19 @@ esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.4.
 Indicator:
 
 ```
-esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-1.4.2-Indicator-app.bin
+esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-1.4.3-Indicator-app.bin
 ```
 
 reTerminal:
 
 ```
-esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-1.4.2-reTerminal-E1002-app.bin
+esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-1.4.3-reTerminal-E1002-app.bin
 ```
 
 7.5-inch kit:
 
 ```
-esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-1.4.2-7.5inch-kit-app.bin
+esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-1.4.3-7.5inch-kit-app.bin
 ```
 
 It worked if esptool says **Hash of data verified**. The device then restarts by itself. If the
