@@ -10,15 +10,21 @@
 
 #include <stdio.h>
 #include <string.h>
-#include "../format/measurement.h"
-#include "../format/unit_conversion.h"
-#include "../format/unit_preferences.h"
-#include "../format/rain_accumulation.h"
-#include "../format/trend.h"
-#include "../net/history_cache.h"
-#include "../sensor/onboard_sensor_history.h"
+#include "format/measurement.h"
+#include "format/unit_conversion.h"
+#include "format/unit_preferences.h"
+#include "format/rain_accumulation.h"
+#include "format/trend.h"
+#include "net/history_cache.h"
+#include "sensor/onboard_sensor_history.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
+#include "ui/measurement_icon.h"
+
+// Gap between a tile's title, value and small lines, pixels. Fixed. Less than
+// the theme's 10, so the tallest tile (a title on two lines, and Temperature's
+// three small lines) fits its roughly 140-pixel cell.
+#define TILE_ROW_GAP 4
 
 // Per-tile state stashed in the container's user_data, freed on
 // LV_EVENT_DELETE — dashboard_tileview.c reads measurement_id back out of
@@ -113,6 +119,7 @@ static lv_obj_t *create_container(lv_obj_t *parent)
 {
     lv_obj_t *card = lv_obj_create(parent);
     lv_obj_set_style_pad_all(card, 4, 0);
+    lv_obj_set_style_pad_row(card, TILE_ROW_GAP, 0);
     lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(card, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     return card;
@@ -309,7 +316,7 @@ lv_obj_t *tile_create(lv_obj_t *parent, const sensecap_reading_t *reading)
     memset(data, 0, sizeof(*data));
     strncpy(data->measurement_id, reading->measurement_id, sizeof(data->measurement_id) - 1);
 
-    const char *symbol = measurement_lv_symbol(reading->measurement_id);
+    const char *symbol = measurement_icon(reading->measurement_id);
     data->label_title = lv_label_create(card);
     lv_label_set_text_fmt(data->label_title, "%s  %s", symbol, tr(reading->label));
     style_title_label(data->label_title);

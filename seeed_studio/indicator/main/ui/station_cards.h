@@ -18,7 +18,7 @@
 // Radar card isn't ported: the Indicator has no map tiles or image
 // decoding budget for them (see seeed_studio/indicator/README.md's "Station cards").
 
-// Everything the cards draw from, snapshotted by app_main.c's refresh
+// Everything the cards draw from, snapshotted by dashboard.c's refresh
 // task and handed to dashboard_tileview_set_cards().
 typedef struct {
     // Station position (Sun & Moon, ET₀); the Sun & Moon card is skipped

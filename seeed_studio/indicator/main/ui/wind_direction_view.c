@@ -12,13 +12,13 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../format/i18n.h"
-#include "../format/local_time.h"
-#include "../format/unit_preferences.h"
-#include "../format/wind_arrows.h"
-#include "../format/wind_rose.h"
-#include "../fonts/sensecap_fonts.h"
-#include "../storage/wind_arrow_store.h"
+#include "format/i18n.h"
+#include "format/local_time.h"
+#include "format/unit_preferences.h"
+#include "format/wind_arrows.h"
+#include "format/wind_rose.h"
+#include "fonts/sensecap_fonts.h"
+#include "storage/wind_arrow_store.h"
 
 // How much history the strip covers, seconds. Fixed at 24 hours.
 #define WINDOW_S 86400

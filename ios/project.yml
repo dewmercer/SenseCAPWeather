@@ -27,7 +27,7 @@ settings:
 # Deliberate, documented exception to this repo's "Apple frameworks only,
 # no CocoaPods/SPM packages" rule (see root CLAUDE.md) — the SenseCAP
 # Indicator BLE pairing flow (Settings → Add SenseCAP Indicator, see
-# seeed_studio/indicator/main/net/provisioning.c) needs a client that speaks
+# seeed_studio/shared/weather_core/net/provisioning.c) needs a client that speaks
 # Espressif's protocomm/BLE provisioning protocol (session security
 # handshake, Wi-Fi credential transfer, custom protobuf-free data
 # endpoints). Hand-rolling that from scratch in Swift was considered and

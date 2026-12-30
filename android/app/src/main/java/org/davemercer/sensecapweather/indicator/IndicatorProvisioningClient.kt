@@ -311,7 +311,7 @@ class IndicatorProvisioningClient(private val context: Context) {
         /** Advertised-name prefix of an Indicator in pairing mode. */
         const val DEVICE_PREFIX = "PROV_"
 
-        /** Proof of possession the firmware is built with (seeed_studio/indicator/main/net/provisioning.c). */
+        /** Proof of possession the firmware is built with (seeed_studio/shared/weather_core/net/provisioning.c). */
         const val PROOF_OF_POSSESSION = "abcd1234"
 
         /** The firmware's custom endpoint for SenseCAP credentials. */

@@ -292,8 +292,8 @@ esp_err_t onboard_sensor_init(void)
     }
 
     // 4096-byte stack: this task does no HTTPS/TLS (unlike
-    // app_main.c's network tasks, which need 8192 for exactly that
-    // reason — see app_main.c's start_dashboard_task() doc comment), just
+    // dashboard.c's network tasks, which need 8192 for exactly that
+    // reason — see dashboard.c's start_dashboard_task() doc comment), just
     // UART reads and small fixed-size COBS decodes, matching Seeed's own
     // reference firmware's identical stack size for this same task.
     BaseType_t created = xTaskCreate(rp2040_comm_task, "rp2040_comm", 4096, NULL, tskIDLE_PRIORITY + 2, NULL);

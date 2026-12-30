@@ -74,7 +74,7 @@ NAMES = {"indicator": "SenseCAP Indicator", "reterminal": "reTerminal E1002", "x
 
 # Libraries needing no text here: this project's own code, GCC's runtime (whose
 # exception allows this use), and Tensilica's, whose notice is in SOURCE_NOTICES.
-NO_TEXT = "main gcc stdc++ xt_hal xtensa"
+NO_TEXT = "main weather_core epaper_app gcc stdc++ xt_hal xtensa"
 
 
 def linked(build):
@@ -145,8 +145,8 @@ def main():
     firmware, build = sys.argv[1], pathlib.Path(sys.argv[2])
     objects = linked(build)
     apache = [entry for entry in APACHE if entry[2] in (None, firmware)]
-    # seeed_studio/xiao75/ is built from the reTerminal's sources, so it shares that firmware's entries,
-    # except those about the reTerminal's own screen.
+    # Both e-paper firmwares are built from seeed_studio/shared/epaper_app/, so xiao75 shares the reTerminal's
+    # entries, except those about the reTerminal's own screen.
     shared = [entry for entry in OWN if firmware == "xiao75" and entry[3] == "reterminal" and "Screen settings" not in entry[0]]
     own = [entry for entry in OWN if entry[3] in (None, firmware) or entry in shared]
     known = set(NO_TEXT.split())

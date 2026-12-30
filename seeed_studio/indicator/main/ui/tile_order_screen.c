@@ -12,8 +12,8 @@
 #include <string.h>
 #include "lvgl.h"
 #include "dashboard_tileview.h"
-#include "../storage/tile_order_store.h"
-#include "../net/sensecap_client.h"
+#include "storage/tile_order_store.h"
+#include "net/sensecap_client.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
 

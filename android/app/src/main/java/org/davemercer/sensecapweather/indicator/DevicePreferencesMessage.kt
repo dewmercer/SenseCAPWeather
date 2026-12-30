@@ -17,7 +17,7 @@ import org.json.JSONObject
 /** Tells the two kinds of device that can be paired apart by the name they advertise. */
 object PairableDeviceName {
     /**
-     * How a reTerminal E1002's name starts (NAME_PREFIX in seeed_studio/reterminal/main/app_main.c). The second underscore keeps it
+     * How a reTerminal E1002's name starts (NAME_PREFIX in seeed_studio/shared/epaper_app/setup.c). The second underscore keeps it
      * distinct from an Indicator's "PROV_" and six digits.
      */
     private const val RETERMINAL_PREFIX = "PROV_E1002_"
@@ -40,7 +40,7 @@ object PairableDeviceName {
 
 /**
  * Builds the "sensecap-prefs" message, which gives a reTerminal E1002 this app's display settings, since the device has
- * no settings screen of its own. A port of DevicePreferencesMessage.swift; the firmware's seeed_studio/reterminal/main/model/prefs.c
+ * no settings screen of its own. A port of DevicePreferencesMessage.swift; the firmware's seeed_studio/shared/epaper_app/model/prefs.c
  * reads it. An Indicator is never sent one: its settings are its own.
  */
 object DevicePreferencesMessage {

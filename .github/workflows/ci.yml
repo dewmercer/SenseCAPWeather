@@ -88,18 +88,8 @@ jobs:
             echo "::endgroup::"
           done
 
-  indicator:
-    name: Indicator host tests (C)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - run: bash seeed_studio/indicator/host_tests/run.sh
-
-  reterminal:
-    name: reTerminal host tests (C)
+  displays:
+    name: Display firmware host tests (C)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -107,7 +97,7 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y libcjson-dev
-      - run: bash seeed_studio/reterminal/host_tests/run.sh
+      - run: bash seeed_studio/shared/host_tests/run.sh
 
   android:
     name: Android unit tests

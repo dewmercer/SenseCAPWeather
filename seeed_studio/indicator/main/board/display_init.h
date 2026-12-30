@@ -7,7 +7,7 @@
 #pragma once
 
 #include "esp_err.h"
-#include "../storage/theme_store.h"
+#include "storage/theme_store.h"
 
 // Display/touch bring-up.
 //
@@ -58,7 +58,7 @@ esp_err_t display_init(void);
 // must be wrapped in display_lvgl_lock()/display_lvgl_unlock() — matches
 // Seeed's own lv_port.c's lv_port_sem_take()/lv_port_sem_give(), which
 // this file's boot-crash history (see README.md's "What's stubbed") is
-// exactly what happens when that's skipped: app_main.c's start_dashboard()
+// exactly what happens when that's skipped: dashboard.c's start_dashboard_task()
 // and refresh_task() touch LVGL objects from outside lvgl_task and must
 // take this lock around doing so.
 // Calls made from *inside* an LVGL event callback (touch handlers, an

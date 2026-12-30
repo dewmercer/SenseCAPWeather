@@ -16,6 +16,7 @@ Seeed's own firmware.
 | [`indicator/`](indicator/README.md) | Firmware for the **SenseCAP Indicator**, a 4-inch touchscreen powered over USB. Tested on the device |
 | [`reterminal/`](reterminal/README.md) | Firmware for the **reTerminal E1002**, a 7.3-inch colour e-paper display with a battery. Tested on the device over USB, not yet on its battery |
 | [`xiao75/`](xiao75/README.md) | Firmware for the **7.5-inch black-and-white e-paper kit** (TRMNL 7.5" OG DIY Kit). **Not yet run on the kit** |
+| [`shared/`](shared/README.md) | The code they have in common, and the tests |
 | [`FLASHING.md`](FLASHING.md) | How to install the firmware on any of them from a Mac, a Windows PC or a Linux computer, and how to go back to the original |
 | [`LICENSE`](LICENSE) | The licence for everything in this directory, apart from third-party parts |
 | [`NOTICE`](NOTICE) | The notices that must accompany every copy |
@@ -36,23 +37,22 @@ You need a SenseCAP weather station that already reports to your SenseCAP accoun
 
 - All three are written in C for the ESP32-S3 processor, with ESP-IDF 5.3.5. The Indicator also
   needs [Seeed's board-support code](FLASHING.md#3-get-the-source), which isn't included here.
-- **The reTerminal compiles some of the Indicator's sources in place:** `net/`, `format/` and
-  `storage/` in `indicator/main/`.
-- **The kit is the reTerminal's firmware built for another board.** `xiao75/` holds only its
-  screen driver and build files, and compiles the rest from the other two directories.
-- So after changing the Indicator's shared sources, build all three. After changing the
-  reTerminal's, build the kit too.
-- The tests run on any computer with a C compiler. The reTerminal's cover the kit too, and
-  need cJSON's source, which comes with ESP-IDF. From the root of the repository:
+- **All three use [`shared/weather_core/`](shared/README.md)**, for SenseCAP, Wi-Fi, saved
+  settings, calculations and translations. Build all three after changing it.
+- **The reTerminal and the kit are the same app**, in
+  [`shared/epaper_app/`](shared/README.md). Their own directories hold only the screen
+  driver, pins and build files. Build both after changing it.
+- The tests run on any computer with a C compiler. Most need cJSON's source, which comes with
+  ESP-IDF. From the root of the repository:
 
   ```
-  bash seeed_studio/indicator/host_tests/run.sh
-  bash seeed_studio/reterminal/host_tests/run.sh
+  bash seeed_studio/shared/host_tests/run.sh
   ```
 
 ### Adding another display
 
-Give it its own directory here, and add it to this README and to
+Give it its own directory here ([an e-paper board](shared/README.md#adding-an-e-paper-board)
+needs little more than a screen driver), and add it to this README and to
 [FLASHING.md](FLASHING.md). The flashing guide must cover every display in this directory: the
 table of differences, how it connects on each system, the commands to back up, install and
 update it, its build directory, how to go back to its original firmware, and anything particular

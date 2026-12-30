@@ -12,7 +12,7 @@
 #include "esp_system.h"
 #include "fonts/sensecap_fonts.h"
 #include "format/i18n.h"
-#include "net/wifi_link.h"
+#include "net/wifi.h"
 #include "storage/credentials_store.h"
 
 // ESP_LOG tag for this file.
@@ -38,7 +38,7 @@ static void back_btn_cb(lv_event_t *e)
 static void erase_btn_cb(lv_event_t *e)
 {
     (void)e;
-    esp_err_t err = wifi_link_forget();
+    esp_err_t err = wifi_forget();
     if (err != ESP_OK) ESP_LOGE(TAG, "erasing the Wi-Fi network: %s", esp_err_to_name(err));
     err = credentials_store_clear();
     if (err != ESP_OK) ESP_LOGE(TAG, "erasing the SenseCAP details: %s", esp_err_to_name(err));

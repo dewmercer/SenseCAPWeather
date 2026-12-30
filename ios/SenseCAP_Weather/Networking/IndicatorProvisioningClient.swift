@@ -11,7 +11,7 @@ import Foundation
 import ESPProvision
 
 /// One SenseCAP Indicator discovered over BLE while it's in provisioning
-/// mode — seeed_studio/indicator/main/net/provisioning.c's `build_service_name()`
+/// mode — seeed_studio/shared/weather_core/net/provisioning.c's `build_service_name()`
 /// advertises it as "PROV_xxxxxx", where xxxxxx is the last 3 bytes of
 /// the device's Wi-Fi station MAC address in hex (so it stays unique
 /// across multiple Indicators without needing user input to tell them
@@ -32,7 +32,7 @@ struct DiscoveredIndicator: Identifiable {
 /// Tells the two kinds of device that can be paired apart by the name they advertise.
 enum PairableDeviceName {
     /// How a reTerminal E1002's name starts (NAME_PREFIX in
-    /// seeed_studio/reterminal/main/app_main.c). The second underscore keeps it distinct
+    /// seeed_studio/shared/epaper_app/setup.c). The second underscore keeps it distinct
     /// from an Indicator's "PROV_" and six digits.
     private static let reTerminalPrefix = "PROV_E1002_"
 
@@ -92,7 +92,7 @@ enum IndicatorProvisioningError: LocalizedError {
 /// role `WatchConnectivityManager` plays for the paired Apple Watch, just
 /// over BLE instead of WatchConnectivity (see seeed_studio/indicator/README.md's
 /// "Credential provisioning" for the full design, and
-/// seeed_studio/indicator/main/net/provisioning.c for the device-side counterpart to
+/// seeed_studio/shared/weather_core/net/provisioning.c for the device-side counterpart to
 /// this file).
 ///
 /// Built on Espressif's own ESPProvision SDK (added as a Swift Package —
@@ -114,7 +114,7 @@ enum IndicatorProvisioningError: LocalizedError {
 @MainActor
 @Observable
 final class IndicatorProvisioningClient: NSObject {
-    /// Must match seeed_studio/indicator/main/net/provisioning.c's
+    /// Must match seeed_studio/shared/weather_core/net/provisioning.c's
     /// `build_service_name()` — every Indicator in provisioning mode
     /// advertises a BLE device name starting with this prefix, which is
     /// how `ESPProvisionManager.searchESPDevices()` tells "an Indicator

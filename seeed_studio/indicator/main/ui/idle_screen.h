@@ -7,7 +7,7 @@
 #pragma once
 
 #include <stdbool.h>
-#include "../storage/screen_timeout_store.h"
+#include "storage/screen_timeout_store.h"
 
 // Full-screen "inactivity" display — after a user-configurable timeout
 // (see idle_screen_set_timeout() below; 10 seconds by default) with no
@@ -43,7 +43,7 @@
 // anything worth showing) would let the idle-watching timer capture that
 // placeholder as "the screen to restore," which the very first real
 // touch would then incorrectly restore instead of the dashboard. See
-// app_main.c's start_dashboard_task(), which calls this right after its
+// dashboard.c's start_dashboard_task(), which calls this right after its
 // own lv_scr_load(s_dashboard).
 // Takes no arguments.
 // Returns: nothing (void). Must be called from the LVGL task, or with

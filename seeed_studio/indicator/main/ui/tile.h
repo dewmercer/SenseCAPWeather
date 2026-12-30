@@ -7,9 +7,9 @@
 #pragma once
 
 #include "lvgl.h"
-#include "../net/sensecap_client.h"
-#include "../net/air_quality_client.h"
-#include "../sensor/onboard_sensor.h"
+#include "net/sensecap_client.h"
+#include "net/air_quality_client.h"
+#include "sensor/onboard_sensor.h"
 
 // One reading's tile content — label, icon, formatted value — mirrors
 // TileView.swift. Values are converted into the user's currently-selected
@@ -37,7 +37,7 @@
 lv_obj_t *tile_create(lv_obj_t *parent, const sensecap_reading_t *reading);
 
 // Updates an existing tile's displayed value/timestamp in place (called
-// on each 5-minute refresh — see app_main.c) rather than recreating it,
+// on each 5-minute refresh — see dashboard.c) rather than recreating it,
 // to avoid a visible flicker/rebuild of the whole tileview every cycle.
 //
 // tile: an lv_obj_t* previously returned by tile_create() — not

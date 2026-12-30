@@ -12,12 +12,12 @@
 #include "lvgl.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
-#include "../net/sensecap_client.h"
-#include "../net/history_cache.h"
-#include "../sensor/onboard_sensor_history.h"
-#include "../format/measurement.h"
-#include "../format/rain_accumulation.h"
-#include "../format/unit_preferences.h"
+#include "net/sensecap_client.h"
+#include "net/history_cache.h"
+#include "sensor/onboard_sensor_history.h"
+#include "format/measurement.h"
+#include "format/rain_accumulation.h"
+#include "format/unit_preferences.h"
 #include "wind_direction_view.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
@@ -419,7 +419,7 @@ static void chart_scroll_cb(lv_event_t *e)
 // Quality reading, or a local sample for an onboard-sensor reading —
 // already happened separately, in the background (net/history_cache.h's
 // history_cache_refresh() or sensor/onboard_sensor_history.h's
-// onboard_sensor_history_sample(), both called from app_main.c's
+// onboard_sensor_history_sample(), both called from dashboard.c's
 // refresh_timer_cb()/refresh_task()).
 //
 // Raw SenseCAP/Open-Meteo values span wildly different magnitudes
@@ -718,7 +718,7 @@ void history_chart_show(const char *measurement_id)
     // network fetch) or sensor/onboard_sensor_history.h's
     // onboard_sensor_history_sample() (an onboard-sensor reading, a
     // local sample — see is_onboard above) — both called from
-    // app_main.c's refresh_timer_cb()/refresh_task() on the same
+    // dashboard.c's refresh_timer_cb()/refresh_task() on the same
     // 5-minute cadence as the dashboard tiles. This just shows whatever
     // the right source already has cached, instantly, with no loading
     // delay, regardless of which one that is.

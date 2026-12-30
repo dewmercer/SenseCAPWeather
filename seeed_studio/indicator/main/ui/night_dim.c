@@ -10,8 +10,8 @@
 #include <time.h>
 #include "lvgl.h"
 #include "idle_screen.h"
-#include "../board/backlight.h"
-#include "../format/local_time.h"
+#include "board/backlight.h"
+#include "format/local_time.h"
 
 // How often the night window is re-checked, in milliseconds: 30 seconds,
 // so dimming starts/ends within half a minute of the hour.
