@@ -1,0 +1,30 @@
+{
+  "folders": [
+    {
+      "name": "SenseCAP Indicator",
+      "path": "indicator"
+    },
+    {
+      "name": "reTerminal E1002",
+      "path": "reterminal"
+    },
+    {
+      "name": "7.5-inch kit",
+      "path": "xiao75"
+    },
+    {
+      "name": "Shared code",
+      "path": "shared"
+    }
+  ],
+  "settings": {
+    "idf.flashType": "UART",
+    "cmake.configureOnOpen": false
+  },
+  "extensions": {
+    "recommendations": [
+      "espressif.esp-idf-extension",
+      "ms-vscode.cpptools"
+    ]
+  }
+}

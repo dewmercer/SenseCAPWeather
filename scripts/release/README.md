@@ -19,8 +19,8 @@ anything. You publish them, with the release notes in `notes/`, as below.
 They're written to `build/release/<version>/`, which is gitignored. The
 version is `MARKETING_VERSION` in `macos/project.yml`, and the script
 stops if `<Version>` in the Windows `.csproj`, `versionName` in
-`android/app/build.gradle.kts` or `PROJECT_VER` in
-`seeed_studio/indicator/CMakeLists.txt`, `seeed_studio/reterminal/CMakeLists.txt` or `seeed_studio/xiao75/CMakeLists.txt`
+`android/app/build.gradle.kts` or `CONFIG_APP_PROJECT_VER` in
+`seeed_studio/indicator/sdkconfig.defaults`, `seeed_studio/reterminal/sdkconfig.defaults` or `seeed_studio/xiao75/sdkconfig.defaults`
 doesn't match it.
 
 ## One-time setup: the Android release key
@@ -78,8 +78,8 @@ in `macos/project.yml`), which notarization requires. The export uses
 1. Set the new version in `macos/project.yml` (`MARKETING_VERSION`, both
    targets), `ios/project.yml`, `windows/SenseCAP_Weather/SenseCAP_Weather.csproj`
    (`<Version>`), `android/app/build.gradle.kts` (`versionName`, and raise
-   `versionCode` by one), `seeed_studio/indicator/CMakeLists.txt`,
-   `seeed_studio/reterminal/CMakeLists.txt` and `seeed_studio/xiao75/CMakeLists.txt` (`PROJECT_VER`), and
+   `versionCode` by one), `seeed_studio/indicator/sdkconfig.defaults`,
+   `seeed_studio/reterminal/sdkconfig.defaults` and `seeed_studio/xiao75/sdkconfig.defaults` (`CONFIG_APP_PROJECT_VER`), and
    commit.
 2. Write `notes/v<version>.md`.
 3. Build:

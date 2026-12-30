@@ -10,6 +10,7 @@ them. Each firmware compiles them from here.
 | [`epaper_app/`](epaper_app) | reTerminal and 7.5-inch kit | The whole e-paper app: its loop, updates, setup screen, pages, buttons, battery and sleep |
 | [`host_tests/`](host_tests) | | The tests, which run on any computer with a C compiler |
 | `esp_idf_version.cmake` | All three | Stops the build on a version of ESP-IDF that's too old or too new |
+| `version_check.cmake` | All three | Warns when the version being built isn't the one in `sdkconfig.defaults` |
 | `epaper_project.cmake` | reTerminal and 7.5-inch kit | The build settings those two share |
 
 ## What may use what

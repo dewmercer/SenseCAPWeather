@@ -14,7 +14,7 @@
 # v5.1.x, not any lower or higher," its examples/indicator_basis actually
 # builds clean under the locally-installed v5.3.5 (see this project's
 # build log) — so this accepts ">=5.1,<6.0" rather than that narrower,
-# apparently-stale range. 5.3.5 is the only version built and tested. 6.x is
+# apparently-stale range. 5.3.5 is the version to use; 5.5.4 builds but hasn't run on a device. 6.x is
 # refused because it fails to build: see ../README.md's "Toolchain".
 # lvgl 8.3 matches
 # components/lvgl/lvgl.h's LVGL_VERSION_MAJOR/MINOR in that same repo,

@@ -1,7 +1,7 @@
 # seeed_studio/indicator/CMakeLists.txt
 # Purpose:
 #   Top-level ESP-IDF project file for the Indicator firmware: locates Seeed's board-support
-#   components, silences their warnings, sets the firmware version and declares the project.
+#   components, silences their warnings and declares the project.
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
@@ -9,7 +9,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 # Standard ESP-IDF top-level project file. Requires ESP-IDF v5.1 or later, but
-# not v6.x (built and verified locally against v5.3.5), on $IDF_PATH / a sourced
+# not v6.x (the devices run v5.3.5 builds; v5.5.4 also builds), on $IDF_PATH / a sourced
 # export.sh.
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/../shared/esp_idf_version.cmake)
@@ -28,6 +28,11 @@ if(DEFINED ENV{SENSECAP_INDICATOR_BSP_DIR})
 else()
     set(EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../../SenseCAP_Indicator_ESP32/components)
 endif()
+if(NOT EXISTS "${EXTRA_COMPONENT_DIRS}/bsp")
+    message(FATAL_ERROR "Seeed's board-support code isn't at ${EXTRA_COMPONENT_DIRS}. Clone "
+        "https://github.com/Seeed-Solution/SenseCAP_Indicator_ESP32 beside this repository, or set "
+        "SENSECAP_INDICATOR_BSP_DIR to its components directory. See seeed_studio/FLASHING.md.")
+endif()
 # The code shared with the other displays. Not epaper_app, which is beside it.
 list(APPEND EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../shared/weather_core
                                  ${CMAKE_CURRENT_LIST_DIR}/../shared/device_web)
@@ -45,10 +50,12 @@ set(EXCLUDE_COMPONENTS LoRaWAN)
 # than patching vendored, not-ours files.
 add_compile_options(-w)
 
-# Firmware version, embedded in the app image (esp_app_get_description()'s
-# `version`, logged at boot); without it ESP-IDF stamps a `git describe`
-# string. Matches the other platforms' app version. Must be set before
-# project().
-set(PROJECT_VER "1.4.3")
-
 project(sensecap_weather_indicator)
+include(${CMAKE_CURRENT_LIST_DIR}/../shared/version_check.cmake)
+
+# Four of Seeed's components pass a few pointers of slightly the wrong type. ESP-IDF
+# 5.5's compiler makes that an error even with -w, where 5.3's only warned.
+foreach(component bsp i2c_devices lora radio_drivers)
+    idf_component_get_property(library ${component} COMPONENT_LIB)
+    target_compile_options(${library} PRIVATE $<$<COMPILE_LANGUAGE:C>:-Wno-error=incompatible-pointer-types>)
+endforeach()
