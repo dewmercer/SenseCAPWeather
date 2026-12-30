@@ -142,8 +142,8 @@
     <string name="guide_privacy">Your credentials are kept on your own devices, and only sent to SenseCAP to fetch your station\'s readings.</string>
     <string name="a11y_wind_rose">Wind rose, last %1$s</string>
     <string name="about">About</string>
-    <string name="add_indicator_footer">Pair a SenseCAP Indicator or reTerminal E1002 to show your station\'s readings on it.</string>
-    <string name="add_sensecap_indicator_or_reterminal">Add SenseCAP Indicator or reTerminal</string>
+    <string name="add_indicator_footer">Pair a SenseCAP Indicator or ePaper display to show your station\'s readings on it.</string>
+    <string name="add_sensecap_indicator_or_epaper_display">Add SenseCAP Indicator or ePaper Display</string>
     <string name="air_quality">Air Quality</string>
     <string name="alert_area">Area: %1$s</string>
     <string name="alert_from">From %1$s</string>
@@ -177,9 +177,9 @@
     <string name="indicator_could_not_connect">The connection failed.</string>
     <string name="indicator_credentials_rejected">The device rejected the SenseCAP credentials: %1$s</string>
     <string name="indicator_disconnected">Disconnected before pairing finished.</string>
-    <string name="indicator_make_sure">Make sure your SenseCAP Indicator or reTerminal E1002 is powered on and showing its setup screen.</string>
+    <string name="indicator_make_sure">Make sure your SenseCAP Indicator or ePaper display is powered on and showing its setup screen.</string>
     <string name="indicator_no_response">no response</string>
-    <string name="indicator_permission_needed">To find a SenseCAP Indicator or reTerminal nearby, allow this app to use Bluetooth.</string>
+    <string name="indicator_permission_needed">To find a SenseCAP Indicator or ePaper display nearby, allow this app to use Bluetooth.</string>
     <string name="indicator_wifi_failed">The device could not join that Wi-Fi network: %1$s</string>
     <string name="indicator_will_join">%1$s will join this network to reach SenseCAP.</string>
     <string name="issued_by">Issued by %1$s</string>
@@ -297,4 +297,10 @@
     <string name="source_open_meteo">Air quality, and forecasts outside the US or from a chosen model (CC BY 4.0)</string>
     <string name="source_rainviewer">Radar imagery</string>
     <string name="source_osm">Map data © OpenStreetMap contributors</string>
+    <string name="wifi_network">Wi-Fi Network</string>
+    <string name="choose_a_network">Choose a Network</string>
+    <string name="other_network">Other Network…</string>
+    <string name="looking_for_networks">Looking for networks…</string>
+    <string name="networks_not_found">Could not get a list of networks. Rescan, or enter the network’s name.</string>
+    <string name="networks_found_by_device">These are the networks the device found. It can only use 2.4 GHz networks.</string>
 </resources>

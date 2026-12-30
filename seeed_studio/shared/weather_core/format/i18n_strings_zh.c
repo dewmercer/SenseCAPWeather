@@ -269,9 +269,9 @@ const i18n_chinese_t I18N_CHINESE_STRINGS[] = {
     // 湿度
     {"Humidity",
      "\346\271\277\345\272\246"},
-    // 在手机上的 SenseCAP Weather 应用中选择“Add SenseCAP Indicator or reTerminal”，然后选择 %s。
-    {"In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s.",
-     "\345\234\250\346\211\213\346\234\272\344\270\212\347\232\204 SenseCAP Weather \345\272\224\347\224\250\344\270\255\351\200\211\346\213\251\342\200\234Add SenseCAP Indicator or reTerminal\342\200\235\357\274\214\347\204\266\345\220\216\351\200\211\346\213\251 %s\343\200\202"},
+    // 在手机上的 SenseCAP Weather 应用中选择“Add SenseCAP Indicator or ePaper Display”，然后选择 %s。
+    {"In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or ePaper Display, then pick %s.",
+     "\345\234\250\346\211\213\346\234\272\344\270\212\347\232\204 SenseCAP Weather \345\272\224\347\224\250\344\270\255\351\200\211\346\213\251\342\200\234Add SenseCAP Indicator or ePaper Display\342\200\235\357\274\214\347\204\266\345\220\216\351\200\211\346\213\251 %s\343\200\202"},
     // 室内 CO2
     {"Indoor CO2",
      "\345\256\244\345\206\205 CO2"},

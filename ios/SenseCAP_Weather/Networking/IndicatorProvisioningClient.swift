@@ -7,6 +7,7 @@
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
+import CoreBluetooth
 import Foundation
 import ESPProvision
 
@@ -165,6 +166,14 @@ final class IndicatorProvisioningClient: NSObject {
     /// call's completion handler has fired yet.
     private(set) var isScanning = false
 
+    /// Longest wait for a display's list of Wi-Fi networks, in seconds. A
+    /// search takes about 3; the SDK never answers if the connection drops
+    /// during one.
+    private static let networkSearchTimeout = 20
+
+    /// The device with an open, secure connection, or nil.
+    private var connectedDevice: ESPDevice?
+
     /// Starts a BLE scan for advertising Indicators, replacing whatever
     /// was in `discovered` from any previous scan. Safe to call again
     /// once a scan completes (e.g. a pull-to-refresh on `AddIndicatorView`).
@@ -205,10 +214,78 @@ final class IndicatorProvisioningClient: NSObject {
         isScanning = false
     }
 
+    /// Asks a device which Wi-Fi networks it can see, connecting to it first
+    /// if need be. It stays connected, for `provision` or another search:
+    /// call `disconnect()` when finished with it.
+    /// - Parameter indicator: The discovered device to ask.
+    /// - Returns: The networks' names, strongest first; empty if it found none.
+    /// - Throws: `IndicatorProvisioningError.connectionFailed` if the device
+    ///   can't be reached or doesn't answer in time, or `CancellationError`
+    ///   if the task was cancelled.
+    func searchNetworks(with indicator: DiscoveredIndicator) async throws -> [String] {
+        let device = indicator.device
+        do {
+            try await ensureConnected(device)
+            let found = try await findAccessPoints(device)
+            try Task.checkCancellation()
+            return WiFiNetworkList.names(from: found)
+        } catch {
+            disconnect()
+            throw error
+        }
+    }
+
+    /// Closes the connection, if there is one. The device then waits to be
+    /// paired again.
+    func disconnect() {
+        connectedDevice?.disconnect()
+        connectedDevice = nil
+    }
+
+    /// Connects, unless this device already is.
+    /// - Parameter device: The device to connect to.
+    /// - Throws: As `connect(_:)`, or `CancellationError` if the task was
+    ///   cancelled meanwhile.
+    private func ensureConnected(_ device: ESPDevice) async throws {
+        if connectedDevice === device { return }
+        disconnect()
+        device.bleDelegate = ConnectionWatcher { [weak self] in
+            Task { @MainActor [weak self] in self?.connectedDevice = nil }
+        }
+        try await connect(device)
+        connectedDevice = device
+        try Task.checkCancellation() // the caller then disconnects
+    }
+
+    /// Runs one search for Wi-Fi networks on a device.
+    /// - Parameter device: The connected device.
+    /// - Returns: Every access point it found.
+    /// - Throws: `IndicatorProvisioningError.connectionFailed` if the search
+    ///   fails or takes longer than `networkSearchTimeout`.
+    private func findAccessPoints(_ device: ESPDevice) async throws -> [FoundAccessPoint] {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[FoundAccessPoint], Error>) in
+            let resume = ResumeOnce(continuation)
+            // `@Sendable` for the same reason as in `connect(_:)`.
+            device.scanWifiList { @Sendable networks, error in
+                if let networks {
+                    resume.resume(returning: networks.map { FoundAccessPoint(name: $0.ssid, signal: Int($0.rssi)) })
+                } else if let error, case .emptyResultCount = error {
+                    resume.resume(returning: [])
+                } else {
+                    resume.resume(throwing: IndicatorProvisioningError.connectionFailed(error?.localizedDescription ?? ""))
+                }
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(Self.networkSearchTimeout))
+                resume.resume(throwing: IndicatorProvisioningError.connectionFailed(""))
+            }
+        }
+    }
+
     /// Carries out the full pairing handshake with `indicator`, in the
     /// order net/provisioning.c's `provisioning_start_ble()` doc comment
-    /// requires: connect (session security handshake, gated by
-    /// `proofOfPossession`), THEN send SenseCAP credentials to the custom
+    /// requires: connect if `searchNetworks(with:)` hasn't already (session
+    /// security handshake, gated by `proofOfPossession`), THEN send SenseCAP credentials to the custom
     /// endpoint, THEN send Wi-Fi credentials. That order matters — once
     /// Wi-Fi provisioning succeeds the device tears down its entire
     /// protocomm service (the custom endpoint included) and reboots
@@ -223,12 +300,17 @@ final class IndicatorProvisioningClient: NSObject {
     /// - Throws: `IndicatorProvisioningError` if any stage fails.
     func provision(_ credentials: Credentials, ssid: String, passPhrase: String, to indicator: DiscoveredIndicator) async throws {
         let device = indicator.device
-        try await connect(device)
-        if PairableDeviceName.isReTerminal(indicator.name) {
-            await sendPreferences(to: device)
+        do {
+            try await ensureConnected(device)
+            if PairableDeviceName.isReTerminal(indicator.name) {
+                await sendPreferences(to: device)
+            }
+            try await sendCredentials(credentials, to: device)
+            try await provisionWiFi(ssid: ssid, passPhrase: passPhrase, on: device)
+        } catch {
+            disconnect() // so that another attempt starts afresh
+            throw error
         }
-        try await sendCredentials(credentials, to: device)
-        try await provisionWiFi(ssid: ssid, passPhrase: passPhrase, on: device)
     }
 
     /// Runs `ESPDevice.connect()`'s security handshake to completion.
@@ -383,6 +465,35 @@ final class IndicatorProvisioningClient: NSObject {
             }
         }
     }
+}
+
+/// Tells `IndicatorProvisioningClient` when a device's connection has closed.
+/// The SDK keeps treating the session as open afterwards.
+private final class ConnectionWatcher: ESPBLEDelegate {
+    /// Called when the connection closes, on whichever thread the SDK uses.
+    private let onClosed: @Sendable () -> Void
+
+    /// - Parameter onClosed: Called when the connection closes.
+    init(onClosed: @escaping @Sendable () -> Void) {
+        self.onClosed = onClosed
+    }
+
+    /// `ESPBLEDelegate` callback: nothing to do, as `connect(_:)` waits for the secure session.
+    func peripheralConnected() {}
+
+    /// `ESPBLEDelegate` callback: the connection closed.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth device (unused).
+    ///   - error: Why, or nil if the app closed it (unused).
+    func peripheralDisconnected(peripheral: CBPeripheral, error: Error?) {
+        onClosed()
+    }
+
+    /// `ESPBLEDelegate` callback: nothing to do, as `connect(_:)` reports it.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth device (unused).
+    ///   - error: Why (unused).
+    func peripheralFailedToConnect(peripheral: CBPeripheral?, error: Error?) {}
 }
 
 /// Wraps a non-`Sendable` value (an `ESPDevice`/`[ESPDevice]?` here — a

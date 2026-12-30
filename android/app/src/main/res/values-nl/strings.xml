@@ -128,8 +128,8 @@
     <string name="guide_privacy">Je inloggegevens blijven op je eigen apparaten en worden alleen naar SenseCAP gestuurd om de metingen van je station op te halen.</string>
     <string name="a11y_wind_rose">Windroos, afgelopen %1$s</string>
     <string name="about">Over</string>
-    <string name="add_indicator_footer">Koppel een SenseCAP Indicator of reTerminal E1002 om de metingen van je station erop te tonen.</string>
-    <string name="add_sensecap_indicator_or_reterminal">SenseCAP Indicator of reTerminal toevoegen</string>
+    <string name="add_indicator_footer">Koppel een SenseCAP Indicator of ePaper-display om de metingen van je station erop te tonen.</string>
+    <string name="add_sensecap_indicator_or_epaper_display">SenseCAP Indicator of ePaper-display toevoegen</string>
     <string name="air_quality">Luchtkwaliteit</string>
     <string name="alert_area">Gebied: %1$s</string>
     <string name="alert_from">Vanaf %1$s</string>
@@ -163,9 +163,9 @@
     <string name="indicator_could_not_connect">De verbinding is mislukt.</string>
     <string name="indicator_credentials_rejected">Het apparaat heeft de SenseCAP-inloggegevens geweigerd: %1$s</string>
     <string name="indicator_disconnected">Verbinding verbroken voordat het koppelen klaar was.</string>
-    <string name="indicator_make_sure">Zorg dat je SenseCAP Indicator of reTerminal E1002 aan staat en het instelscherm toont.</string>
+    <string name="indicator_make_sure">Zorg dat je SenseCAP Indicator of ePaper-display aan staat en het instelscherm toont.</string>
     <string name="indicator_no_response">geen antwoord</string>
-    <string name="indicator_permission_needed">Sta deze app toe Bluetooth te gebruiken om een SenseCAP Indicator of reTerminal in de buurt te vinden.</string>
+    <string name="indicator_permission_needed">Sta deze app toe Bluetooth te gebruiken om een SenseCAP Indicator of ePaper-display in de buurt te vinden.</string>
     <string name="indicator_wifi_failed">Het apparaat kon geen verbinding maken met dat wifinetwerk: %1$s</string>
     <string name="indicator_will_join">%1$s maakt verbinding met dit netwerk om SenseCAP te bereiken.</string>
     <string name="issued_by">Uitgegeven door %1$s</string>
@@ -283,4 +283,10 @@
     <string name="source_open_meteo">Luchtkwaliteit en voorspellingen buiten de VS of van een gekozen model (CC BY 4.0)</string>
     <string name="source_rainviewer">Radarbeelden</string>
     <string name="source_osm">Kaartgegevens © OpenStreetMap-bijdragers</string>
+    <string name="wifi_network">Wifinetwerk</string>
+    <string name="choose_a_network">Kies een netwerk</string>
+    <string name="other_network">Ander netwerk…</string>
+    <string name="looking_for_networks">Netwerken zoeken…</string>
+    <string name="networks_not_found">De lijst met netwerken kon niet worden opgehaald. Zoek opnieuw of voer de naam van het netwerk in.</string>
+    <string name="networks_found_by_device">Dit zijn de netwerken die het apparaat heeft gevonden. Het kan alleen 2,4GHz-netwerken gebruiken.</string>
 </resources>

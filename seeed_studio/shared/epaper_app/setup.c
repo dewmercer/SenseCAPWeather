@@ -103,7 +103,7 @@ _Noreturn void setup_run(const board_t *board, bool can_cancel, void (*show)(voi
         char text[320];
         ESP_LOGE(TAG, "setup network: %s", esp_err_to_name(err));
         snprintf(text, sizeof(text),
-                 tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."),
+                 tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or ePaper Display, then pick %s."),
                  name);
         pages_draw_notice(tr(board->profile->set_up), text);
     }

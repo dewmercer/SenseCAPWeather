@@ -459,7 +459,7 @@ Indicator all mirror:
   CoreLocation fix; the only place the app asks for location permission.
 - **Settings** (⋯) — Appearance (Light/Dark/System via `@AppStorage("appTheme")` +
   a `.id(theme)` hierarchy rebuild to defeat a `UIPageViewController`
-  trait-collection bug), Units, "Add SenseCAP Indicator or reTerminal", "Change Device /
+  trait-collection bug), Units, "Add SenseCAP Indicator or ePaper Display", "Change Device /
   Credentials".
 
 ### SenseCAPClient contract

@@ -529,11 +529,13 @@ credentials AND this app's own SenseCAP credentials
    the phone apps list it as "SenseCAP Indicator (xxxxxx)")
    and registers a custom protocomm endpoint (`"sensecap-creds"`) alongside
    the component's own built-in Wi-Fi-config endpoint. The iOS app's
-   Settings screen has an "Add SenseCAP Indicator or reTerminal" row
+   Settings screen has an "Add SenseCAP Indicator or ePaper Display" row
    (`ios/SenseCAP_Weather/Views/AddIndicatorView.swift`) that scans for
    `PROV_`-prefixed BLE devices, connects (gated by a proof-of-possession
    string both sides hardcode — see `PROVISIONING_POP`/
-   `IndicatorProvisioningClient.proofOfPossession`), sends this app's
+   `IndicatorProvisioningClient.proofOfPossession`), asks the device for the
+   Wi-Fi networks it can see (`wifi_provisioning`'s own `prov-scan`
+   endpoint, so no firmware code here), sends this app's
    already-saved SenseCAP credentials (Keychain App ID/API Key,
    `UserDefaults` EUI) to the custom endpoint as JSON
    (`{device_eui, api_id, api_key, language}` — `language` is the app's

@@ -215,7 +215,7 @@ the gear button.
 - **Tile Order:** drag tiles into the order you want (on Android, move them
   with the up and down arrows), and switch off any you don't need. **Reset
   to Default** brings them all back.
-- **Add SenseCAP Indicator or reTerminal:** pair one of those displays
+- **Add SenseCAP Indicator or ePaper Display:** pair one of those displays
   (iPhone and Android).
 - **Change Device / Credentials:** clears the saved credentials so you can
   enter new ones, for example to switch to a different station. It also
@@ -229,7 +229,7 @@ the gear button.
   licences.
 
 The Mac app has the same Settings, from the **⋯** button in its toolbar
-(apart from Add SenseCAP Indicator or reTerminal).
+(apart from the one that pairs a display).
 
 ## The SenseCAP Indicator
 
@@ -244,10 +244,14 @@ To set it up:
 1. On first start, the Indicator offers a choice of setup methods. Choose
    **Pair with Phone**.
 2. On your iPhone, open SenseCAP Weather, tap **⋯**, then **Add SenseCAP
-   Indicator or reTerminal**. On Android, tap the gear button, then **Add
-   SenseCAP Indicator or reTerminal**, and allow **Nearby devices** when asked.
-3. Pick **SenseCAP Indicator** from the list, then enter the Wi-Fi network and
-   password it should use. The six characters after its name tell two Indicators apart.
+   Indicator or ePaper Display**. On Android, tap the gear button, then **Add
+   SenseCAP Indicator or ePaper Display**, and allow **Nearby devices** when asked.
+3. Pick **SenseCAP Indicator** from the list. The six characters after its name
+   tell two Indicators apart.
+4. Choose the Wi-Fi network it should use, and enter its password. The list shows
+   the networks the Indicator itself can see, and it can only use 2.4 GHz ones. Tap
+   **Rescan** to look again, or choose **Other Network…** to type a name, for
+   example of a hidden network.
 
 The phone sends the Wi-Fi details, your SenseCAP credentials and your
 language to the Indicator over an encrypted Bluetooth connection. The
@@ -293,7 +297,7 @@ and troubleshooting.
 
 To set it up, wait for the setup screen, then choose either way:
 
-- **With the phone app:** follow steps 2 and 3 above and pick **reTerminal
+- **With the phone app:** follow steps 2 to 4 above and pick **reTerminal
   E1002** from the list. It uses the units, tile order, forecast source and
   wind-arrow setting of the phone that paired it.
 - **With just a browser:** scan the first QR code on the screen to join the

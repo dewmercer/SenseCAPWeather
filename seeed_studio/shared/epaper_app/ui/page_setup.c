@@ -51,7 +51,7 @@ void pages_draw_setup(const setup_context_t *c)
                      "this network has no internet, stay connected."));
     gfx_rect(LEFT, 420, width, 1, INK_BLACK);
     snprintf(text, sizeof(text),
-             tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."), c->device);
+             tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or ePaper Display, then pick %s."), c->device);
     const int label = gfx_text_width(&FONT_15, tr("Or with the app:")) + 10;
     gfx_text(LEFT, 444, &FONT_15, INK_RED, ALIGN_LEFT, tr("Or with the app:"));
     gfx_text_wrap(LEFT + label, 444, width - label, 2, &FONT_15, INK_BLACK, ALIGN_LEFT, text);

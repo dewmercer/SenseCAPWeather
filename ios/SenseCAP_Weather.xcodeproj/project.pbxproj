@@ -116,6 +116,7 @@
 		6A6A606A70BE2BC2D0147544 /* CredentialsStoreSharingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BFCC906AF893F08DC7CEBE8 /* CredentialsStoreSharingTests.swift */; };
 		6AA42EF1EAF08BB99075C673 /* SeverityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F25B896F414F3732D321E8D /* SeverityBadge.swift */; };
 		6B21242F98148A5D585F731E /* ForecastServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5A8749FBB255714942871C9 /* ForecastServiceTests.swift */; };
+		6C43B43AC8D10527E8BDB11C /* WiFiNetworkList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D0877DBE280AD6A9A3D939 /* WiFiNetworkList.swift */; };
 		6D2AE66EA17B84E757586624 /* UnitConversionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B52B604B9D464792CBD814 /* UnitConversionTests.swift */; };
 		6DC5106D9DAFCABAD743E1EA /* Credentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CEF3C81FF8B0821DB61BFBE /* Credentials.swift */; };
 		6F8326AF640BDF0088FA0CC1 /* HistoryChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C6F933E061A7B7A65CC9408 /* HistoryChartView.swift */; };
@@ -146,6 +147,7 @@
 		8AA83369D93681CC598CF90F /* ForecastModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C3175769C52683B02EC4463 /* ForecastModel.swift */; };
 		8BB19B333D86D28EBE90D3B9 /* WidgetConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E82AF7981B09064C63CF6E /* WidgetConfig.swift */; };
 		8BB5BFC75EAC14FD83D6FECB /* Astronomy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DD2A49301381B9DEA10B74 /* Astronomy.swift */; };
+		8CF2C95F6BFF2902475C3AFE /* WiFiNetworkList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D0877DBE280AD6A9A3D939 /* WiFiNetworkList.swift */; };
 		8F90CEDDB82D3D0EE8E86885 /* RainAccumulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BAD293A3AD8914D5868577B /* RainAccumulation.swift */; };
 		92F1DE66613A24494C85C08D /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4CEB6045C1811427D240E0 /* AppTheme.swift */; };
 		933EFA1B659BDE49841FE7C8 /* Trend.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3BFF57199BEAB3EBC082655 /* Trend.swift */; };
@@ -191,6 +193,7 @@
 		C2FC171F2EEB1CAEFA1774D8 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52AF11DCD8624574C9207363 /* AppTheme.swift */; };
 		C30284C00BF827BB2E0B1BF1 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F834664BBA3936B3B45C4FA /* Reading.swift */; };
 		C33F4CE1FD74A2F06F5220C1 /* AirQualityRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1E0E9C1892232103A124EC /* AirQualityRowView.swift */; };
+		C6AEDAB49BBD98981FD84EA7 /* WiFiNetworkListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B023A1920147181418563DFF /* WiFiNetworkListTests.swift */; };
 		C6DA10995FE46279C97ABDE9 /* SenseCAPClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17E0FD7DFA4D7C8E82E7F1B0 /* SenseCAPClientTests.swift */; };
 		C77D509FBAAD00DC9FE18339 /* UnitPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 637551BE58D137429A65CE48 /* UnitPreferences.swift */; };
 		C83CBDF034FF2484C11B80F2 /* StationStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 737DC0555DC56914831ECD85 /* StationStatus.swift */; };
@@ -435,6 +438,7 @@
 		AD75060105FD1BD5914D5014 /* SharedCredentialsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedCredentialsStoreTests.swift; sourceTree = "<group>"; };
 		AF44095B9EFBCEAA612F3BA9 /* LocationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationProvider.swift; sourceTree = "<group>"; };
 		AFF8C650ED07E373F344A26C /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		B023A1920147181418563DFF /* WiFiNetworkListTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiNetworkListTests.swift; sourceTree = "<group>"; };
 		B198A26BC568ECFBA80F404A /* NWSAlertsClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NWSAlertsClient.swift; sourceTree = "<group>"; };
 		B307742F0E8BB482CC16C9E7 /* AppThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppThemeTests.swift; sourceTree = "<group>"; };
 		B49E6716D2D55C985985220B /* AstronomyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AstronomyTests.swift; sourceTree = "<group>"; };
@@ -444,6 +448,7 @@
 		BF70EB8A54B860F21E52B2FA /* KeychainStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStoreTests.swift; sourceTree = "<group>"; };
 		C3DE222D409AA52F0270089C /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		C4454A4445ECCCD16437047F /* Forecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Forecast.swift; sourceTree = "<group>"; };
+		C5D0877DBE280AD6A9A3D939 /* WiFiNetworkList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiNetworkList.swift; sourceTree = "<group>"; };
 		C70C9EFD923CC979AAA657C6 /* Measurement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Measurement.swift; sourceTree = "<group>"; };
 		C78321E894BF896B4F9E944B /* Severity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Severity.swift; sourceTree = "<group>"; };
 		CC8B1FD32DBFCABB9E650357 /* TileMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileMetrics.swift; sourceTree = "<group>"; };
@@ -554,6 +559,7 @@
 				17E0FD7DFA4D7C8E82E7F1B0 /* SenseCAPClientTests.swift */,
 				1E0C4A89FD5F908BBEDB2149 /* SenseCAPModelsTests.swift */,
 				0556CD2C36C50D0E1A8C7E5C /* WatchConnectivityManagerTests.swift */,
+				B023A1920147181418563DFF /* WiFiNetworkListTests.swift */,
 			);
 			path = Networking;
 			sourceTree = "<group>";
@@ -628,6 +634,7 @@
 				299849A558B838F798896C6D /* RainViewerClient.swift */,
 				2A0C60F287EE6B80ABE5B4B9 /* SenseCAPClient.swift */,
 				977188432EF5E6FD758B9AB9 /* SenseCAPModels.swift */,
+				C5D0877DBE280AD6A9A3D939 /* WiFiNetworkList.swift */,
 			);
 			path = Networking;
 			sourceTree = "<group>";
@@ -1288,6 +1295,7 @@
 				7D5401C361A778BFE9E42EFE /* UnitConversion.swift in Sources */,
 				231FAC66933FC852332D6DFE /* UnitPreferences.swift in Sources */,
 				2487BEC35BE81BEFAB058BAA /* WatchConnectivityManager.swift in Sources */,
+				6C43B43AC8D10527E8BDB11C /* WiFiNetworkList.swift in Sources */,
 				B1ABD830CAACBD576AABB150 /* WidgetConfig.swift in Sources */,
 				EB8518210B95C4EAE3F30954 /* WindArrows.swift in Sources */,
 				3FBB15762390C81B63DFC512 /* WindDirectionViews.swift in Sources */,
@@ -1333,6 +1341,7 @@
 				1A48E23C1A1EAA22EDF9D58F /* TrendTests.swift in Sources */,
 				6D2AE66EA17B84E757586624 /* UnitConversionTests.swift in Sources */,
 				5B81E9AAF3FA44A2C44A8AC3 /* WatchConnectivityManagerTests.swift in Sources */,
+				C6AEDAB49BBD98981FD84EA7 /* WiFiNetworkListTests.swift in Sources */,
 				D78E3C61CFAEE7C086DF24F2 /* WidgetConfigTests.swift in Sources */,
 				4DD08D7867FFD04F46D028B7 /* WindArrowsTests.swift in Sources */,
 				7247D8A987450473FD337558 /* WindRoseCardDisplayTests.swift in Sources */,
@@ -1378,6 +1387,7 @@
 				4EB13215469D8C2025D9E341 /* UnitConversion.swift in Sources */,
 				C77D509FBAAD00DC9FE18339 /* UnitPreferences.swift in Sources */,
 				D466B143711DA28AB0A70AFA /* WeatherWidget.swift in Sources */,
+				8CF2C95F6BFF2902475C3AFE /* WiFiNetworkList.swift in Sources */,
 				8BB19B333D86D28EBE90D3B9 /* WidgetConfig.swift in Sources */,
 				973A9835094961F1AC0752DB /* WindArrows.swift in Sources */,
 				143EB9CD0088C9162C569439 /* WindRose.swift in Sources */,

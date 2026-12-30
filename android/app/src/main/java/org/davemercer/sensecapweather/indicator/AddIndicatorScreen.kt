@@ -14,18 +14,28 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SettingsInputAntenna
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -83,7 +94,7 @@ fun AddIndicatorScreen(onBack: () -> Unit) {
         WiFiStep(client, indicator, onBack = { selected = null }, onComplete = onBack)
         return
     }
-    SubPage(stringResource(R.string.add_sensecap_indicator_or_reterminal), onBack) { modifier ->
+    SubPage(stringResource(R.string.add_sensecap_indicator_or_epaper_display), onBack) { modifier ->
         Column(modifier) {
             when {
                 !granted -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -123,19 +134,44 @@ fun AddIndicatorScreen(onBack: () -> Unit) {
  * @param onBack returns to the device list.
  * @param onComplete called after pairing succeeds.
  */
-/** The Wi-Fi step for one Indicator. */
 @Composable
 private fun WiFiStep(client: IndicatorProvisioningClient, indicator: DiscoveredIndicator, onBack: () -> Unit, onComplete: () -> Unit) {
     val app = LocalContext.current.applicationContext as SenseCAPApplication
-    var ssid by remember { mutableStateOf("") }
+    var networks by remember { mutableStateOf(emptyList<String>()) } // strongest first
+    var choice by remember { mutableStateOf<WiFiNetworkChoice>(WiFiNetworkChoice.Undecided) }
+    var typedName by remember { mutableStateOf("") } // used when choice is Other
+    var searches by remember { mutableIntStateOf(0) } // raised by Rescan
+    var searching by remember { mutableStateOf(true) }
     var password by remember { mutableStateOf("") }
     var pairing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val ssid = choice.ssid(typedName)
+    LaunchedEffect(searches) {
+        searching = true
+        networks = try {
+            client.searchNetworks(indicator)
+        } catch (_: IndicatorProvisioningException) {
+            emptyList() // a name can still be typed
+        }
+        choice = choice.afterSearch(networks)
+        searching = false
+    }
+    DisposableEffect(client) { onDispose { client.disconnect() } }
     SubPage(indicator.displayName, onBack) { modifier ->
-        Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(ssid, { ssid = it }, Modifier.fillMaxWidth(), enabled = !pairing, singleLine = true,
-                label = { Text(stringResource(R.string.wifi_network_name)) }, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
+        Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NetworkMenu(networks, choice, enabled = !searching && !pairing) { choice = it }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton({ searches++ }, enabled = !searching && !pairing) {
+                    Text(stringResource(if (searching) R.string.looking_for_networks else R.string.rescan))
+                }
+                if (searching) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+            Caption(stringResource(if (!searching && networks.isEmpty()) R.string.networks_not_found else R.string.networks_found_by_device))
+            if (choice == WiFiNetworkChoice.Other) {
+                OutlinedTextField(typedName, { typedName = it }, Modifier.fillMaxWidth(), enabled = !pairing, singleLine = true,
+                    label = { Text(stringResource(R.string.wifi_network_name)) }, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
+            }
             OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), enabled = !pairing, singleLine = true,
                 label = { Text(stringResource(R.string.wifi_password)) }, visualTransformation = PasswordVisualTransformation())
             Caption(stringResource(R.string.indicator_will_join, indicator.displayName))
@@ -161,7 +197,7 @@ private fun WiFiStep(client: IndicatorProvisioningClient, indicator: DiscoveredI
                         }
                     }
                 },
-                enabled = ssid.isNotEmpty() && !pairing,
+                enabled = ssid.isNotEmpty() && !pairing && !searching, // the connection can't carry a search as well
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (pairing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.pair))
@@ -175,5 +211,37 @@ private fun WiFiStep(client: IndicatorProvisioningClient, indicator: DiscoveredI
             text = { Text(it) },
             confirmButton = { TextButton({ error = null }) { Text(stringResource(android.R.string.ok)) } },
         )
+    }
+}
+
+/**
+ * The menu of Wi-Fi networks, ending with one for typing another name.
+ * @param networks the names to offer.
+ * @param choice what's chosen now.
+ * @param enabled whether it can be opened.
+ * @param onChoose called with the new choice.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NetworkMenu(networks: List<String>, choice: WiFiNetworkChoice, enabled: Boolean, onChoose: (WiFiNetworkChoice) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val text = when (choice) {
+        WiFiNetworkChoice.Undecided -> stringResource(R.string.choose_a_network)
+        is WiFiNetworkChoice.Listed -> choice.name
+        WiFiNetworkChoice.Other -> stringResource(R.string.other_network)
+    }
+    ExposedDropdownMenuBox(open && enabled, { open = it }) {
+        OutlinedTextField(
+            text, {}, Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled).fillMaxWidth(),
+            enabled = enabled, readOnly = true, singleLine = true, label = { Text(stringResource(R.string.wifi_network)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open && enabled) },
+        )
+        ExposedDropdownMenu(open && enabled, { open = false }) {
+            networks.forEach { name ->
+                DropdownMenuItem({ Text(name) }, { open = false; onChoose(WiFiNetworkChoice.Listed(name)) })
+            }
+            if (networks.isNotEmpty()) HorizontalDivider()
+            DropdownMenuItem({ Text(stringResource(R.string.other_network)) }, { open = false; onChoose(WiFiNetworkChoice.Other) })
+        }
     }
 }

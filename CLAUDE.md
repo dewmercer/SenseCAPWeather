@@ -137,7 +137,7 @@ Firmware for the SenseCAP Indicator hardware (ESP32-S3 + RP2040 touchscreen disp
 - Configure + build (from a shell with ESP-IDF's `export.sh` sourced): `cd seeed_studio/indicator && idf.py set-target esp32s3 && idf.py build`.
 - Flash + monitor over USB: `idf.py -p <PORT> flash monitor`.
 - Run the host tests, which cover all three displays (calculations, translations, Wi-Fi, saved settings, network clients and the e-paper pages) with the host's C compiler: `bash seeed_studio/shared/host_tests/run.sh [DIRECTORY]`. They need cJSON's source, from ESP-IDF or `libcjson-dev`; with `DIRECTORY`, the e-paper pages are saved there as PNGs.
-- Full layout, verified build notes, scope, and the credential-provisioning design (an iOS-side "Add SenseCAP Indicator or reTerminal" pairing flow, not on-device text entry) are in [seeed_studio/indicator/README.md](seeed_studio/indicator/README.md).
+- Full layout, verified build notes, scope, and the credential-provisioning design (an iOS-side "Add SenseCAP Indicator or ePaper Display" pairing flow, not on-device text entry) are in [seeed_studio/indicator/README.md](seeed_studio/indicator/README.md).
 
 ## Commands (reTerminal implementation)
 

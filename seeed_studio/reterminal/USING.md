@@ -84,7 +84,7 @@ the page.
 
 1. Make sure the reTerminal is showing its setup screen, and that Bluetooth is on.
 2. In SenseCAP Weather, tap **⋯** (iPhone and iPad) or the gear button (Android), then **Add
-   SenseCAP Indicator or reTerminal**. On Android, allow **Nearby devices** when asked.
+   SenseCAP Indicator or ePaper Display**. On Android, allow **Nearby devices** when asked.
 3. Pick **reTerminal E1002**. The six characters after its name match the ones on its screen.
 4. Enter the Wi-Fi network and password the reTerminal should use, then tap **Pair**.
 

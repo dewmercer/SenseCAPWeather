@@ -312,7 +312,7 @@ int main(int argc, char **argv)
 
     char text[256];
     i18n_set_language(I18N_FR);
-    snprintf(text, sizeof(text), tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or reTerminal, then pick %s."), "reTerminal E1002 (A1B2C3)");
+    snprintf(text, sizeof(text), tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or ePaper Display, then pick %s."), "reTerminal E1002 (A1B2C3)");
     pages_draw_notice(tr("Set Up reTerminal E1002"), text);
     save("notice-setup");
     return 0;
