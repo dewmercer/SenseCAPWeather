@@ -35,7 +35,9 @@ You need a SenseCAP weather station that already reports to your SenseCAP accoun
 
 ## Working on the code
 
-- All three are written in C for the ESP32-S3 processor, with ESP-IDF 5.3.5. The Indicator also
+- All three are written in C for the ESP32-S3 processor, with ESP-IDF.
+  **Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
+  Use 5.3.5, the version the devices run. The Indicator also
   needs [Seeed's board-support code](FLASHING.md#3-get-the-source), which isn't included here.
 - **All three use [`shared/weather_core/`](shared/README.md)**, for SenseCAP, Wi-Fi, saved
   settings, calculations and translations, and [`shared/device_web/`](shared/README.md#device_web),

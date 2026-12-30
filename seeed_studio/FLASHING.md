@@ -314,9 +314,11 @@ as in [Connect the device](#connect-the-device). It can't make a backup.
 
 ### 1. Install ESP-IDF 5.3.5
 
-ESP-IDF is Espressif's development kit, and it includes its own esptool. **Use version 5.3.5.**
-5.5.4 also builds all three, but hasn't been tried on a device, and other 5.x versions are untested.
-Version 6 is refused, because the firmware doesn't build with it.
+ESP-IDF is Espressif's development kit, and it includes its own esptool. **Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
+The build stops straight away on any other version.
+
+**Use 5.3.5,** the version the devices run. 5.5.4 also builds all three, but hasn't been tried on a
+device, and other 5.x versions are untested.
 
 It needs a few gigabytes of disk space. Its directory, and this repository's, must not have
 spaces in their paths.
@@ -446,8 +448,8 @@ commands below are in the Command Palette (**View → Command Palette**).
    - **All three and the code they share:** **File → Open Workspace from File**, then
      `seeed_studio/seeed_studio.code-workspace`. Choose the one to build with **ESP-IDF: Pick a
      Workspace Folder**.
-3. Choose ESP-IDF 5.3.5 with **ESP-IDF: Select Current ESP-IDF Version**, once for each firmware. The
-   build refuses 6.0 and later. If 5.3.5 isn't listed, install it with **ESP-IDF: Open ESP-IDF
+3. Choose ESP-IDF 5.3.5 with **ESP-IDF: Select Current ESP-IDF Version**, once for each firmware. Only
+   5.x is supported: the build refuses 6.0 and later. If 5.3.5 isn't listed, install it with **ESP-IDF: Open ESP-IDF
    Installation Manager**. The extension doesn't list copies of ESP-IDF installed any other way.
 4. Run **ESP-IDF: Build Your Project**. You don't need to set the target.
 5. To flash, run **ESP-IDF: Select Port to Use**, then **ESP-IDF: Build, Flash and Start a Monitor on

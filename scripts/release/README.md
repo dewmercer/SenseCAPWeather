@@ -36,7 +36,7 @@ defaulting to Android Studio's bundled one).
 
 ## One-time setup: the Indicator toolchain
 
-The Indicator build needs ESP-IDF v5.3.5 and Seeed's
+The Indicator build needs ESP-IDF v5.3.5 (only 5.x is supported, not 6.x) and Seeed's
 `SenseCAP_Indicator_ESP32` board-support repo, set up as in
 [seeed_studio/indicator/README.md](../../seeed_studio/indicator/README.md)'s "Toolchain". The
 script looks for ESP-IDF at `IDF_PATH` (default `~/esp/esp-idf`) and the

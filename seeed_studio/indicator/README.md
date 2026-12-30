@@ -135,6 +135,8 @@ never the display" caveat as everything else added this session.
 
 ## Toolchain
 
+**Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
+
 ESP-IDF v5.3.5 + LVGL 8.3 (matching the vendored LVGL copy in the
 `SenseCAP_Indicator_ESP32` repo referenced below). `main/idf_component.yml`
 accepts `idf: ">=5.1,<6.0"` (6.x doesn't build; see below) rather than the top-level

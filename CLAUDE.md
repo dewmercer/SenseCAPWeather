@@ -131,7 +131,7 @@ All Gradle commands run from `android/` with `JAVA_HOME` set to Android Studio's
 
 **Keep `seeed_studio/FLASHING.md` covering every port in `seeed_studio/`.** When adding a port, or changing how one is connected, flashed, backed up or named in releases, update the guide in the same change; [seeed_studio/README.md](seeed_studio/README.md#adding-another-display)'s "Adding another display" lists what it must cover.
 
-Each firmware (`indicator/`, `reterminal/`, `xiao75/`) is a separate ESP-IDF project that needs only `shared/` beside it; in VS Code open its directory, or `seeed_studio/seeed_studio.code-workspace` for all of them. The version is `CONFIG_APP_PROJECT_VER` in each `sdkconfig.defaults` (menuconfig: Application manager). **An existing `sdkconfig` keeps its old version**, so after a bump delete it or change it in menuconfig; the build warns. The ESP-IDF extension writes machine-specific settings to `.vscode/settings.json`, so that file is ignored: never commit it.
+**Only ESP-IDF 5.x is supported (5.1 or later; use 5.3.5). 6.x doesn't work, and the build refuses it.** Each firmware (`indicator/`, `reterminal/`, `xiao75/`) is a separate ESP-IDF project that needs only `shared/` beside it; in VS Code open its directory, or `seeed_studio/seeed_studio.code-workspace` for all of them. The version is `CONFIG_APP_PROJECT_VER` in each `sdkconfig.defaults` (menuconfig: Application manager). **An existing `sdkconfig` keeps its old version**, so after a bump delete it or change it in menuconfig; the build warns. The ESP-IDF extension writes machine-specific settings to `.vscode/settings.json`, so that file is ignored: never commit it.
 
 Firmware for the SenseCAP Indicator hardware (ESP32-S3 + RP2040 touchscreen display), living in `seeed_studio/indicator/`. Unlike the other platform targets, it depends on an external prerequisite that isn't part of this repo: Seeed's own `SenseCAP_Indicator_ESP32` reference firmware repo, cloned as a sibling directory, for its board-support code (display/touch/RP2040-link bring-up) — see [seeed_studio/indicator/README.md](seeed_studio/indicator/README.md)'s "Toolchain" for why that isn't vendored in here instead.
 
@@ -143,7 +143,7 @@ Firmware for the SenseCAP Indicator hardware (ESP32-S3 + RP2040 touchscreen disp
 
 ## Commands (reTerminal implementation)
 
-Firmware for Seeed's reTerminal E1002 (ESP32-S3, 7.3" six-colour e-paper, battery), in `seeed_studio/reterminal/`. ESP-IDF 5.3.5 only; no board-support repo. Its `main/` holds only the board: the app is `seeed_studio/shared/epaper_app/`. Tested on hardware over USB, not yet on battery.
+Firmware for Seeed's reTerminal E1002 (ESP32-S3, 7.3" six-colour e-paper, battery), in `seeed_studio/reterminal/`. ESP-IDF 5.x only (use 5.3.5); no board-support repo. Its `main/` holds only the board: the app is `seeed_studio/shared/epaper_app/`. Tested on hardware over USB, not yet on battery.
 
 - Build: `cd seeed_studio/reterminal && idf.py set-target esp32s3 && idf.py build`. Flash: `idf.py -p <PORT> flash monitor` (back up the original firmware first; see its README).
 - Host tests: `bash seeed_studio/shared/host_tests/run.sh [DIRECTORY]`, which also draws every page.
