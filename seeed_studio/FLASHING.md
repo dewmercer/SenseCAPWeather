@@ -434,6 +434,28 @@ idf.py -p <PORT> flash monitor
 `monitor` shows the device's log once it restarts. Press **Ctrl+]** to leave it. Then
 [set the device up](#5-set-it-up).
 
+### Use Docker
+
+With [Docker](https://docs.docker.com/get-started/get-docker/) you can build without installing
+ESP-IDF. [Get the source](#3-get-the-source), then, from the root of this repository:
+
+```
+bash seeed_studio/docker_build.sh reterminal
+```
+
+Use `indicator`, `reterminal` or `xiao75`, or leave the name out to build all three. The first time,
+it downloads Espressif's image of ESP-IDF 5.3.5, which takes several gigabytes. On Windows, run it
+in WSL.
+
+The result is in the firmware's `build-docker` directory. The script always uses the settings in
+`sdkconfig.defaults`, and doesn't touch a build you've made any other way. It doesn't flash: Docker
+on a Mac or Windows PC can't normally reach USB devices. To flash, install
+[esptool](#1-install-esptool), then run this from `build-docker`:
+
+```
+python -m esptool --chip esp32s3 -p <PORT> write_flash @flash_args
+```
+
 ### Use Visual Studio Code
 
 Each firmware is an ESP-IDF project of its own, and works with Espressif's

@@ -48,6 +48,8 @@ You need a SenseCAP weather station that already reports to your SenseCAP accoun
 - **Each firmware is a separate ESP-IDF project** with its own settings and build directory, and needs
   only `shared/` beside it. In VS Code, open a firmware's directory, or `seeed_studio.code-workspace` for
   everything; see [Use Visual Studio Code](FLASHING.md#use-visual-studio-code).
+- **To build without installing ESP-IDF,** use [Docker](FLASHING.md#use-docker):
+  `bash seeed_studio/docker_build.sh`. GitHub builds all three this way for every pull request.
 - The tests run on any computer with a C compiler. Most need cJSON's source, which comes with
   ESP-IDF. From the root of the repository:
 
@@ -63,7 +65,8 @@ needs little more than a screen driver), and add it to this README and to
 table of differences, how it connects on each system, the commands to back up, install and
 update it, its build directory, how to go back to its original firmware, and anything particular
 to it under Troubleshooting. Add it to `seeed_studio.code-workspace` and
-`shared/.vscode/c_cpp_properties.json` too, and give it a `.vscode/` like the others'. If it hasn't been run on the device, say so there.
+`shared/.vscode/c_cpp_properties.json` too, and give it a `.vscode/` like the others'.
+Add it to `docker_build.sh` and the `firmware` job in `.github/workflows/ci.yml` as well. If it hasn't been run on the device, say so there.
 
 ## Licence
 
