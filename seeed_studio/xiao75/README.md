@@ -65,23 +65,23 @@ esptool.py --chip esp32s3 -p <PORT> read_flash 0x0 0x1000000 xiao75-original.bin
 Then `idf.py -p <PORT> flash monitor`. A sleeping device isn't on USB: hold
 **BOOT** on the XIAO, press **RESET**, let go of BOOT, and then flash.
 
-Tests are the reTerminal's, which run everything for both boards:
-`bash seeed_studio/reterminal/host_tests/run.sh [DIRECTORY]`. This kit's pages are saved in
+The tests run everything for both e-paper boards:
+`bash seeed_studio/shared/epaper_app/host_tests/run.sh [DIRECTORY]`. This kit's pages are saved in
 `DIRECTORY/xiao75`.
 
 ## How it differs inside
 
-`main/` holds the screen driver; everything else is compiled from
-`../reterminal/main` and `../indicator/main`, with `BOARD_XIAO75` defined. **A
-change to those files must be built for every firmware that uses them.**
+`main/main.c` only starts the application, which is in
+[`shared/epaper_app/`](../shared/README.md), the same as the reTerminal's. What's
+particular to this kit is in `components/epaper_board/board/`:
 
 | Difference | Where |
 |---|---|
-| Pins | `seeed_studio/reterminal/main/board/board_pins.h` |
-| Screen | `main/board/epd_uc8179.c`: full redraws only, no grey levels |
-| Power | `seeed_studio/reterminal/main/board/power.c` |
-| Text | `seeed_studio/reterminal/main/model/device_text.h` |
-| Drawing | Every ink but white and yellow prints black (`gfx_ink_black()`) |
+| Pins | `board_pins.h` |
+| Screen | `epd_uc8179.c`: full redraws only, no grey levels |
+| Power | `board.c`: only sees a computer on USB, not a charger |
+| Text, and Always On | `board_config.h` |
+| Drawing | Every ink but white and yellow prints black (`gfx_ink_black()` in `shared/epaper_app/ui/gfx.c`) |
 
 ## To check on a device
 

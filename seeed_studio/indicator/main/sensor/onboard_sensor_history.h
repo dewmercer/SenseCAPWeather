@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "esp_err.h"
-#include "../net/sensecap_client.h" // sensecap_history_point_t
+#include "net/sensecap_client.h" // sensecap_history_point_t
 
 // Local, on-device rolling 24-hour history for the four onboard sensor
 // readings (see sensor/onboard_sensor.h) — CO2, TVOC, indoor

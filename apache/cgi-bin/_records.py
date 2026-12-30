@@ -24,7 +24,7 @@ Today's still-running day is never stored; the caller passes its summary in
 makes), so today can set a record as it happens.
 
 The native apps (Models/RecordsStore.swift, Models/RecordsStore.cs) and the
-Indicator (seeed_studio/indicator/main/data/records.c) port this module.
+Indicator (seeed_studio/shared/weather_core/format/day_records.c) port this module.
 """
 import datetime
 import json

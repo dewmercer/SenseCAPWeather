@@ -597,7 +597,7 @@ erases the Wi-Fi network and SenseCAP credentials after a confirmation, and
 restarts into the setup screen. The dashboard appears even with no Wi-Fi, so
 this always works, including after the Wi-Fi password changes.
 
-**Staying connected.** `net/wifi_link.c` retries for as long as the device
+**Staying connected.** `net/wifi.c` retries for as long as the device
 runs: ten attempts straight after each other, then after 5, 10, 20 and 40
 seconds, then every minute (`net/retry.c`).
 
@@ -608,7 +608,7 @@ been chosen on the setup screen. A random code shown on the screen would fix
 this, but the phone apps would have to ask for it.
 
 Either way, the Indicator stores what it receives in NVS
-(`main/storage/credentials_store.c` for SenseCAP credentials — the ESP32
+(`storage/credentials_store.c` for SenseCAP credentials — the ESP32
 flash key-value store, the natural analog to Keychain/`UserDefaults`
 here — and the ESP-IDF Wi-Fi driver's own NVS-backed `WIFI_STORAGE_FLASH`
 for Wi-Fi credentials) and never needs onboarding UI of its own beyond
@@ -757,7 +757,7 @@ showing no data:
    server error — it silently filtered out every real (year-2020s) point
    because they all sorted after its own bogus "now". Fixed by syncing
    over NTP (`esp_netif_sntp_init`/`_sync_wait`) right after Wi-Fi
-   connects, in a new `sync_time()` in `app_main.c`.
+   connects, now in `net/time_sync.c`.
 10. **Response buffers too small for real history payloads.** A real
     measured 24h/limit=288 SenseCAP response ran ~23.7KB and a 30d/
     limit=360 response ~29.6KB (Open-Meteo's 30d air-quality history ran
@@ -930,7 +930,7 @@ directly: "Change the code so that history data is continuously fetched
 in the same way the tiles update. Tapping on a tile should display the
 latest fetched data without doing a new fetch." Now `net/history_cache.c`
 holds a PSRAM-backed cache (same PSRAM-not-static-DRAM reasoning as
-`net/sensecap_client.c`'s `RESPONSE_BUF_SIZE` — see "Fixed after first
+`net/http.c`'s reply buffer — see "Fixed after first
 hardware test" above), keyed by measurement_id (plus the `"air_quality"`
 sentinel), refreshed by `app_main.c`'s `refresh_task()` right after it
 updates the dashboard tiles — same background task, same 5-minute
@@ -1007,17 +1007,14 @@ refreshing on every LVGL tick for no visible benefit (seconds aren't
 shown).
 
 Shown in the station's own local timezone, not UTC — originally shown in
-UTC only (this app's whole process is pinned to `"UTC0"` for
-`net/http_time.c`'s ISO-8601 parsing, and that pin can't change without
-breaking every reading's timestamp and every history fetch's time
-window), then changed after the fact: "The time and date are currently
+UTC only (this app's whole process runs in UTC), then changed after the fact: "The time and date are currently
 being displayed in UTC. Change it to be displayed in devices current
 time zone." `format/local_time.h`'s `local_time_now()` is how: it adds a
 cached UTC-offset-in-seconds to `time(NULL)` and hands the *result* to
 the same `localtime_r()`/`strftime()` calls that used to just format UTC
 directly — the process's own notion of "now" (and everything else that
 depends on it: `net/sensecap_client.c`'s history time windows,
-`app_main.c`'s NTP-sync log line) is never touched, only what gets shown
+`net/time_sync.c`'s log line) is never touched, only what gets shown
 on screen. The offset itself comes from
 `air_quality_client_fetch_utc_offset_seconds()` (Open-Meteo's
 `timezone=auto` parameter, by the station's own registered SenseCAP
@@ -1027,10 +1024,10 @@ then hourly, so the clock follows daylight saving time and a position added
 later is picked up. It's deliberately a separate, minimal request rather
 than adding `timezone=auto` to the existing Air Quality fetches, which
 would have silently shifted their own `time`/`hourly.time` fields into
-local wall time and broken `http_time_parse_open_meteo()`'s
-UTC-only assumption.
+local wall time and broken `iso_time_utc()`'s UTC-only
+assumption.
 
-Separately, `app_main.c`'s `sync_time()` now explicitly pins the
+Separately, `net/time_sync.c` explicitly pins the
 underlying NTP client's resync interval to 1 hour via
 `esp_sntp_set_sync_interval()`, and logs every sync (not just the first)
 through an `esp_sntp_config_t.sync_cb` callback — requested directly:
@@ -1272,12 +1269,12 @@ screen back to the first page.
 **No radar.** The Indicator has neither a map library nor the PNG-decoding
 and memory budget for animated tile layers, so the Radar card isn't ported.
 
-**Host tests.** `host_tests/run.sh` builds `host_tests/test_format.c`
+**Host tests.** `shared/weather_core/host_tests/run.sh` builds `test_format.c`
 against the `format/` maths modules and `format/i18n.c` with the host's C
 compiler (no ESP-IDF),
 and checks the same reference values as the Swift and C# suites:
 ```
-bash seeed_studio/indicator/host_tests/run.sh
+bash seeed_studio/shared/weather_core/host_tests/run.sh
 ```
 
 Status: flashed to and verified on hardware. The first flash crashed on
@@ -1314,7 +1311,7 @@ stays in English; re-pairing from the phone changes the language.
   it — are unchanged. `create_card()`/`add_row()`/`add_note()` in
   `ui/station_cards.c` and `add_category()` in `ui/settings_screen.c`
   translate their text themselves.
-- **The table.** `format/i18n_strings.c` lists every string with its
+- **The table.** `format/i18n_strings.c`, in `shared/weather_core/`, lists every string with its
   seven translations, sorted by `strcmp()` on the English text, since
   `tr()` binary-searches it. Its translations were produced alongside
   the other platforms' (same wording for the same strings), but the file
@@ -1353,6 +1350,7 @@ seeed_studio/indicator/
   README.md
   CMakeLists.txt              — top-level project file; EXTRA_COMPONENT_DIRS
                                  points at the sibling SenseCAP_Indicator_ESP32 clone
+                                 and at ../shared/weather_core
   sdkconfig.defaults           — pinned board/IDF config (target: esp32s3)
   partitions.csv                — flash partition table (app + nvs + phy_init)
   main/
@@ -1365,26 +1363,6 @@ seeed_studio/indicator/
       display_init.c/.h        — bsp_board_init() + this app's LVGL v8 port layer
       backlight.c/.h           — LEDC PWM on the backlight pin (see "Brightness
                                   and night dimming" above)
-    net/
-      http_time.c/.h           — shared ISO-8601/Open-Meteo timestamp parsing
-      sensecap_client.c/.h     — view_latest_telemetry_data / list_telemetry_data /
-                                  view_devices / view_device_running_status over
-                                  HTTPS + Basic auth — mirrors
-                                  SenseCAPClient.swift / _common.py's fetch_sensecap
-      air_quality_client.c/.h  — Open-Meteo air-quality fetch — mirrors
-                                  AirQualityClient.swift / _air_quality.py; also the
-                                  one-off local-timezone-offset lookup (see
-                                  "Date/time display" above)
-      history_cache.c/.h       — PSRAM-backed 24h-history cache, refreshed on the
-                                  same 5-minute cadence as the tiles (see "History
-                                  is fetched continuously, not on tap" above)
-      retry.c/.h               — when to retry Wi-Fi and repeat slow-changing
-                                  lookups (pure; host-tested)
-      wifi_link.c/.h           — the Wi-Fi connection: staying joined, and
-                                  trying a network before saving it
-      provisioning.c/.h        — BLE Wi-Fi + SenseCAP credential pairing via
-                                  ESP-IDF's wifi_provisioning component (see
-                                  "Credential provisioning" above)
     sensor/
       cobs.c/.h                 — Consistent Overhead Byte Stuffing codec, ported
                                   from Seeed's reference firmware (see "Onboard
@@ -1398,46 +1376,13 @@ seeed_studio/indicator/
                                   not net/history_cache.h — no network fetch
                                   involved
     storage/
-      credentials_store.c/.h   — NVS wrapper for EUI/App ID/API Key —
-                                  the analog to KeychainStore.swift
-      unit_preferences_store.c/.h — NVS wrapper for the Temperature/Pressure/
-                                  Wind Speed unit choices (see "Display units" above)
       theme_store.c/.h         — NVS wrapper for the Light/Dark choice (see
                                   "Light/Dark appearance" above)
       screen_timeout_store.c/.h — NVS wrapper for the inactivity screen's
                                   timeout choice (see "Inactivity screen" above's
                                   "Screen timeout is configurable")
-      tile_order_store.c/.h    — NVS wrapper + in-memory copy of the saved
-                                  dashboard tile order and hidden tiles (see
-                                  "Tile order" above)
       brightness_store.c/.h    — NVS wrapper for Brightness / Night Dimming (see
                                   "Brightness and night dimming" above)
-      records_store.c/.h       — NVS per-day summaries behind the Records card,
-                                  one backfilled per refresh (see "Station cards")
-      language_store.c/.h      — NVS wrapper for the UI language tag sent at
-                                  pairing (see "Translations")
-    format/
-      measurement.c/.h         — measurement_id -> label/unit/LVGL-symbol table —
-                                  mirrors Measurement.swift / _measurements.py
-      unit_conversion.c/.h     — °C<->°F, Pa<->mmHg/inHg, m/s<->knots/mph/kph —
-                                  mirrors UnitConversion.swift / _weather_readings.py
-      unit_preferences.c/.h    — in-memory unit-preference cache + measurement-id-
-                                  aware apply logic — mirrors UnitPreferences.swift
-                                  + ReadingFormatter
-      local_time.c/.h          — cached UTC offset + local_time_now() for display
-                                  code (see "Date/time display" above)
-      trend.c/.h               — 3-hour trend line (see "Trends and feels-like")
-      feels_like.c/.h          — wind chill / heat index (same section)
-      station_health.c/.h      — the warning box's text (see "Station warnings")
-      astronomy.c/.h           — sun/moon rise, set and phase (see "Station cards")
-      derived.c/.h             — heat index, wind chill, degree days, ET0 (same)
-      wind_rose.c/.h           — 16-sector × 5-band wind binning (same)
-      wind_arrows.c/.h         — arrow strip maths (see "Wind Direction chart")
-      day_records.c/.h         — per-day summaries and the records computed
-                                  from them (same)
-      i18n.c/.h                — tr() lookup, language tags, localized dates
-                                  (see "Translations")
-      i18n_strings.c           — the translation table tr() searches (same)
     fonts/
       sensecap_fonts.h         — sensecap_latin_14/24 declarations (same)
       sensecap_latin_14.c/24.c — generated accented-letter supplements to the
@@ -1452,6 +1397,7 @@ seeed_studio/indicator/
       dashboard_tileview.c/.h  — lv_tileview, 3x3 grid of tiles per page, plus the
                                   floating settings-gear button and date/time label
       tile.c/.h                — one reading's tile content (label/value/icon)
+      symbols.c/.h             — each measurement icon's LVGL symbol
       station_cards.c/.h       — the Sun & Moon/Derived and Records/Wind Rose
                                   pages after the tiles (see "Station cards")
       history_chart.c/.h       — lv_chart line chart, fixed 24h window, mirrors
@@ -1472,6 +1418,74 @@ seeed_studio/indicator/
       idle_screen.c/.h         — configurable-timeout inactivity screen (10s
                                   default): large time, smaller date, large
                                   temperature (see "Inactivity screen" above)
+```
+
+The library this firmware shares with the e-paper displays
+([`shared/`](../shared/README.md)):
+
+```
+seeed_studio/shared/weather_core/
+  net/
+    http.c/.h                — one HTTPS request, with the reply in PSRAM
+    sensecap_client.c/.h     — view_latest_telemetry_data / list_telemetry_data /
+                                view_devices / view_device_running_status over
+                                HTTPS + Basic auth — mirrors
+                                SenseCAPClient.swift / _common.py's fetch_sensecap
+    air_quality_client.c/.h  — Open-Meteo air-quality fetch — mirrors
+                                AirQualityClient.swift / _air_quality.py; also the
+                                one-off local-timezone-offset lookup (see
+                                "Date/time display" above)
+    history_cache.c/.h       — PSRAM-backed 24h-history cache, refreshed on the
+                                same 5-minute cadence as the tiles (see "History
+                                is fetched continuously, not on tap" above)
+    retry.c/.h               — when to retry Wi-Fi and repeat slow-changing
+                                lookups (pure; host-tested)
+    wifi.c/.h                — the Wi-Fi connection: staying joined, and
+                                trying a network before saving it
+    time_sync.c/.h           — sets the clock over NTP, then hourly
+    station.c/.h             — the latest readings, with retries, and the
+                                station's position and UTC offset
+    provisioning.c/.h        — BLE Wi-Fi + SenseCAP credential pairing via
+                                ESP-IDF's wifi_provisioning component (see
+                                "Credential provisioning" above)
+  storage/
+    nvs_util.c/.h            — saves and loads single settings, for the stores
+    credentials_store.c/.h   — NVS wrapper for EUI/App ID/API Key —
+                                the analog to KeychainStore.swift
+    unit_preferences_store.c/.h — NVS wrapper for the Temperature/Pressure/
+                                Wind Speed unit choices (see "Display units" above)
+    tile_order_store.c/.h    — NVS wrapper + in-memory copy of the saved
+                                dashboard tile order and hidden tiles (see
+                                "Tile order" above)
+    records_store.c/.h       — NVS per-day summaries behind the Records card,
+                                one backfilled per refresh (see "Station cards")
+    language_store.c/.h      — NVS wrapper for the UI language tag sent at
+                                pairing (see "Translations")
+    wind_arrow_store.c/.h    — NVS wrapper for which way wind arrows point
+  format/
+    measurement.c/.h         — measurement_id -> label/unit/icon table —
+                                mirrors Measurement.swift / _measurements.py
+    unit_conversion.c/.h     — °C<->°F, Pa<->mmHg/inHg, m/s<->knots/mph/kph —
+                                mirrors UnitConversion.swift / _weather_readings.py
+    unit_preferences.c/.h    — in-memory unit-preference cache + measurement-id-
+                                aware apply logic — mirrors UnitPreferences.swift
+                                + ReadingFormatter
+    iso_time.c/.h            — ISO 8601 timestamps to UTC
+    local_time.c/.h          — cached UTC offset + local_time_now() for display
+                                code (see "Date/time display" above)
+    trend.c/.h               — 3-hour trend line (see "Trends and feels-like")
+    feels_like.c/.h          — wind chill / heat index (same section)
+    station_health.c/.h      — the warning box's text (see "Station warnings")
+    astronomy.c/.h           — sun/moon rise, set and phase (see "Station cards")
+    derived.c/.h             — heat index, wind chill, degree days, ET0 (same)
+    wind_rose.c/.h           — 16-sector × 5-band wind binning (same)
+    wind_arrows.c/.h         — arrow strip maths (see "Wind Direction chart")
+    day_records.c/.h         — per-day summaries and the records computed
+                                from them (same)
+    i18n.c/.h                — tr() lookup, language tags, localized dates
+                                (see "Translations")
+    i18n_strings.c           — the translation table tr() searches (same)
+  host_tests/                  — its unit tests (see "Station cards")
 ```
 
 ## Next steps

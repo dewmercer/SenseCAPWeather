@@ -24,7 +24,7 @@ sunrise equations get wrong or skip: a Moon that doesn't rise (or set) on
 a given day, and polar day/night.
 
 The native apps (ios/macos/watch Models/Astronomy.swift, windows
-Models/Astronomy.cs) and the Indicator (seeed_studio/indicator/main/format/astronomy.c)
+Models/Astronomy.cs) and the Indicator (seeed_studio/shared/weather_core/format/astronomy.c)
 port this module line for line.
 """
 import datetime

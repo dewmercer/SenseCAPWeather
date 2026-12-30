@@ -8,7 +8,7 @@
 # Matches Seeed's own examples/indicator_basis/partitions.csv exactly
 # (proven working on this hardware) — one "nvs" partition holds both the
 # Wi-Fi provisioning manager's own state and this app's SenseCAP
-# credentials (see main/storage/credentials_store.c), separate namespaces,
+# credentials (see shared/weather_core/storage/credentials_store.c), separate namespaces,
 # same partition. No OTA slots: firmware updates are reflashed over USB.
 nvs,        data, nvs,      ,        0x6000,
 phy_init,   data, phy,      ,        0x1000,

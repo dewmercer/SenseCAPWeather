@@ -12,7 +12,7 @@
 #include <time.h>
 #include "lvgl.h"
 #include "dashboard_tileview.h"
-#include "../format/local_time.h"
+#include "format/local_time.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
 

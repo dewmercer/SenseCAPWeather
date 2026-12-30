@@ -10,12 +10,13 @@
 
 #include <stdio.h>
 #include <string.h>
-#include "../format/measurement.h"
-#include "../format/unit_conversion.h"
-#include "../format/unit_preferences.h"
-#include "../format/rain_accumulation.h"
-#include "../format/trend.h"
-#include "../net/history_cache.h"
+#include "format/measurement.h"
+#include "ui/symbols.h"
+#include "format/unit_conversion.h"
+#include "format/unit_preferences.h"
+#include "format/rain_accumulation.h"
+#include "format/trend.h"
+#include "net/history_cache.h"
 #include "../sensor/onboard_sensor_history.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
@@ -309,7 +310,7 @@ lv_obj_t *tile_create(lv_obj_t *parent, const sensecap_reading_t *reading)
     memset(data, 0, sizeof(*data));
     strncpy(data->measurement_id, reading->measurement_id, sizeof(data->measurement_id) - 1);
 
-    const char *symbol = measurement_lv_symbol(reading->measurement_id);
+    const char *symbol = symbol_for_measurement(reading->measurement_id);
     data->label_title = lv_label_create(card);
     lv_label_set_text_fmt(data->label_title, "%s  %s", symbol, tr(reading->label));
     style_title_label(data->label_title);

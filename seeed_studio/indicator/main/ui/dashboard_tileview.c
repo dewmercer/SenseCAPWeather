@@ -15,13 +15,14 @@
 #include "tile.h"
 #include "history_chart.h"
 #include "settings_screen.h"
-#include "../format/measurement.h"
-#include "../format/unit_preferences.h"
-#include "../format/local_time.h"
-#include "../format/feels_like.h"
-#include "../format/station_health.h"
+#include "format/measurement.h"
+#include "ui/symbols.h"
+#include "format/unit_preferences.h"
+#include "format/local_time.h"
+#include "format/feels_like.h"
+#include "format/station_health.h"
 #include "../sensor/onboard_sensor.h"
-#include "../storage/tile_order_store.h"
+#include "storage/tile_order_store.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
 
@@ -148,8 +149,9 @@ static void update_station_warnings(void)
     }
     time_t now = time(NULL);
     char text[160];
+    static const station_health_icons_t icons = {LV_SYMBOL_WARNING, LV_SYMBOL_BATTERY_1};
     size_t count = station_health_format(text, sizeof(text), latest, s_has_station_status ? &s_station_status : NULL,
-                                         now, (long)(local_time_now() - now));
+                                         now, (long)(local_time_now() - now), &icons);
     if (count == 0) {
         lv_obj_add_flag(s_warning_box, LV_OBJ_FLAG_HIDDEN);
     } else {
@@ -190,12 +192,12 @@ static lv_obj_t *s_datetime_label = NULL;
 // — requested directly: "Display the date and time in the upper left
 // and resync the time every hour. The time should be in 24 hour format
 // without seconds and the date in mm/dd/yy format." (The hourly resync
-// itself is handled independently, in app_main.c's sync_time(); this
+// itself is handled independently, by net/time_sync.h; this
 // function just displays whatever local_time_now() currently reports,
 // however recently it was synced.) Shown in the station's own local
 // timezone, not UTC — see format/local_time.h's doc comment for how that
 // works without touching this process's own TZ (still pinned to "UTC0"
-// for net/http_time.c's ISO-8601 parsing, which must never change).
+// so that localtime_r() adds nothing of its own).
 // Runs both as a direct call (dashboard_tileview_create()'s initial
 // render, so the label isn't blank until the first timer tick) and as an
 // lv_timer callback — lv_timer callbacks execute on lvgl_task itself
@@ -549,7 +551,7 @@ static void rebuild_tiles(void)
             listed->hidden = hidden;
             switch (entry->kind) {
             case TILE_KIND_READING:
-                snprintf(listed->title, sizeof(listed->title), "%s  %s", measurement_lv_symbol(entry->id),
+                snprintf(listed->title, sizeof(listed->title), "%s  %s", symbol_for_measurement(entry->id),
                          tr(s_cached_readings[entry->index].label));
                 break;
             case TILE_KIND_AIR_QUALITY:

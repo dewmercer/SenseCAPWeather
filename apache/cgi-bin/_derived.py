@@ -20,7 +20,7 @@ shown separately here, each whenever the NWS defines it for the current
 conditions.
 
 The native apps (Models/DerivedValues.swift, Models/DerivedValues.cs) and the
-Indicator (seeed_studio/indicator/main/format/derived.c) port this module line for line.
+Indicator (seeed_studio/shared/weather_core/format/derived.c) port this module line for line.
 """
 import math
 

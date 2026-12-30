@@ -171,7 +171,7 @@ for the common change types.
 These concepts appear, in near-identical form, in every client. The canonical
 Python lives in `apache/cgi-bin/_measurements.py` and `_weather_readings.py`; the
 Swift mirror is `Models/Measurement.swift` / `Formatting/`; the C mirror is
-`seeed_studio/indicator/main/format/`; the C# mirror is
+`seeed_studio/shared/weather_core/format/`, which all the display firmwares link; the C# mirror is
 `windows/SenseCAP_Weather/Models` and `Formatting`; the Kotlin mirror is
 `android/app/src/main/java/org/davemercer/sensecapweather/models/` and `formatting/`.
 
@@ -663,16 +663,20 @@ cd android && export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Co
 | **External prereq** | Seeed's `SenseCAP_Indicator_ESP32` repo cloned as a sibling (board-support code, ~2.5 MB); referenced via `EXTRA_COMPONENT_DIRS`, not vendored. Override with `SENSECAP_INDICATOR_BSP_DIR`. |
 | **Status** | flashed & verified on physical hardware — Wi-Fi, HTTPS fetches, LVGL dashboard, 24h chart, BLE pairing, onboard sensors all confirmed |
 
-### Module map (`main/`)
+### Module map
+
+`net/`, `format/` and most of `storage/` are in `seeed_studio/shared/weather_core/`, a library
+that all the display firmwares link; the rest is in `main/`. See
+[seeed_studio/shared/README.md](../seeed_studio/shared/README.md).
 
 | dir | Files & role | Mirrors |
 |---|---|---|
 | `/` | `app_main.c` — boot sequence, Wi-Fi event handler, refresh timer | `SenseCAP_WeatherApp.swift` + `DashboardView.task` |
 | `board/` | `display_init` — `bsp_board_init()` + LVGL v8 port, direct-mode double buffer, `display_lvgl_lock/unlock`, theme apply | — |
-| `net/` | `sensecap_client`, `air_quality_client`, `history_cache` (PSRAM, 5-min refresh), `provisioning` (BLE), `http_time` | `SenseCAPClient.swift` / `_common.py` |
+| `net/` | `sensecap_client`, `air_quality_client`, `history_cache` (PSRAM, 5-min refresh), `provisioning` (BLE), `wifi`, `http`, `time_sync`, `station` | `SenseCAPClient.swift` / `_common.py` |
 | `sensor/` | `cobs` (COBS codec, ported verbatim from Seeed), `onboard_sensor` (RP2040 UART link, SCD41 CO2 + SHT41 temp/humidity + TVOC), `onboard_sensor_history` (local PSRAM 288-point rolling 24h) | no equivalent — Indicator-only |
-| `storage/` | `credentials_store`, `unit_preferences_store`, `theme_store`, `screen_timeout_store` — all thin NVS wrappers | `KeychainStore.swift` / UserDefaults |
-| `format/` | `measurement`, `unit_conversion`, `unit_preferences`, `local_time` | `Measurement.swift` / `_measurements.py` |
+| `storage/` | `credentials_store`, `unit_preferences_store`, `theme_store`, `screen_timeout_store`, `brightness_store` and others — all thin NVS wrappers | `KeychainStore.swift` / UserDefaults |
+| `format/` | `measurement`, `unit_conversion`, `unit_preferences`, `local_time`, `iso_time`, station-card maths, `i18n` | `Measurement.swift` / `_measurements.py` |
 | `ui/` | `provisioning_choice_screen`, `manual_entry_screen` (5-step wizard), `dashboard_tileview` (3×3 `lv_tileview`), `tile`, `history_chart` (24h only), `settings_screen`, `idle_screen` | SwiftUI `Views/` |
 
 ### Figure 4 — Indicator boot & task model
@@ -681,7 +685,7 @@ cd android && export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Co
 flowchart TD
     A[NVS + stores + history_cache init] --> B[display_init - before Wi-Fi<br/>screen must light even if net hangs]
     B --> C[onboard_sensor_init - RP2040 UART]
-    C --> D[wifi_init_common - stack always up]
+    C --> D[wifi_init - stack always up]
     D --> E{provisioning_is_complete?<br/>Wi-Fi creds AND SenseCAP creds}
     E -->|no| F[provisioning chooser:<br/>BLE pair ESPProvision<br/>or manual 5-step wizard]
     F -->|creds stored| E
@@ -703,16 +707,15 @@ dashboard is the active screen.
 - **History is fetched continuously, not on tap.** `refresh_task()` refills
   `net/history_cache.c` (PSRAM) every 5 min; opening a chart is a synchronous cache
   read.
-- **Response buffers** are `heap_caps_malloc(MALLOC_CAP_SPIRAM)` per call
-  (40 KB / 24 KB) — a real 24h response is ~24 KB; sizing them as `static` arrays
-  starved mbedTLS of internal DRAM.
+- **Response buffers** are in PSRAM, per call, and grow with the reply up to 1 MB
+  (`net/http.c`); sizing them as `static` arrays starved mbedTLS of internal DRAM.
 - **Onboard sensors** use a separate ~3s display cadence (cheap label rewrite) but
   the same 5-min history cadence as the cloud tiles; their history is local
   (`onboard_sensor_history.c`), never through `history_cache`.
 - **Provisioning**: BLE path sends SenseCAP creds to a custom protocomm endpoint
   *before* Wi-Fi creds (a successful Wi-Fi provision tears down protocomm and
   reboots). Manual path applies creds directly, no BLE.
-- **Timezone**: process pinned to `UTC0`; the display adds a cached UTC offset (one
+- **Timezone**: the process runs in UTC; the display adds a cached UTC offset (one
   Open-Meteo `timezone=auto` lookup at boot). Accepted limitation: DST staleness
   until reboot.
 - `SENSECAP_MEASUREMENT_ID_MAX` is 20 — must fit `"air_quality"` and the four
@@ -727,16 +730,16 @@ idf.py -p <PORT> flash monitor    # ESP32-S3 port = the CH340 1A86:7523 bridge, 
 ### reTerminal E1002
 
 `seeed_studio/reterminal/` is a second ESP-IDF firmware, for a battery-powered e-paper
-display. It compiles the Indicator's `net/`, `format/` and `storage/` sources in
-place, so a change to those must be built for both. It has its own screen code
+display. It links `shared/weather_core` like the Indicator, and the application itself is
+a second library, `seeed_studio/shared/epaper_app/`. That has its own screen code
 (no LVGL), a forecast page, and a deep-sleep cycle: wake → fetch → `snapshot_t` in
 RTC memory → draw → sleep. While awake it also serves a PIN-protected settings page over
 HTTP and HTTPS, with a self-signed certificate for its current IP address. Until it's set up it runs its own
 WPA2 network with a setup page, alongside Bluetooth pairing. See [seeed_studio/reterminal/README.md](../seeed_studio/reterminal/README.md).
 
-`seeed_studio/xiao75/` builds the same sources for Seeed's 7.5-inch black-and-white kit, with
-`BOARD_XIAO75` defined and its own screen driver. Differences stay behind that
-definition. See [seeed_studio/xiao75/README.md](../seeed_studio/xiao75/README.md).
+`seeed_studio/xiao75/` links the same two libraries for Seeed's 7.5-inch black-and-white kit.
+Each e-paper firmware's own directory holds only its `epaper_board` component: the panel
+driver, pins and what the board has. See [seeed_studio/xiao75/README.md](../seeed_studio/xiao75/README.md).
 
 ---
 
@@ -843,9 +846,9 @@ SENSECAP_POLLER_CONFIG=/path/poller.ini SENSECAP_POLLER_LOG_DIR=/tmp/log \
 | macOS | `cd macos && xcodegen generate` | `xcodebuild -target SenseCAP_Weather -sdk macosx CODE_SIGNING_ALLOWED=NO build` | `xcodebuild -scheme SenseCAP_Weather -sdk macosx test` |
 | Windows | — (plain `.csproj`) | `dotnet build windows/SenseCAP_Weather/SenseCAP_Weather.csproj` | `dotnet test windows/SenseCAP_WeatherTests/SenseCAP_WeatherTests.csproj` |
 | Android | — (Gradle) | `cd android && ./gradlew assembleRelease` | `./gradlew testDebugUnitTest`; `./gradlew connectedDebugAndroidTest` (emulator) |
-| reTerminal | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/reterminal/host_tests/run.sh` |
-| 7.5-inch kit | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/reterminal/host_tests/run.sh` (covers both boards) |
-| Indicator | `idf.py set-target esp32s3` | `idf.py build` | — (verified on hardware; `-Wall -Wextra` clean on touched files) |
+| reTerminal | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/shared/epaper_app/host_tests/run.sh` |
+| 7.5-inch kit | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/shared/epaper_app/host_tests/run.sh` (covers both boards) |
+| Indicator | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/shared/weather_core/host_tests/run.sh` (the library all three displays share) |
 | Daemons | — | `python3 -m py_compile daemons/**/src/*.py` | `unittest discover` per component (include, poller, WU, CWOP) |
 
 > **Signing** — Apple test targets: **omit** `CODE_SIGNING_ALLOWED=NO` — the

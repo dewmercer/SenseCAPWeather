@@ -9,8 +9,8 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "lvgl.h"
-#include "../net/sensecap_client.h"
-#include "../net/air_quality_client.h"
+#include "net/sensecap_client.h"
+#include "net/air_quality_client.h"
 #include "station_cards.h"
 
 // The dashboard's lv_tileview — mirrors DashboardView.swift's tile grid,

@@ -6,7 +6,7 @@
 //   tile) on a fixed cadence and keep the dashboard's tiles current.
 //
 //   Boot sequence:
-//     1. nvs_flash_init() + credentials_store_init() +
+//     1. nvs_util_init() + credentials_store_init() +
 //        unit_preferences_store_init()/unit_preferences_init() +
 //        theme_store_init() + screen_timeout_store_init() +
 //        history_cache_init()
@@ -24,13 +24,13 @@
 //        giving the onboard CO2/TVOC/temperature/humidity tiles (see
 //        ui/dashboard_tileview.c) the most time to have real data by the
 //        time the dashboard first appears.
-//     3. wifi_link_init() — brings up the TCP/IP stack, the default
+//     3. wifi_init() — brings up the TCP/IP stack, the default
 //        event loop, and the Wi-Fi driver itself, unconditionally; no
 //        actual connection is attempted yet.
 //     4. provisioning_is_complete() decides which of two paths this boot
 //        takes:
 //        - Already provisioned (Wi-Fi network AND SenseCAP credentials both
-//          stored): wifi_link_start() joins it, waiting briefly for the
+//          stored): wifi_connect() joins it, waiting briefly for the
 //          result, then step 5 below runs either way — the connection keeps
 //          being retried for as long as the device runs.
 //        - Not yet provisioned: ui/provisioning_choice_screen.h shows two
@@ -65,14 +65,12 @@
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
-#include "esp_netif_sntp.h"
-#include "esp_sntp.h" // esp_sntp_set_sync_interval() — not re-exported by esp_netif_sntp.h
 #include "esp_event.h"
 #include "wifi_provisioning/manager.h"
-#include "nvs_flash.h"
 #include "lvgl.h"
 
 #include "storage/credentials_store.h"
+#include "storage/nvs_util.h"
 #include "storage/unit_preferences_store.h"
 #include "storage/theme_store.h"
 #include "storage/screen_timeout_store.h"
@@ -86,7 +84,9 @@
 #include "net/history_cache.h"
 #include "net/provisioning.h"
 #include "net/retry.h"
-#include "net/wifi_link.h"
+#include "net/station.h"
+#include "net/time_sync.h"
+#include "net/wifi.h"
 #include "board/display_init.h"
 #include "board/backlight.h"
 #include "sensor/onboard_sensor.h"
@@ -151,8 +151,8 @@ static double s_latitude = 0, s_longitude = 0;
 // for a network entered by hand to be joined, ms. Fixed at 20 seconds.
 #define WIFI_TIMEOUT_MS 20000
 
-// How many times to retry a failed fetch within one refresh_task() run,
-// and how long to wait between attempts. Exists because the very first
+// How long to wait between attempts at the readings within one refresh, ms
+// (station_fetch_readings() makes up to three). Fixed at 5000. Exists because the very first
 // refresh (fired immediately after start_dashboard_task() creates the
 // tileview — see start_refresh()) can land before the network is fully
 // settled right after Wi-Fi association, even though the connection
@@ -162,14 +162,6 @@ static double s_latitude = 0, s_longitude = 0;
 // ever added) until the next scheduled refresh 5 minutes later — which
 // reads, to someone looking at the screen, as the device having frozen
 // on a blank white screen, not as "will recover shortly."
-//
-// Maximum number of attempts refresh_task() makes to fetch latest
-// readings within one refresh cycle before giving up until the next
-// scheduled refresh. Fixed at 3; not user-configurable.
-#define REFRESH_RETRY_COUNT 3
-// Delay, in milliseconds, refresh_task() waits between retry attempts
-// (only between attempts, not after the last one). Fixed at 5000 (5
-// seconds); not user-configurable.
 #define REFRESH_RETRY_DELAY_MS 5000
 
 // Maximum raw Rain Accumulation history points
@@ -290,28 +282,13 @@ static void update_location(void)
     const int64_t now = esp_timer_get_time() / 1000000;
     if (!retry_due(checked_at, now, LOCATION_INTERVAL_S)) return;
 
-    sensecap_device_info_t info;
-    esp_err_t err = sensecap_client_fetch_device_info(&s_credentials, &info);
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "looking up the station's position failed: %s", esp_err_to_name(err));
-        return;
-    }
-    s_has_position = info.has_position;
-    if (info.has_position) {
-        s_latitude = info.latitude;
-        s_longitude = info.longitude;
-        long utc_offset_seconds = 0;
-        err = air_quality_client_fetch_utc_offset_seconds(s_latitude, s_longitude, &utc_offset_seconds);
-        if (err != ESP_OK) {
-            ESP_LOGW(TAG, "looking up the UTC offset failed: %s", esp_err_to_name(err));
-            return;
-        }
-        local_time_set_utc_offset_seconds(utc_offset_seconds);
-        ESP_LOGI(TAG, "local timezone offset: %+ld seconds from UTC", utc_offset_seconds);
-    } else {
-        ESP_LOGW(TAG, "no SenseCAP position on file — Air Quality tile will be omitted");
-    }
-    checked_at = now;
+    station_location_t found = {s_has_position, s_latitude, s_longitude, local_time_utc_offset_seconds()};
+    const bool complete = station_update_location(&s_credentials, &found);
+    s_has_position = found.has_position;
+    s_latitude = found.latitude;
+    s_longitude = found.longitude;
+    local_time_set_utc_offset_seconds(found.utc_offset_s);
+    if (complete) checked_at = now;
 }
 
 // Fetches latest readings + Air Quality (if a position is on file) and
@@ -349,18 +326,7 @@ static void refresh(void)
     // static.
     static sensecap_reading_t readings[MAX_READINGS];
     size_t reading_count = 0;
-    esp_err_t err = ESP_FAIL;
-    for (int attempt = 1; attempt <= REFRESH_RETRY_COUNT; attempt++) {
-        err = sensecap_client_fetch_latest_readings(&s_credentials, readings, MAX_READINGS, &reading_count);
-        if (err == ESP_OK) {
-            break;
-        }
-        ESP_LOGW(TAG, "refresh: fetch_latest_readings failed (attempt %d/%d): %s",
-                 attempt, REFRESH_RETRY_COUNT, esp_err_to_name(err));
-        if (attempt < REFRESH_RETRY_COUNT) {
-            vTaskDelay(pdMS_TO_TICKS(REFRESH_RETRY_DELAY_MS));
-        }
-    }
+    esp_err_t err = station_fetch_readings(&s_credentials, readings, MAX_READINGS, &reading_count, REFRESH_RETRY_DELAY_MS);
     if (err != ESP_OK) return;
 
     update_location(); // before anything that needs the position or local time
@@ -499,91 +465,6 @@ static void start_dashboard(void)
     }
 }
 
-// Interval, in milliseconds, between automatic NTP resyncs — requested
-// directly: "resync the time every hour." Fixed at 60 * 60 * 1000 =
-// 3600000 (1 hour); not user-configurable. Applied explicitly via
-// esp_sntp_set_sync_interval() in sync_time() below rather than left to
-// fall out of whatever CONFIG_LWIP_SNTP_UPDATE_DELAY's own Kconfig
-// default happens to be (which is *also* 3600000 by default, as it
-// happens — but pinning it here makes the 1-hour cadence an explicit,
-// visible choice in code instead of an invisible dependency on a
-// Kconfig default that could silently change, same reasoning
-// sdkconfig.defaults's own doc comments give for pinning other
-// Kconfig-derived values explicitly).
-#define NTP_RESYNC_INTERVAL_MS (60UL * 60UL * 1000UL)
-
-// Logs every completed NTP sync — both the initial one at boot and every
-// automatic resync afterward (see NTP_RESYNC_INTERVAL_MS above).
-// Registered as sync_time()'s esp_sntp_config_t.sync_cb, so the SNTP
-// module calls this itself on every sync; this file no longer needs its
-// own separate "log after the first sync_wait() call" logic; ui/
-// dashboard_tileview.c's clock display doesn't depend on this in any
-// way (it just reads time(NULL) directly on its own timer) — this
-// function exists purely for the serial log's diagnostic value.
-// tv: the newly-synced time, as a struct timeval; must not be NULL
-// (the SNTP module never calls this with NULL). Only tv->tv_sec is used
-// here; tv->tv_usec (sub-second precision) isn't meaningful at this
-// log's %H:%M:%S resolution.
-// Returns: nothing (void) — matches esp_sntp_time_cb_t's signature.
-static void ntp_sync_notification_cb(struct timeval *tv)
-{
-    time_t now = tv->tv_sec;
-    struct tm now_tm;
-    localtime_r(&now, &now_tm);
-    char now_str[32];
-    strftime(now_str, sizeof(now_str), "%Y-%m-%d %H:%M:%S", &now_tm);
-    ESP_LOGI(TAG, "NTP time sync complete: %s UTC", now_str);
-}
-
-// Syncs the system clock over NTP — must happen after Wi-Fi connects,
-// before any code computes a "now" timestamp to send to a server or to
-// filter a fetched history series by. Without this, time(NULL) just
-// counts seconds since boot (ESP32 has no RTC backed by a real clock
-// source until something sets it), so every timestamp derived from it is
-// nonsense relative to the real calendar. This was a real,
-// reproduced-on-hardware bug, not a hypothetical: with no time sync,
-// net/sensecap_client.c's fetch_history() sent list_telemetry_data a
-// bogus time_start/time_end window, which SenseCAP correctly rejected
-// ("Request parameters are invalid"); net/air_quality_client.c's
-// fetch_history() didn't even get a server-side error — it silently
-// filtered every real (year-2020s) point out because they all sorted
-// after its own bogus "now". See seeed_studio/indicator/README.md's "Fixed after
-// first hardware test".
-//
-// Blocks up to 10s waiting for the first sync; a failure here is logged,
-// not fatal, same reasoning as a failed Wi-Fi connection — the dashboard
-// itself doesn't need real time (only the history chart's fetches, and
-// ui/dashboard_tileview.c's clock display, do), so there's no reason to
-// hold up the rest of boot over it. Once this first sync succeeds (or
-// even if it doesn't — the underlying SNTP client keeps running and
-// retrying in the background regardless), the clock keeps itself synced
-// automatically every NTP_RESYNC_INTERVAL_MS from here on, with no
-// further action needed from this app.
-//
-// Takes no arguments (always syncs against the fixed "pool.ntp.org"
-// server).
-// Returns: nothing (void) — success/failure is only logged (via
-// ntp_sync_notification_cb() above), not reported to the caller,
-// matching the "not fatal" behavior described above.
-static void sync_time(void)
-{
-    esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
-    config.sync_cb = ntp_sync_notification_cb;
-    esp_err_t err = esp_netif_sntp_init(&config);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "esp_netif_sntp_init failed: %s", esp_err_to_name(err));
-        return;
-    }
-    esp_sntp_set_sync_interval(NTP_RESYNC_INTERVAL_MS);
-
-    err = esp_netif_sntp_sync_wait(pdMS_TO_TICKS(10000));
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "NTP time sync did not complete within 10s (%s) — history chart "
-                       "fetches will fail until it does; will keep retrying in the background",
-                 esp_err_to_name(err));
-    }
-}
-
 // Something for setup_task() to do.
 typedef enum {
     SETUP_PAIR = 0,      // the user chose "Pair with Phone"
@@ -667,7 +548,7 @@ static void setup_task(void *arg)
         xQueueReceive(s_setup_steps, &step, portMAX_DELAY);
         switch (step) {
         case SETUP_PAIR:
-            wifi_link_release(); // the pairing service drives the Wi-Fi itself
+            wifi_leave(); // the pairing service drives the Wi-Fi itself
             if (provisioning_start_ble(on_ble_provisioning_complete) != ESP_OK) {
                 ESP_LOGE(TAG, "failed to start BLE provisioning — showing setup screen again");
                 display_lvgl_lock();
@@ -688,8 +569,8 @@ static void setup_task(void *arg)
                 ESP_LOGE(TAG, "paired, but without SenseCAP credentials — restarting into setup");
                 esp_restart();
             }
-            wifi_link_keep();
-            sync_time();
+            wifi_keep();
+            time_sync();
             start_dashboard();
             vTaskDelete(NULL);
             break;
@@ -704,7 +585,7 @@ static void setup_task(void *arg)
             display_lvgl_unlock();
             break;
         case SETUP_SUBMIT:
-            if (wifi_link_try_and_save(s_entry->ssid, s_entry->password, WIFI_TIMEOUT_MS)) {
+            if (wifi_try_and_save(s_entry->ssid, s_entry->password, WIFI_TIMEOUT_MS)) {
                 credentials_store_save(&s_entry->credentials);
                 esp_restart(); // into the dashboard, with all of the memory pairing used
             }
@@ -740,12 +621,13 @@ static void start_setup(void)
 // running afterward, as noted at the bottom of this function.
 void app_main(void)
 {
-    // SenseCAP/Open-Meteo timestamp parsing (net/http_time.c) goes through
-    // mktime() and assumes the process is in UTC.
+    // SenseCAP/Open-Meteo timestamp parsing (format/iso_time.c) is always UTC,
+    // and so is this process: the screens add the station's own offset to the
+    // time themselves (format/local_time.h) before calling localtime_r().
     setenv("TZ", "UTC0", 1);
     tzset();
 
-    ESP_ERROR_CHECK(nvs_flash_init());
+    nvs_util_init();
     ESP_ERROR_CHECK(credentials_store_init());
     ESP_ERROR_CHECK(unit_preferences_store_init());
     unit_preferences_init(); // loads saved (or default) display units — see ui/settings_screen.h
@@ -801,7 +683,7 @@ void app_main(void)
     }
 
     // Starts the RP2040 UART link (see sensor/onboard_sensor.h) as early
-    // as possible — deliberately before wifi_link_init() below, since
+    // as possible — deliberately before wifi_init() below, since
     // this link has nothing to do with Wi-Fi/SenseCAP at all, and the
     // sooner it starts, the sooner the onboard CO2/TVOC/temperature/
     // humidity tiles have real data by the time the dashboard first
@@ -830,16 +712,15 @@ void app_main(void)
                  esp_err_to_name(onboard_sensor_history_err));
     }
 
-    wifi_link_init();
+    wifi_init();
 
     if (provisioning_is_complete()) {
         ESP_LOGI(TAG, "already provisioned — connecting to Wi-Fi");
         credentials_store_load(&s_credentials);
-        wifi_link_start();
-        if (!wifi_link_wait(WIFI_TIMEOUT_MS)) {
+        if (!wifi_connect(WIFI_TIMEOUT_MS)) {
             ESP_LOGE(TAG, "Wi-Fi isn't connected yet — the dashboard fills in once it is");
         }
-        sync_time();
+        time_sync();
         start_dashboard();
     } else {
         ESP_LOGI(TAG, "not yet provisioned — showing setup screen (see net/provisioning.h)");

@@ -10,7 +10,7 @@ import Foundation
 
 /// Builds the "sensecap-prefs" message, which gives a reTerminal E1002 this
 /// app's display settings, since the device has no settings screen of its own.
-/// The firmware's seeed_studio/reterminal/main/model/prefs.c reads it. An Indicator is
+/// The firmware's seeed_studio/shared/epaper_app/model/prefs.c reads it. An Indicator is
 /// never sent one: its settings are its own.
 enum DevicePreferencesMessage {
     /// The firmware's endpoint for this message.

@@ -8,14 +8,17 @@
 cmake_minimum_required(VERSION 3.16)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
-# Stop straight away on an unsupported ESP-IDF. main/idf_component.yml has the same
-# range, but 6.x fails on a missing component before that's checked. Set by
-# project.cmake: IDF_VERSION_MAJOR and IDF_VERSION_MINOR, the ESP-IDF in use.
-set(idf_in_use "${IDF_VERSION_MAJOR}.${IDF_VERSION_MINOR}")
-if(idf_in_use VERSION_LESS 5.1 OR idf_in_use VERSION_GREATER_EQUAL 6.0)
-    message(FATAL_ERROR "This firmware needs ESP-IDF 5.1 or later, but not 6.x "
-        "(tested with 5.3.5). This is ESP-IDF ${idf_in_use}. See seeed_studio/FLASHING.md.")
-endif()
+include(${CMAKE_CURRENT_LIST_DIR}/../shared/esp_idf_version.cmake)
+
+# The library all three displays share, and the application the e-paper displays
+# share. This display's own part is in components/epaper_board.
+set(EXTRA_COMPONENT_DIRS
+    ${CMAKE_CURRENT_LIST_DIR}/../shared/weather_core
+    ${CMAKE_CURRENT_LIST_DIR}/../shared/epaper_app)
+
+# Simplified Chinese (weather_core's format/i18n.h), which the Indicator doesn't
+# have. For every component, as it changes types in that header.
+idf_build_set_property(COMPILE_DEFINITIONS "I18N_CHINESE=1" APPEND)
 
 # Firmware version, logged at boot. Matches the other platforms' app version;
 # must be set before project().

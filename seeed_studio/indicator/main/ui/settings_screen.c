@@ -17,8 +17,8 @@
 #include "../storage/screen_timeout_store.h"
 #include "../storage/brightness_store.h"
 #include "night_dim.h"
-#include "../format/unit_preferences.h"
-#include "../storage/wind_arrow_store.h"
+#include "format/unit_preferences.h"
+#include "storage/wind_arrow_store.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
 

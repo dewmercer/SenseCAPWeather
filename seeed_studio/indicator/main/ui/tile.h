@@ -7,8 +7,8 @@
 #pragma once
 
 #include "lvgl.h"
-#include "../net/sensecap_client.h"
-#include "../net/air_quality_client.h"
+#include "net/sensecap_client.h"
+#include "net/air_quality_client.h"
 #include "../sensor/onboard_sensor.h"
 
 // One reading's tile content — label, icon, formatted value — mirrors

@@ -107,7 +107,7 @@ CONFIG_LV_FONT_MONTSERRAT_48=y
 
 # --- This app's own additions (not present in indicator_basis) ---
 
-# BLE stack for main/net/provisioning.c's Wi-Fi + SenseCAP credential
+# BLE stack for shared/weather_core/net/provisioning.c's Wi-Fi + SenseCAP credential
 # pairing flow (ESP-IDF's `wifi_provisioning` component, BLE/GATT
 # transport) — requested directly as one of two ways to get "WiFi creds,
 # EUI, etc" onto the device (the other being ui/manual_entry_screen.h's
