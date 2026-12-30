@@ -28,10 +28,9 @@ import _common as common
 import _dashboard_cards as cards
 import current_weather as endpoint
 
-# Matches _unit_preferences.py's defaults — used wherever a test needs a
-# units dict but its own behavior (not the conversion math) is what's
-# under test.
-DEFAULT_UNITS = {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots"}
+# Used wherever a test needs a units dict but its own behavior (not the
+# conversion math) is what's under test.
+US_UNITS = {"temperature": "fahrenheit", "pressure": "inHg", "speed": "knots"}
 
 
 class RenderTileTests(unittest.TestCase):
@@ -139,7 +138,7 @@ class AddDailySummaryDisplayTests(unittest.TestCase):
         ]
         extremes = {"4097": [0.0, 100.0], "4113": [0.0, 1.524]}
         with mock.patch.object(endpoint, "fetch_daily_summary", return_value={"extremes": extremes, "trends": {}}):
-            endpoint.add_daily_summary_display(readings, {}, "EUI", DEFAULT_UNITS)
+            endpoint.add_daily_summary_display(readings, {}, "EUI", US_UNITS)
         self.assertEqual(readings[0]["extremes_display"], ("32 °F", "212 °F"))
         self.assertEqual(readings[1]["extremes_display"], ("0.0 mm/hour", "1.5 mm/hour"))
         self.assertNotIn("extremes_display", readings[2])
@@ -148,7 +147,7 @@ class AddDailySummaryDisplayTests(unittest.TestCase):
         """A failed fetch must not raise, and must add no low/high to any reading."""
         readings = [{"measurement_id": "4097", "unit": "°C"}]
         with mock.patch.object(endpoint, "fetch_daily_summary", side_effect=common.ApiError(502, "down")):
-            endpoint.add_daily_summary_display(readings, {}, "EUI", DEFAULT_UNITS)
+            endpoint.add_daily_summary_display(readings, {}, "EUI", US_UNITS)
         self.assertNotIn("extremes_display", readings[0])
         self.assertNotIn("trend_display", readings[0])
 
@@ -156,7 +155,7 @@ class AddDailySummaryDisplayTests(unittest.TestCase):
         """A reading with a trend must get (direction, text) in the chosen units."""
         readings = [{"measurement_id": "4101", "unit": "Pa"}]
         summary = {"extremes": {}, "trends": {"4101": [101000.0, 100800.0]}}
-        units = dict(DEFAULT_UNITS, pressure="hPa")
+        units = dict(US_UNITS, pressure="hPa")
         with mock.patch.object(endpoint, "fetch_daily_summary", return_value=summary):
             endpoint.add_daily_summary_display(readings, {}, "EUI", units)
         self.assertEqual(readings[0]["trend_display"], ("falling", "\u22122.0 hPa in 3h"))
@@ -172,7 +171,7 @@ class FeelsLikeAndWarningsRenderTests(unittest.TestCase):
             {"measurement_id": "4098", "unit": "%", "value": 80},
             {"measurement_id": "4105", "unit": "m/s", "value": 10},
         ]
-        endpoint.add_feels_like_display(readings, dict(DEFAULT_UNITS, temperature="celsius"))
+        endpoint.add_feels_like_display(readings, dict(US_UNITS, temperature="celsius"))
         self.assertEqual(readings[0]["feels_like_display"], "-20.3 °C")
         self.assertNotIn("feels_like_display", readings[2])
 
@@ -306,14 +305,14 @@ class RenderForecastSectionTests(unittest.TestCase):
 
     def test_no_position_shows_unavailable_message(self):
         """With no lat/lon, the section must show "Forecast unavailable" with the supplied position_error message."""
-        html = endpoint.render_forecast_section(None, None, "UTC", DEFAULT_UNITS, position_error="no position on file")
+        html = endpoint.render_forecast_section(None, None, "UTC", US_UNITS, position_error="no position on file")
         self.assertIn("Forecast unavailable", html)
         self.assertIn("no position on file", html)
 
     def test_nws_failure_shows_unavailable_message(self):
         """An NWS fetch failure must show "Forecast unavailable" with that failure's message, rather than raising."""
         with mock.patch.object(endpoint, "get_hourly_forecast", side_effect=common.ApiError(502, "NWS down")):
-            html = endpoint.render_forecast_section(1.0, 2.0, "UTC", DEFAULT_UNITS)
+            html = endpoint.render_forecast_section(1.0, 2.0, "UTC", US_UNITS)
         self.assertIn("Forecast unavailable", html)
         self.assertIn("NWS down", html)
 
@@ -326,7 +325,7 @@ class RenderForecastSectionTests(unittest.TestCase):
         with mock.patch.object(endpoint, "get_hourly_forecast", return_value=hourly), \
              mock.patch.object(endpoint, "get_daily_forecast", return_value=daily), \
              mock.patch.object(endpoint, "get_air_quality_forecast", return_value={"hourly": {}, "daily": {}}):
-            html = endpoint.render_forecast_section(1.0, 2.0, "UTC", DEFAULT_UNITS)
+            html = endpoint.render_forecast_section(1.0, 2.0, "UTC", US_UNITS)
         self.assertIn("24-Hour Forecast", html)
         self.assertIn("7-Day Forecast", html)
 
@@ -337,7 +336,7 @@ class RenderForecastSectionTests(unittest.TestCase):
         with mock.patch.object(endpoint, "get_hourly_forecast", return_value=hourly), \
              mock.patch.object(endpoint, "get_daily_forecast", return_value=[]), \
              mock.patch.object(endpoint, "get_air_quality_forecast", side_effect=RuntimeError("down")):
-            html = endpoint.render_forecast_section(1.0, 2.0, "UTC", DEFAULT_UNITS)
+            html = endpoint.render_forecast_section(1.0, 2.0, "UTC", US_UNITS)
         self.assertIn("24-Hour Forecast", html)
 
 
@@ -514,7 +513,7 @@ class MainTests(unittest.TestCase):
         self.assertEqual(status_line, "Status: 200 OK")
         self.assertEqual(headers["Content-Type"], "text/html; charset=utf-8")
         self.assertIn(b"Backyard", response_body)
-        self.assertIn("&darr; 65.3 °F".encode("utf-8"), response_body)
+        self.assertIn("&darr; 18.5 °C".encode("utf-8"), response_body)
         # The fixture's 2024 reading is long stale, and the mocked status reports a low battery.
         self.assertIn(b"No new readings from the station since", response_body)
         self.assertIn(b"battery is low (12%)", response_body)
@@ -557,14 +556,14 @@ class WindArrowsPageTests(unittest.TestCase):
 
     def test_units_row_has_the_wind_arrows_picker(self):
         """The picker must set the `wind_arrows` cookie and mark the current choice."""
-        html = endpoint.render_units_row(DEFAULT_UNITS, "to")
+        html = endpoint.render_units_row(US_UNITS, "to")
         self.assertIn('data-unit-cookie="wind_arrows"', html)
         self.assertIn('<option value="to" selected>', html)
         self.assertIn('<option value="from">', html)
 
     def test_units_row_defaults_to_from(self):
         """Without an explicit choice, 'from' must be the selected one."""
-        self.assertIn('<option value="from" selected>', endpoint.render_units_row(DEFAULT_UNITS))
+        self.assertIn('<option value="from" selected>', endpoint.render_units_row(US_UNITS))
 
     def test_page_injects_arrow_choice_and_speed_edges(self):
         """The page script must get the arrow convention and the speed-band edges in the visitor's speed unit."""
@@ -578,7 +577,7 @@ class WindArrowsPageTests(unittest.TestCase):
     def test_page_defaults_to_arrows_from(self):
         """With no cookie the injected convention must be 'from'."""
         with mock.patch.dict(os.environ, {}, clear=True):
-            html = endpoint.render_page([], device_eui="E", units=DEFAULT_UNITS)
+            html = endpoint.render_page([], device_eui="E", units=US_UNITS)
         self.assertIn("var WIND_ARROWS_TO = false;", html)
 
 
@@ -593,7 +592,7 @@ class ScriptInjectionTests(unittest.TestCase):
         self.assertNotIn("<b id=probe>", html)
 
     def test_wind_rose_card_script_escapes_device_eui(self):
-        html = cards.render_wind_rose_card(None, DEFAULT_UNITS, self.PAYLOAD)
+        html = cards.render_wind_rose_card(None, US_UNITS, self.PAYLOAD)
         self.assertNotIn("<b id=probe>", html)
 
 

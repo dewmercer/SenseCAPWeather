@@ -239,23 +239,21 @@ public static class RainUnitExtensions
 }
 
 /// <summary>
-/// The defaults every unit preference starts at — chosen to match this
-/// app's single-unit conversions from before per-user unit selection
-/// existed (Fahrenheit, inHg, knots), so a fresh install looks the same as
-/// before. Mirrors UnitPreferenceKeys' defaults in the iOS/macOS apps
+/// The defaults every unit preference starts at: the units usual in the
+/// user's region (see <see cref="UnitPreferences.Usual"/>). Mirrors UnitPreferenceKeys' defaults in the iOS/macOS apps
 /// (there, also the persisted <c>@AppStorage</c> key names — this port's
 /// equivalent persistence lives in <c>Models.AppSettings</c> instead).
 /// </summary>
 public static class UnitPreferenceDefaults
 {
     /// <summary>Default temperature unit.</summary>
-    public const TemperatureUnit Temperature = TemperatureUnit.Fahrenheit;
+    public static readonly TemperatureUnit Temperature = UnitPreferences.Default.Temperature;
     /// <summary>Default pressure unit.</summary>
-    public const PressureUnit Pressure = PressureUnit.InHg;
+    public static readonly PressureUnit Pressure = UnitPreferences.Default.Pressure;
     /// <summary>Default speed unit.</summary>
-    public const SpeedUnit Speed = SpeedUnit.Knots;
+    public static readonly SpeedUnit Speed = UnitPreferences.Default.Speed;
     /// <summary>Default rain unit.</summary>
-    public const RainUnit Rain = RainUnit.Mm;
+    public static readonly RainUnit Rain = UnitPreferences.Default.Rain;
 }
 
 /// <summary>
@@ -269,9 +267,37 @@ public static class UnitPreferenceDefaults
 /// <param name="Rain">The selected rain unit.</param>
 public sealed record UnitPreferences(TemperatureUnit Temperature, PressureUnit Pressure, SpeedUnit Speed, RainUnit Rain = RainUnit.Mm)
 {
-    /// <summary>The same defaults <see cref="UnitPreferenceDefaults"/> documents — used by tests that don't need a live, persisted value.</summary>
-    public static readonly UnitPreferences Default = new(
-        UnitPreferenceDefaults.Temperature, UnitPreferenceDefaults.Pressure, UnitPreferenceDefaults.Speed);
+    /// <summary>Units for a region that isn't a country, as on the web page and the displays.</summary>
+    public static readonly UnitPreferences Fallback = new(TemperatureUnit.Celsius, PressureUnit.MmHg, SpeedUnit.Knots, RainUnit.Mm);
+
+    /// <summary>The units used until the user chooses: the usual ones for the region set in Windows.</summary>
+    public static readonly UnitPreferences Default = Usual(RegionInfo.CurrentRegion.TwoLetterISORegionName);
+
+    /// <summary>The units usual for weather in a country, from Unicode CLDR's unit preferences; .NET itself only knows whether a region is metric.</summary>
+    /// <param name="region">A two-letter ISO 3166 country code in capitals, or anything else for none ("IV" is .NET's invariant region).</param>
+    /// <returns>The country's units, or <see cref="Fallback"/> when it isn't a country.</returns>
+    public static UnitPreferences Usual(string region)
+    {
+        if (region.Length != 2 || region == "IV")
+        {
+            return Fallback;
+        }
+        return new UnitPreferences(
+            region is "BS" or "BZ" or "KY" or "PR" or "PW" or "US" ? TemperatureUnit.Fahrenheit : TemperatureUnit.Celsius,
+            region switch
+            {
+                "US" => PressureUnit.InHg,
+                "MX" or "RU" => PressureUnit.MmHg,
+                _ => PressureUnit.HPa,
+            },
+            region switch
+            {
+                "GB" or "US" => SpeedUnit.Mph,
+                "CN" or "DK" or "FI" or "JP" or "KR" or "NO" or "PL" or "RU" or "SE" or "UA" => SpeedUnit.MetersPerSecond,
+                _ => SpeedUnit.Kph,
+            },
+            region == "US" ? RainUnit.Inches : RainUnit.Mm);
+    }
 }
 
 /// <summary>

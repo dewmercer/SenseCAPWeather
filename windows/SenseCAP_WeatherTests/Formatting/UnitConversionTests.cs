@@ -160,18 +160,21 @@ public sealed class ReadingFormatterTests
     [TestMethod]
     public void TemperatureRendersSelectedUnit()
     {
-        var fahrenheit = ReadingFormatter.DisplayString("4097", 0, "°C", UnitPreferences.Default);
-        Assert.AreEqual("32 °F", fahrenheit);
-        var celsius = ReadingFormatter.DisplayString(
-            "4097", 0, "°C", new UnitPreferences(TemperatureUnit.Celsius, PressureUnit.InHg, SpeedUnit.Knots));
+        var celsius = ReadingFormatter.DisplayString("4097", 0, "°C", UnitPreferences.Fallback);
         Assert.AreEqual("0 °C", celsius);
+        var fahrenheit = ReadingFormatter.DisplayString(
+            "4097", 0, "°C", new UnitPreferences(TemperatureUnit.Fahrenheit, PressureUnit.InHg, SpeedUnit.Knots));
+        Assert.AreEqual("32 °F", fahrenheit);
     }
 
     /// <summary>Barometric Pressure must render in whichever PressureUnit is selected.</summary>
     [TestMethod]
     public void PressureRendersSelectedUnit()
     {
-        var inHg = ReadingFormatter.DisplayString("4101", 101325, "Pa", UnitPreferences.Default);
+        var mmHg = ReadingFormatter.DisplayString("4101", 101325, "Pa", UnitPreferences.Fallback);
+        Assert.AreEqual("760 mmHg", mmHg);
+        var inHg = ReadingFormatter.DisplayString(
+            "4101", 101325, "Pa", new UnitPreferences(TemperatureUnit.Fahrenheit, PressureUnit.InHg, SpeedUnit.Knots));
         Assert.AreEqual("29.92 inHg", inHg);
         var hPa = ReadingFormatter.DisplayString(
             "4101", 101325, "Pa", new UnitPreferences(TemperatureUnit.Fahrenheit, PressureUnit.HPa, SpeedUnit.Knots));
@@ -184,23 +187,23 @@ public sealed class ReadingFormatterTests
     {
         // A rolling 24h total is a sum of 0.254 mm tipping-bucket
         // increments, which "g6" would render as "3.048".
-        Assert.AreEqual("3.0 mm", ReadingFormatter.DisplayString("4213", 3.048, "mm", UnitPreferences.Default));
-        Assert.AreEqual("0.8 mm/hour", ReadingFormatter.DisplayString("4113", 0.762, "mm/hour", UnitPreferences.Default));
+        Assert.AreEqual("3.0 mm", ReadingFormatter.DisplayString("4213", 3.048, "mm", UnitPreferences.Fallback));
+        Assert.AreEqual("0.8 mm/hour", ReadingFormatter.DisplayString("4113", 0.762, "mm/hour", UnitPreferences.Fallback));
     }
 
     /// <summary>A whole-number rain figure must keep its decimal place rather than rendering bare.</summary>
     [TestMethod]
     public void WholeNumberRainKeepsItsDecimalPlace()
     {
-        Assert.AreEqual("0.0 mm", ReadingFormatter.DisplayString("4213", 0, "mm", UnitPreferences.Default));
-        Assert.AreEqual("12.0 mm", ReadingFormatter.DisplayString("4213", 12, "mm", UnitPreferences.Default));
+        Assert.AreEqual("0.0 mm", ReadingFormatter.DisplayString("4213", 0, "mm", UnitPreferences.Fallback));
+        Assert.AreEqual("12.0 mm", ReadingFormatter.DisplayString("4213", 12, "mm", UnitPreferences.Fallback));
     }
 
     /// <summary>Wind Speed must render in whichever SpeedUnit is selected.</summary>
     [TestMethod]
     public void WindSpeedRendersSelectedUnit()
     {
-        var knots = ReadingFormatter.DisplayString("4105", 1, "m/s", UnitPreferences.Default);
+        var knots = ReadingFormatter.DisplayString("4105", 1, "m/s", UnitPreferences.Fallback);
         Assert.AreEqual("1.9 kn", knots);
         var kph = ReadingFormatter.DisplayString(
             "4105", 1, "m/s", new UnitPreferences(TemperatureUnit.Fahrenheit, PressureUnit.InHg, SpeedUnit.Kph));
@@ -211,10 +214,10 @@ public sealed class ReadingFormatterTests
     [TestMethod]
     public void RainRendersSelectedUnit()
     {
-        var inches = UnitPreferences.Default with { Rain = RainUnit.Inches };
+        var inches = UnitPreferences.Fallback with { Rain = RainUnit.Inches };
         Assert.AreEqual("1.00 in", ReadingFormatter.DisplayString("4213", 25.4, "mm", inches));
         Assert.AreEqual("1.00 in/hour", ReadingFormatter.DisplayString("4113", 25.4, "mm/hour", inches));
-        var smoots = UnitPreferences.Default with { Rain = RainUnit.Smoots };
+        var smoots = UnitPreferences.Fallback with { Rain = RainUnit.Smoots };
         Assert.AreEqual("0.00015 smoots", ReadingFormatter.DisplayString("4213", 0.254, "mm", smoots));
     }
 
@@ -222,7 +225,7 @@ public sealed class ReadingFormatterTests
     [TestMethod]
     public void PeakWindGustRendersSelectedUnit()
     {
-        var display = ReadingFormatter.DisplayString("4191", 1, "m/s", UnitPreferences.Default);
+        var display = ReadingFormatter.DisplayString("4191", 1, "m/s", UnitPreferences.Fallback);
         Assert.AreEqual("1.9 kn", display);
     }
 
@@ -230,7 +233,7 @@ public sealed class ReadingFormatterTests
     [TestMethod]
     public void GenericMeasurementUsesRawValueAndUnit()
     {
-        var display = ReadingFormatter.DisplayString("4098", 55, "%", UnitPreferences.Default);
+        var display = ReadingFormatter.DisplayString("4098", 55, "%", UnitPreferences.Fallback);
         Assert.AreEqual("55 %", display);
     }
 
@@ -238,7 +241,7 @@ public sealed class ReadingFormatterTests
     [TestMethod]
     public void EmptyUnitOmitsTrailingSpace()
     {
-        var display = ReadingFormatter.DisplayString("4190", 3, "", UnitPreferences.Default);
+        var display = ReadingFormatter.DisplayString("4190", 3, "", UnitPreferences.Fallback);
         Assert.AreEqual("3", display);
     }
 
@@ -246,7 +249,8 @@ public sealed class ReadingFormatterTests
     [TestMethod]
     public void ChartValueForTemperature()
     {
-        var (value, unit) = ReadingFormatter.ChartValue("4097", 0, "°C", UnitPreferences.Default);
+        var (value, unit) = ReadingFormatter.ChartValue(
+            "4097", 0, "°C", new UnitPreferences(TemperatureUnit.Fahrenheit, PressureUnit.InHg, SpeedUnit.Knots));
         Assert.AreEqual(32.0, value);
         Assert.AreEqual("°F", unit);
     }
@@ -255,7 +259,7 @@ public sealed class ReadingFormatterTests
     [TestMethod]
     public void ChartValueForUnknownMeasurementPassesThrough()
     {
-        var (value, unit) = ReadingFormatter.ChartValue("4098", 55, "%", UnitPreferences.Default);
+        var (value, unit) = ReadingFormatter.ChartValue("4098", 55, "%", UnitPreferences.Fallback);
         Assert.AreEqual(55, value);
         Assert.AreEqual("%", unit);
     }
@@ -332,5 +336,35 @@ public sealed class ReadingFormatterTests
         {
             CultureInfo.CurrentCulture = original;
         }
+    }
+}
+
+/// <summary>Tests the units used until the user chooses, which depend on the region.</summary>
+[TestClass]
+public sealed class RegionalUnitsTests
+{
+    /// <summary>Each country gets its own usual units.</summary>
+    /// <param name="region">The country code.</param>
+    /// <param name="temperature">Its temperature unit.</param>
+    /// <param name="pressure">Its pressure unit.</param>
+    /// <param name="speed">Its wind-speed unit.</param>
+    /// <param name="rain">Its rain unit.</param>
+    [DataTestMethod]
+    [DataRow("US", TemperatureUnit.Fahrenheit, PressureUnit.InHg, SpeedUnit.Mph, RainUnit.Inches)]
+    [DataRow("GB", TemperatureUnit.Celsius, PressureUnit.HPa, SpeedUnit.Mph, RainUnit.Mm)]
+    [DataRow("FR", TemperatureUnit.Celsius, PressureUnit.HPa, SpeedUnit.Kph, RainUnit.Mm)]
+    [DataRow("SE", TemperatureUnit.Celsius, PressureUnit.HPa, SpeedUnit.MetersPerSecond, RainUnit.Mm)]
+    [DataRow("MX", TemperatureUnit.Celsius, PressureUnit.MmHg, SpeedUnit.Kph, RainUnit.Mm)]
+    public void UsualUnitsFollowTheCountry(string region, TemperatureUnit temperature, PressureUnit pressure, SpeedUnit speed, RainUnit rain)
+    {
+        Assert.AreEqual(new UnitPreferences(temperature, pressure, speed, rain), UnitPreferences.Usual(region));
+    }
+
+    /// <summary>A region that isn't a country gets the fallback.</summary>
+    [TestMethod]
+    public void OtherRegionsGetTheFallback()
+    {
+        Assert.AreEqual(UnitPreferences.Fallback, UnitPreferences.Usual("001"));
+        Assert.AreEqual(UnitPreferences.Fallback, UnitPreferences.Usual("IV"));
     }
 }

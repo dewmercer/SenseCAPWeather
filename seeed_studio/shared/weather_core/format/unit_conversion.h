@@ -12,8 +12,8 @@
 // awareness here; format/unit_preferences.h is what actually decides
 // which of these to call for a given reading, based on the user's
 // on-device unit selection (see ui/settings_screen.h) or, before any
-// selection is ever made, the same defaults iOS ships with (Fahrenheit,
-// inHg, knots — see UnitPreferenceKeys in UnitPreferences.swift).
+// selection is ever made, the defaults
+// (Celsius, mmHg, knots — see storage/unit_preferences_store.h).
 
 // Converts a temperature from Celsius to Fahrenheit.
 // celsius: any finite double (no valid-range restriction — SenseCAP

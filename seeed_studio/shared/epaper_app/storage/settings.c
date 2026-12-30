@@ -104,8 +104,8 @@ void settings_refresh(refresh_t *out)
     unsigned battery = 0, usb = 0;
     load(KEY_REFRESH, text, sizeof(text));
     sscanf(text, "%u,%u", &battery, &usb);
-    out->battery = schedule_refresh_valid((long)battery) ? (uint16_t)battery : SCHEDULE_REFRESH_DEFAULT_MIN;
-    out->usb = schedule_refresh_valid((long)usb) ? (uint16_t)usb : SCHEDULE_REFRESH_DEFAULT_MIN;
+    out->battery = schedule_refresh_valid((long)battery) ? (uint16_t)battery : SCHEDULE_BATTERY_DEFAULT_MIN;
+    out->usb = schedule_refresh_valid((long)usb) ? (uint16_t)usb : SCHEDULE_USB_DEFAULT_MIN;
 }
 
 // See settings.h.

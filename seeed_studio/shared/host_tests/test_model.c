@@ -212,7 +212,7 @@ static void test_prefs(void)
     OK(strcmp(p.forecast_model, "ecmwf_ifs025") == 0 && strcmp(p.tile_order, "4105,4097") == 0 && strcmp(p.hidden, "4099") == 0);
     const char *odd = "{\"temperature\":\"kelvin\",\"speed\":7,\"forecastModel\":\"automatic\"}";
     OK(prefs_parse(odd, strlen(odd), &p));
-    OK(p.units.temperature == UNIT_TEMPERATURE_FAHRENHEIT && p.units.speed == UNIT_SPEED_KNOTS && p.forecast_model[0] == '\0');
+    OK(p.units.temperature == UNIT_TEMPERATURE_CELSIUS && p.units.pressure == UNIT_PRESSURE_MMHG && p.units.speed == UNIT_SPEED_KNOTS && p.forecast_model[0] == '\0');
     OK(!prefs_parse("[1]", 3, &p) && !prefs_parse("", 0, &p) && !prefs_parse(full, 20, &p) && !prefs_parse(full, 513, &p));
     const char *cursor = "4097,,much_too_long_for_it,4105";
     char id[8];

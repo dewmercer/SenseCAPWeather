@@ -171,7 +171,7 @@ static void save_web(i18n_lang_t language)
 {
     static char html[WEB_PAGE_MAX];
     for (int i = 0; i < 3; i++) {
-        const own_settings_t own = {.profile = s_profile, .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {30, 30}, .pages = page_order_default()}};
+        const own_settings_t own = {.profile = s_profile, .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {SCHEDULE_BATTERY_DEFAULT_MIN, SCHEDULE_USB_DEFAULT_MIN}, .pages = page_order_default()}};
         const web_page_t page = {.signed_in = i > 0, .secure = i > 1, .address = "192.168.100.100", .error = i == 0,
                                  .message = i == 0 ? tr("Wrong PIN.") : i == 1 ? tr("Saved. The device's screen will update in a minute or two.") : NULL,
                                  .device_eui = "2CF7F1C0EXAMPLE0", .api_id = "EXAMPLEAPPID", .ssid = "Caf\xC3\xA9 <\"&'>", .settings = {write_settings, &own}, .picture = true};

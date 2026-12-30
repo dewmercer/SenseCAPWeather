@@ -207,8 +207,8 @@ different.
 | **SenseCAP Station** (`https` only) | Another station or API key. Saved only if SenseCAP accepts it. Leave the API key empty to keep the one you have |
 | **PIN** | Four digits of your own |
 
-Until you change them, the units are °F, inHg, knots and mm, and the screen refreshes every 30
-minutes. If you paired with the app, the units and forecast source are the app's.
+Until you change them, the units are °C, mmHg, knots and mm, and the screen refreshes every 30
+minutes on battery and every 10 on USB power. If you paired with the app, the units and forecast source are the app's.
 
 - **Tile order, hidden tiles and wind arrows** can only be set by pairing with the phone app.
 - **After changing the Wi-Fi network,** the device's address may be different. Look at its About page.
@@ -222,7 +222,7 @@ minutes. If you paired with the app, the units and forecast source are the app's
 | | On USB power | On battery |
 |---|---|---|
 | Gets new readings | Every 5 minutes | Every 30 minutes, or as often as you choose |
-| Redraws the screen | About every 30 minutes, or as often as you choose | After each update |
+| Redraws the screen | About every 10 minutes, or as often as you choose | After each update |
 | From 22:00 to 06:00 | Redraws at most once an hour | Updates at most once an hour |
 
 - The screen is redrawn only if something on it has changed, and at least once a day

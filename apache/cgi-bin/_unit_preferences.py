@@ -12,8 +12,8 @@ Speed/Rainfall) from browser cookies set by current_weather.py's client-side uni
 picker (see its "Unit picker" section) — a per-browser preference, since
 this CGI app has no accounts/sessions of its own to store a per-user
 setting server-side. Mirrors ios/macos/the watch app's UnitPreferences.swift:
-same categories, same option sets, same defaults (Fahrenheit/inHg/
-knots/mm), so a fresh visitor sees the same units a fresh app install would.
+same categories, same option sets. The defaults (Celsius/mmHg/knots/mm) are
+the ones the apps use when they can't tell the user's country.
 """
 import os
 from http.cookies import SimpleCookie
@@ -41,9 +41,9 @@ DEFAULT_WIND_ARROWS = "from"
 WIND_ARROWS_COOKIE = "wind_arrows"
 
 # Temperature unit when no valid cookie is set; one of TEMPERATURE_UNITS.
-DEFAULT_TEMPERATURE_UNIT = "fahrenheit"
+DEFAULT_TEMPERATURE_UNIT = "celsius"
 # Pressure unit when no valid cookie is set; one of PRESSURE_UNITS.
-DEFAULT_PRESSURE_UNIT = "inHg"
+DEFAULT_PRESSURE_UNIT = "mmHg"
 # Wind speed unit when no valid cookie is set; one of SPEED_UNITS.
 DEFAULT_SPEED_UNIT = "knots"
 # SenseCAP's own rain unit, so the default changes nothing on screen.

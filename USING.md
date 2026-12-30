@@ -199,7 +199,8 @@ the gear button.
 
 - **Appearance:** light, dark, or follow the system.
 - **Units:** temperature (°C or °F), pressure (hPa, inHg or mmHg) and wind
-  speed (m/s, km/h, mph or knots), each chosen separately. For fun, wind
+  speed (m/s, km/h, mph or knots), each chosen separately. Until you change
+  them, the apps use your region's usual units. For fun, wind
   speed can also be shown in smoots per fortnight, the smoot being the
   height of an MIT student whose classmates used him to measure a bridge
   in 1958. The watch and widgets follow the iPhone's choices.
@@ -320,8 +321,8 @@ EUI, Application ID and API key can only be changed there, and those three are s
 SenseCAP accepts them. If you forget your PIN, set the device up again to get a new one.
 
 The screen takes about half a minute to change. The green light shows that
-your button press was noticed. It updates about every 30 minutes,
-and hourly at night. You can choose how often in the web page, separately for
+your button press was noticed. It updates about every 30 minutes
+on battery and every 10 on USB power, and at most hourly at night. You can choose how often in the web page, separately for
 battery and USB power; more often drains the battery faster. On USB power, a new weather alert appears on the
 dashboard within a few minutes.
 

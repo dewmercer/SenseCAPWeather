@@ -112,18 +112,23 @@ final class UnitPreferenceTests: XCTestCase {
 final class ReadingFormatterTests: XCTestCase {
     /// Temperature must render in whichever TemperatureUnit is selected.
     func testTemperatureRendersSelectedUnit() {
-        let fahrenheit = ReadingFormatter.displayString(measurementID: "4097", value: 0, unit: "°C", preferences: .default)
-        XCTAssertEqual(fahrenheit, "32 °F")
-        let celsius = ReadingFormatter.displayString(
-            measurementID: "4097", value: 0, unit: "°C",
-            preferences: UnitPreferences(temperature: .celsius, pressure: .inHg, speed: .knots)
-        )
+        let celsius = ReadingFormatter.displayString(measurementID: "4097", value: 0, unit: "°C", preferences: .fallback)
         XCTAssertEqual(celsius, "0 °C")
+        let fahrenheit = ReadingFormatter.displayString(
+            measurementID: "4097", value: 0, unit: "°C",
+            preferences: UnitPreferences(temperature: .fahrenheit, pressure: .inHg, speed: .knots)
+        )
+        XCTAssertEqual(fahrenheit, "32 °F")
     }
 
     /// Barometric Pressure must render in whichever PressureUnit is selected.
     func testPressureRendersSelectedUnit() {
-        let inHg = ReadingFormatter.displayString(measurementID: "4101", value: 101325, unit: "Pa", preferences: .default)
+        let mmHg = ReadingFormatter.displayString(measurementID: "4101", value: 101325, unit: "Pa", preferences: .fallback)
+        XCTAssertEqual(mmHg, "760 mmHg")
+        let inHg = ReadingFormatter.displayString(
+            measurementID: "4101", value: 101325, unit: "Pa",
+            preferences: UnitPreferences(temperature: .fahrenheit, pressure: .inHg, speed: .knots)
+        )
         XCTAssertEqual(inHg, "29.92 inHg")
         let hPa = ReadingFormatter.displayString(
             measurementID: "4101", value: 101325, unit: "Pa",
@@ -138,11 +143,11 @@ final class ReadingFormatterTests: XCTestCase {
         // A rolling 24h total is a sum of 0.254 mm tipping-bucket
         // increments, which %g would render as "3.048".
         XCTAssertEqual(
-            ReadingFormatter.displayString(measurementID: "4213", value: 3.048, unit: "mm", preferences: .default),
+            ReadingFormatter.displayString(measurementID: "4213", value: 3.048, unit: "mm", preferences: .fallback),
             "3.0 mm"
         )
         XCTAssertEqual(
-            ReadingFormatter.displayString(measurementID: "4113", value: 0.762, unit: "mm/hour", preferences: .default),
+            ReadingFormatter.displayString(measurementID: "4113", value: 0.762, unit: "mm/hour", preferences: .fallback),
             "0.8 mm/hour"
         )
     }
@@ -152,18 +157,18 @@ final class ReadingFormatterTests: XCTestCase {
     /// whole number.
     func testWholeNumberRainKeepsItsDecimalPlace() {
         XCTAssertEqual(
-            ReadingFormatter.displayString(measurementID: "4213", value: 0, unit: "mm", preferences: .default),
+            ReadingFormatter.displayString(measurementID: "4213", value: 0, unit: "mm", preferences: .fallback),
             "0.0 mm"
         )
         XCTAssertEqual(
-            ReadingFormatter.displayString(measurementID: "4213", value: 12, unit: "mm", preferences: .default),
+            ReadingFormatter.displayString(measurementID: "4213", value: 12, unit: "mm", preferences: .fallback),
             "12.0 mm"
         )
     }
 
     /// Wind Speed must render in whichever SpeedUnit is selected.
     func testWindSpeedRendersSelectedUnit() {
-        let knots = ReadingFormatter.displayString(measurementID: "4105", value: 1, unit: "m/s", preferences: .default)
+        let knots = ReadingFormatter.displayString(measurementID: "4105", value: 1, unit: "m/s", preferences: .fallback)
         XCTAssertEqual(knots, "1.9 kn")
         let kph = ReadingFormatter.displayString(
             measurementID: "4105", value: 1, unit: "m/s",
@@ -174,7 +179,7 @@ final class ReadingFormatterTests: XCTestCase {
 
     /// Rain readings and chart values must render in whichever RainUnit is selected.
     func testRainRendersSelectedUnit() {
-        var prefs = UnitPreferences.default
+        var prefs = UnitPreferences.fallback
         prefs.rain = .inches
         XCTAssertEqual(ReadingFormatter.displayString(measurementID: "4213", value: 25.4, unit: "mm", preferences: prefs), "1.00 in")
         XCTAssertEqual(ReadingFormatter.displayString(measurementID: "4113", value: 25.4, unit: "mm/hour", preferences: prefs), "1.00 in/hour")
@@ -185,32 +190,35 @@ final class ReadingFormatterTests: XCTestCase {
 
     /// Peak Wind Gust must render converted the same way as Wind Speed.
     func testPeakWindGustRendersSelectedUnit() {
-        let display = ReadingFormatter.displayString(measurementID: "4191", value: 1, unit: "m/s", preferences: .default)
+        let display = ReadingFormatter.displayString(measurementID: "4191", value: 1, unit: "m/s", preferences: .fallback)
         XCTAssertEqual(display, "1.9 kn")
     }
 
     /// A measurement with no registered formatter must fall back to "<value> <unit>".
     func testGenericMeasurementUsesRawValueAndUnit() {
-        let display = ReadingFormatter.displayString(measurementID: "4098", value: 55, unit: "%", preferences: .default)
+        let display = ReadingFormatter.displayString(measurementID: "4098", value: 55, unit: "%", preferences: .fallback)
         XCTAssertEqual(display, "55 %")
     }
 
     /// The generic fallback must not leave a trailing space when the unit is empty.
     func testEmptyUnitOmitsTrailingSpace() {
-        let display = ReadingFormatter.displayString(measurementID: "4190", value: 3, unit: "", preferences: .default)
+        let display = ReadingFormatter.displayString(measurementID: "4190", value: 3, unit: "", preferences: .fallback)
         XCTAssertEqual(display, "3")
     }
 
     /// chartValue() for Temperature must return the selected unit's converted value and symbol.
     func testChartValueForTemperature() {
-        let (value, unit) = ReadingFormatter.chartValue(measurementID: "4097", rawValue: 0, fallbackUnit: "°C", preferences: .default)
+        let (value, unit) = ReadingFormatter.chartValue(
+            measurementID: "4097", rawValue: 0, fallbackUnit: "°C",
+            preferences: UnitPreferences(temperature: .fahrenheit, pressure: .inHg, speed: .knots)
+        )
         XCTAssertEqual(value, 32.0)
         XCTAssertEqual(unit, "°F")
     }
 
     /// chartValue() for a measurement with no registered converter must pass the raw value/unit through unchanged.
     func testChartValueForUnknownMeasurementPassesThrough() {
-        let (value, unit) = ReadingFormatter.chartValue(measurementID: "4098", rawValue: 55, fallbackUnit: "%", preferences: .default)
+        let (value, unit) = ReadingFormatter.chartValue(measurementID: "4098", rawValue: 55, fallbackUnit: "%", preferences: .fallback)
         XCTAssertEqual(value, 55)
         XCTAssertEqual(unit, "%")
     }
@@ -257,5 +265,25 @@ final class ReadingFormatterTests: XCTestCase {
         XCTAssertEqual(ReadingFormatter.formatValue(999_999.6), "1e+06")
         XCTAssertEqual(ReadingFormatter.formatValue(0.0001), "0.0001")
         XCTAssertEqual(ReadingFormatter.formatValue(0.00001), "1e-05")
+    }
+}
+
+/// Tests the units used until the user chooses, which depend on the region.
+final class RegionalUnitsTests: XCTestCase {
+    /// Each country gets its own usual units, and a locale without one gets the fallback.
+    func testUsualUnitsFollowTheCountry() {
+        let expected: [(String, UnitPreferences)] = [
+            ("en_US", UnitPreferences(temperature: .fahrenheit, pressure: .inHg, speed: .mph, rain: .inches)),
+            ("en_GB", UnitPreferences(temperature: .celsius, pressure: .hPa, speed: .mph, rain: .mm)),
+            ("fr_FR", UnitPreferences(temperature: .celsius, pressure: .hPa, speed: .kph, rain: .mm)),
+            ("sv_SE", UnitPreferences(temperature: .celsius, pressure: .hPa, speed: .metersPerSecond, rain: .mm)),
+            ("es_MX", UnitPreferences(temperature: .celsius, pressure: .mmHg, speed: .kph, rain: .mm)),
+            ("pt_BR", UnitPreferences(temperature: .celsius, pressure: .hPa, speed: .kph, rain: .mm)),
+            ("en", .fallback),
+            ("en_001", .fallback),
+        ]
+        for (identifier, units) in expected {
+            XCTAssertEqual(UnitPreferences.usual(for: Locale(identifier: identifier)), units, identifier)
+        }
     }
 }

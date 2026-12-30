@@ -26,7 +26,7 @@ what's still assumed.
 | | On battery | On USB |
 |---|---|---|
 | Fetches | every 30 minutes, or as often as you choose; at most hourly from 22:00 to 06:00 | every 5 minutes |
-| Redraws | after a fetch, if the picture changed | the same, but only about every 30 minutes, or as often as you choose (at most hourly from 22:00 to 06:00), or at once for a new alert if the Dashboard is showing |
+| Redraws | after a fetch, if the picture changed | the same, but only about every 10 minutes, or as often as you choose (at most hourly from 22:00 to 06:00), or at once for a new alert if the Dashboard is showing |
 | In between | deep sleep, Wi-Fi off | awake, Wi-Fi on |
 
 > **Note:** each screen refresh makes the whole screen flash several times and may

@@ -184,8 +184,8 @@ stored as a plain browser cookie (`unit_temperature`/`unit_pressure`/
 just sets that cookie and reloads the page. `_unit_preferences.py` reads
 those cookies back (via `HTTP_COOKIE`) on every request, validates each
 against its category's option set, and falls back to that category's
-default (Fahrenheit/inHg/knots — matching the fresh-install default on
-iOS/macOS/watchOS) for anything missing or unrecognized. `_weather_readings.py`'s
+default (Celsius/mmHg/knots, which the apps also use when they can't tell the
+user's country) for anything missing or unrecognized. `_weather_readings.py`'s
 `format_reading()`/`convert_value()` take the resulting dict and do the
 actual conversion, mirroring `UnitPreferences.swift`'s
 `TemperatureUnit`/`PressureUnit`/`SpeedUnit` enums (same option sets, same

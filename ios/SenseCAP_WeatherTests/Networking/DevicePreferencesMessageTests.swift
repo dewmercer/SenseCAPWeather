@@ -37,8 +37,10 @@ final class DevicePreferencesMessageTests: XCTestCase {
     /// With nothing saved, the app's defaults are sent.
     func testDefaults() throws {
         let message = try decode(DevicePreferencesMessage.encode(DevicePreferencesMessage.fields(from: defaults)))
+        let units = UnitPreferences.default // depends on the region
         XCTAssertEqual(message, [
-            "temperature": "fahrenheit", "pressure": "inHg", "speed": "knots", "rain": "mm", "tileOrder": "",
+            "temperature": units.temperature.rawValue, "pressure": units.pressure.rawValue,
+            "speed": units.speed.rawValue, "rain": units.rain.rawValue, "tileOrder": "",
             "hiddenTiles": "", "forecastModel": "automatic", "windArrowConvention": "from",
         ])
     }

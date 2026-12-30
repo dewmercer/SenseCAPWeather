@@ -38,7 +38,7 @@ enum class TemperatureUnit(val storageValue: String, @StringRes val labelRes: In
         /**
          * Looks a stored value back up.
          * @param value a [storageValue], or null/unknown.
-         * @return the matching unit, else the default (Fahrenheit).
+         * @return the matching unit, else the usual one for the region.
          */
         fun fromStorage(value: String?): TemperatureUnit = entries.firstOrNull { it.storageValue == value } ?: UnitPreferences.DEFAULT.temperature
     }
@@ -71,7 +71,7 @@ enum class PressureUnit(val storageValue: String, @StringRes val labelRes: Int, 
         /**
          * Looks a stored value back up.
          * @param value a [storageValue], or null/unknown.
-         * @return the matching unit, else the default (inHg).
+         * @return the matching unit, else the usual one for the region.
          */
         fun fromStorage(value: String?): PressureUnit = entries.firstOrNull { it.storageValue == value } ?: UnitPreferences.DEFAULT.pressure
     }
@@ -108,7 +108,7 @@ enum class SpeedUnit(val storageValue: String, @StringRes val labelRes: Int, val
         /**
          * Looks a stored value back up.
          * @param value a [storageValue], or null/unknown.
-         * @return the matching unit, else the default (knots).
+         * @return the matching unit, else the usual one for the region.
          */
         fun fromStorage(value: String?): SpeedUnit = entries.firstOrNull { it.storageValue == value } ?: UnitPreferences.DEFAULT.speed
     }
@@ -148,9 +148,9 @@ enum class RainUnit(val storageValue: String, private val millimetersPerUnit: Do
         /**
          * Looks a stored value back up.
          * @param value a [storageValue], or null/unknown.
-         * @return the matching unit, else the default (mm).
+         * @return the matching unit, else the usual one for the region.
          */
-        fun fromStorage(value: String?): RainUnit = entries.firstOrNull { it.storageValue == value } ?: MM
+        fun fromStorage(value: String?): RainUnit = entries.firstOrNull { it.storageValue == value } ?: UnitPreferences.DEFAULT.rain
     }
 }
 
@@ -180,13 +180,13 @@ object UnitPreferenceKeys {
 }
 
 /**
- * The unit choices bundled together. Defaults are °F / inHg / knots / mm, as on every platform.
+ * The unit choices bundled together.
  * @property temperature the temperature unit.
  * @property pressure the pressure unit.
  * @property speed the wind-speed unit.
  * @property rain the rain unit.
  */
-/** The unit choices bundled together. Defaults are °F / inHg / knots / mm, as on every platform. */
+/** The unit choices bundled together. */
 data class UnitPreferences(
     val temperature: TemperatureUnit,
     val pressure: PressureUnit,
@@ -194,7 +194,51 @@ data class UnitPreferences(
     val rain: RainUnit = RainUnit.MM,
 ) {
     companion object {
-        /** A fresh install's units. */
-        val DEFAULT = UnitPreferences(TemperatureUnit.FAHRENHEIT, PressureUnit.IN_HG, SpeedUnit.KNOTS)
+        /** Units for a locale that names no country, as on the web page and the displays. */
+        val FALLBACK = UnitPreferences(TemperatureUnit.CELSIUS, PressureUnit.MM_HG, SpeedUnit.KNOTS, RainUnit.MM)
+
+        /** Countries that give temperatures in °F. These sets are from Unicode CLDR's unit preferences for weather. */
+        private val FAHRENHEIT_REGIONS = setOf("BS", "BZ", "KY", "PR", "PW", "US")
+
+        /** Countries that give wind speeds in mph. */
+        private val MPH_REGIONS = setOf("GB", "US")
+
+        /** Countries that give wind speeds in m/s. All others use km/h. */
+        private val METERS_PER_SECOND_REGIONS = setOf("CN", "DK", "FI", "JP", "KR", "NO", "PL", "RU", "SE", "UA")
+
+        /** Countries that give air pressure in mmHg. The US uses inHg and all others hPa. */
+        private val MM_HG_REGIONS = setOf("MX", "RU")
+
+        /** The units used until the user chooses: the usual ones for this device's locale. */
+        val DEFAULT = usual(Locale.getDefault())
+
+        /**
+         * The units usual for weather in a locale's country. Android can't be asked for all of these before version 13.
+         * @param locale any locale. Its "mu" extension, set by Android's regional preferences, overrides the temperature unit.
+         * @return its units, or [FALLBACK] when it names no country.
+         */
+        fun usual(locale: Locale): UnitPreferences {
+            val region = locale.country.uppercase(Locale.ROOT)
+            if (region.length != 2) return FALLBACK
+            val fahrenheit = when (locale.getUnicodeLocaleType("mu")) {
+                "fahrenhe" -> true
+                "celsius" -> false
+                else -> region in FAHRENHEIT_REGIONS
+            }
+            return UnitPreferences(
+                if (fahrenheit) TemperatureUnit.FAHRENHEIT else TemperatureUnit.CELSIUS,
+                when (region) {
+                    "US" -> PressureUnit.IN_HG
+                    in MM_HG_REGIONS -> PressureUnit.MM_HG
+                    else -> PressureUnit.HPA
+                },
+                when (region) {
+                    in MPH_REGIONS -> SpeedUnit.MPH
+                    in METERS_PER_SECOND_REGIONS -> SpeedUnit.METERS_PER_SECOND
+                    else -> SpeedUnit.KPH
+                },
+                if (region == "US") RainUnit.INCHES else RainUnit.MM,
+            )
+        }
     }
 }

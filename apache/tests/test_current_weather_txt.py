@@ -80,7 +80,7 @@ class MainTests(unittest.TestCase):
              mock.patch("urllib.request.urlopen", return_value=testutil.fake_urlopen(200, body)), \
              mock.patch.object(endpoint, "get_device_name", return_value="Backyard"), \
              mock.patch.object(endpoint, "fetch_station_status", side_effect=common.ApiError(502, "down")), \
-             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000"}):
+             mock.patch.dict(os.environ, {"QUERY_STRING": "device_eui=2CF7F1C0DEFA0000", "HTTP_COOKIE": "unit_temperature=fahrenheit"}):
             raw = testutil.run_capturing_stdout(endpoint.main)
         status_line, headers, response_body = testutil.split_response(raw)
         self.assertEqual(status_line, "Status: 200 OK")

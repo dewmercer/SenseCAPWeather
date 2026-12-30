@@ -7,7 +7,7 @@
 #include "storage/unit_preferences_store.h"
 
 // The saved units. Starts at the firmware's defaults.
-static unit_preferences_t s_saved = {UNIT_TEMPERATURE_FAHRENHEIT, UNIT_PRESSURE_INHG, UNIT_SPEED_KNOTS, UNIT_RAIN_MM};
+static unit_preferences_t s_saved = {UNIT_TEMPERATURE_CELSIUS, UNIT_PRESSURE_MMHG, UNIT_SPEED_KNOTS, UNIT_RAIN_MM};
 
 // out: receives the saved units. Returns: ESP_OK.
 esp_err_t unit_preferences_store_load(unit_preferences_t *out) { *out = s_saved; return ESP_OK; }

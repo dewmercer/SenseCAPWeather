@@ -84,7 +84,7 @@ class UnitPreferenceTest {
         assertEquals(listOf("celsius", "fahrenheit"), TemperatureUnit.entries.map { it.storageValue })
         assertEquals(listOf("inHg", "mmHg", "hPa"), PressureUnit.entries.map { it.storageValue })
         assertEquals(listOf("metersPerSecond", "knots", "mph", "kph", "smootsPerFortnight"), SpeedUnit.entries.map { it.storageValue })
-        assertEquals(SpeedUnit.KNOTS, SpeedUnit.fromStorage("bogus"))
+        assertEquals(UnitPreferences.DEFAULT.speed, SpeedUnit.fromStorage("bogus"))
     }
 
     /** Units sort alphabetically by label. */
@@ -115,17 +115,18 @@ class UnitPreferenceTest {
 /** Port of ReadingFormatterTests. */
 class ReadingFormatterTest {
     /** The default units used by the tests. */
-    private val default = UnitPreferences.DEFAULT
+    private val default = UnitPreferences.FALLBACK
 
     /** Temperature shows in the chosen unit. */
     @Test fun temperatureRendersSelectedUnit() {
-        assertEquals("32 °F", ReadingFormatter.displayString("4097", 0.0, "°C", default))
-        assertEquals("0 °C", ReadingFormatter.displayString("4097", 0.0, "°C", UnitPreferences(TemperatureUnit.CELSIUS, PressureUnit.IN_HG, SpeedUnit.KNOTS)))
+        assertEquals("0 °C", ReadingFormatter.displayString("4097", 0.0, "°C", default))
+        assertEquals("32 °F", ReadingFormatter.displayString("4097", 0.0, "°C", UnitPreferences(TemperatureUnit.FAHRENHEIT, PressureUnit.IN_HG, SpeedUnit.KNOTS)))
     }
 
     /** Pressure shows in the chosen unit. */
     @Test fun pressureRendersSelectedUnit() {
-        assertEquals("29.92 inHg", ReadingFormatter.displayString("4101", 101325.0, "Pa", default))
+        assertEquals("760 mmHg", ReadingFormatter.displayString("4101", 101325.0, "Pa", default))
+        assertEquals("29.92 inHg", ReadingFormatter.displayString("4101", 101325.0, "Pa", UnitPreferences(TemperatureUnit.FAHRENHEIT, PressureUnit.IN_HG, SpeedUnit.KNOTS)))
         assertEquals("1013.3 hPa", ReadingFormatter.displayString("4101", 101325.0, "Pa", UnitPreferences(TemperatureUnit.FAHRENHEIT, PressureUnit.HPA, SpeedUnit.KNOTS)))
     }
 
@@ -156,7 +157,7 @@ class ReadingFormatterTest {
 
     /** The chart value of a temperature is converted. */
     @Test fun chartValueForTemperature() {
-        val (value, unit) = ReadingFormatter.chartValue("4097", 0.0, "°C", default)
+        val (value, unit) = ReadingFormatter.chartValue("4097", 0.0, "°C", default.copy(temperature = TemperatureUnit.FAHRENHEIT))
         assertEquals(32.0, value, 0.0)
         assertEquals("°F", unit)
     }
@@ -201,10 +202,33 @@ class ReadingFormatterTest {
 
     /** Rain shows in inches and smoots with their decimals. */
     @Test fun rainRendersSelectedUnit() {
-        val inches = UnitPreferences.DEFAULT.copy(rain = RainUnit.INCHES)
+        val inches = UnitPreferences.FALLBACK.copy(rain = RainUnit.INCHES)
         assertEquals("1.00 in", ReadingFormatter.displayString("4213", 25.4, "mm", inches))
         assertEquals("1.00 in/hour", ReadingFormatter.displayString("4113", 25.4, "mm/hour", inches))
-        val smoots = UnitPreferences.DEFAULT.copy(rain = RainUnit.SMOOTS)
+        val smoots = UnitPreferences.FALLBACK.copy(rain = RainUnit.SMOOTS)
         assertEquals("0.00015 smoots", ReadingFormatter.displayString("4213", 0.254, "mm", smoots))
+    }
+}
+
+/** The units used until the user chooses, which depend on the region. */
+class RegionalUnitsTest {
+    /** Each country gets its own usual units, and a locale without one gets the fallback. */
+    @Test fun usualUnitsFollowTheCountry() {
+        val expected = mapOf(
+            "en-US" to UnitPreferences(TemperatureUnit.FAHRENHEIT, PressureUnit.IN_HG, SpeedUnit.MPH, RainUnit.INCHES),
+            "en-GB" to UnitPreferences(TemperatureUnit.CELSIUS, PressureUnit.HPA, SpeedUnit.MPH, RainUnit.MM),
+            "fr-FR" to UnitPreferences(TemperatureUnit.CELSIUS, PressureUnit.HPA, SpeedUnit.KPH, RainUnit.MM),
+            "sv-SE" to UnitPreferences(TemperatureUnit.CELSIUS, PressureUnit.HPA, SpeedUnit.METERS_PER_SECOND, RainUnit.MM),
+            "es-MX" to UnitPreferences(TemperatureUnit.CELSIUS, PressureUnit.MM_HG, SpeedUnit.KPH, RainUnit.MM),
+            "en" to UnitPreferences.FALLBACK,
+            "en-001" to UnitPreferences.FALLBACK,
+        )
+        for ((tag, units) in expected) assertEquals(tag, units, UnitPreferences.usual(java.util.Locale.forLanguageTag(tag)))
+    }
+
+    /** The temperature unit in Android's regional preferences wins over the country's usual one. */
+    @Test fun temperaturePreferenceWins() {
+        assertEquals(TemperatureUnit.CELSIUS, UnitPreferences.usual(java.util.Locale.forLanguageTag("en-US-u-mu-celsius")).temperature)
+        assertEquals(TemperatureUnit.FAHRENHEIT, UnitPreferences.usual(java.util.Locale.forLanguageTag("fr-FR-u-mu-fahrenhe")).temperature)
     }
 }

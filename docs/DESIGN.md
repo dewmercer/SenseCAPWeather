@@ -202,8 +202,11 @@ ID.
 ### Unit preferences
 
 Clients with a dashboard let the user pick display units in four categories,
-defaulting to **Fahrenheit / inHg / knots / mm** on a fresh install (the Apache page's
-fallback matches). SenseCAP's raw value is stored; conversion happens *at render
+each defaulting to the one usual in the device's region: °F, inHg, mph and inches in
+the US, for example, and °C, hPa, km/h and mm in France. The Apple apps ask the system;
+Windows and Android carry the same Unicode CLDR table. The Apache page and the
+displays, and the apps when the locale names no country, default to **Celsius / mmHg /
+knots / mm**. SenseCAP's raw value is stored; conversion happens *at render
 time*, so changing a unit updates every tile and chart axis instantly with no
 re-fetch.
 
