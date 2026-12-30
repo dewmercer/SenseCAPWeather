@@ -29,7 +29,8 @@ else()
     set(EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../../SenseCAP_Indicator_ESP32/components)
 endif()
 # The code shared with the other displays. Not epaper_app, which is beside it.
-list(APPEND EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../shared/weather_core)
+list(APPEND EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../shared/weather_core
+                                 ${CMAKE_CURRENT_LIST_DIR}/../shared/device_web)
 # LoRaWAN is a heavyweight, unrelated protocol stack that also lives under
 # that components/ dir — this app only needs bsp's board-init/display/
 # touch/button pieces, same exclusion Seeed's own indicator_basis example

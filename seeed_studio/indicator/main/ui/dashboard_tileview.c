@@ -444,6 +444,9 @@ static void rebuild_tiles(void)
     }
 
     lv_obj_clean(s_tileview);
+    // LVGL doesn't notice that its active page was one of those just deleted, and
+    // has no call to tell it. Left alone, the next rebuild would read freed memory.
+    ((lv_tileview_t *)s_tileview)->tile_act = NULL;
     s_tile_card_count = 0; // the cards it listed were just deleted
     s_listed_tile_count = 0;
     // Also just deleted; a hidden onboard tile stays NULL below, which

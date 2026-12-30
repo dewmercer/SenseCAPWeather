@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/model/web_form.h
+// seeed_studio/shared/device_web/model/web_form.h
 // Purpose:
 //   The rules behind the web settings page: reading its forms, checking what
 //   was typed, and slowing down PIN guessing.
@@ -12,10 +12,6 @@
 #include <stdint.h>
 
 #include "format/i18n.h"
-#include "model/charts.h"
-#include "model/page_order.h"
-#include "model/prefs.h"
-#include "model/schedule.h"
 #include "storage/credentials_store.h"
 
 // Digits in the PIN.
@@ -36,34 +32,19 @@
 // Characters in the password of the device's own network.
 #define SETUP_PASSWORD_LENGTH 10
 
-// The settings one form changes together.
-typedef struct {
-    unit_preferences_t units;
-    char model[24]; // Open-Meteo model id, or "" for automatic
-    charts_t charts;
-    refresh_t refresh;
-    page_order_t pages;
-    bool always_on; // stay awake as on USB power; offered only with the profile's always_on_option
-} web_settings_t;
-
 // Reads one field of a posted form (application/x-www-form-urlencoded).
 // body: NUL-terminated. key: the field. out/size: receives the decoded value.
 // Returns: false, with out empty, if it's missing, too long or badly encoded.
 bool web_form_value(const char *body, const char *key, char *out, size_t size);
 
+// Reads a field that must be one of a list of names.
+// body, key: as above. names/count: the list. fallback: result
+// if it's missing or not in the list. Returns: an index into names, or fallback.
+int web_form_choice(const char *body, const char *key, const char *const *names, int count, int fallback);
+
 // Reads the language form. body: as above. language: receives the language whose
 // tag is in the field. Returns: false, leaving it alone, if there's none.
 bool web_form_language(const char *body, i18n_lang_t *language);
-
-// Reads the order of the pages, from fields page1 to page4 holding page_t values.
-// body: as above. order: the current one, updated. Returns: false, leaving
-// order alone, if a page is chosen twice, missing or not one that can be moved.
-bool web_form_pages(const char *body, page_order_t *order);
-
-// Reads the settings form, except for the order of the pages. Fields that are missing or not one of the choices
-// keep their value. body: as above. settings: the current ones, updated.
-// Returns: false, leaving settings alone, if no chart was chosen.
-bool web_form_settings(const char *body, web_settings_t *settings);
 
 // Most nearby networks offered.
 #define WEB_NETWORKS_MAX 20

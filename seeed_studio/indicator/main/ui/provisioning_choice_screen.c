@@ -1,6 +1,6 @@
 // seeed_studio/indicator/main/ui/provisioning_choice_screen.c
 // Purpose:
-//   Implementation of ui/provisioning_choice_screen.h: the two setup buttons.
+//   Implementation of ui/provisioning_choice_screen.h: the three setup buttons.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
@@ -11,6 +11,8 @@
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
 
+// What "Scan QR Codes" calls; see provisioning_choice_screen_show().
+static provisioning_choice_qr_cb_t s_on_qr = NULL;
 // The callback passed to the current/most-recent
 // provisioning_choice_screen_show() call for "Pair with Phone", or NULL
 // if the screen has never been shown. Invoked once from pair_btn_cb().
@@ -49,6 +51,18 @@ static void pair_btn_cb(lv_event_t *e)
     }
 }
 
+// LV_EVENT_CLICKED handler for the "Scan QR Codes" button — disables it, as
+// looking for networks takes a few seconds before the codes appear.
+// e: the LVGL click event; its target is the tapped button.
+// Returns: nothing (void).
+static void qr_btn_cb(lv_event_t *e)
+{
+    lv_obj_add_state(lv_event_get_target(e), LV_STATE_DISABLED);
+    if (s_on_qr != NULL) {
+        s_on_qr();
+    }
+}
+
 // LV_EVENT_CLICKED handler for the "Enter Manually" button — disables it, as
 // the form takes a moment to appear if pairing has to be stopped first.
 // e: the LVGL click event; its target is the tapped button.
@@ -63,8 +77,10 @@ static void manual_btn_cb(lv_event_t *e)
 }
 
 // See provisioning_choice_screen.h for this function's full contract.
-void provisioning_choice_screen_show(provisioning_choice_pair_cb_t on_pair, provisioning_choice_manual_cb_t on_manual)
+void provisioning_choice_screen_show(provisioning_choice_qr_cb_t on_qr, provisioning_choice_pair_cb_t on_pair,
+                                     provisioning_choice_manual_cb_t on_manual)
 {
+    s_on_qr = on_qr;
     s_on_pair = on_pair;
     s_on_manual = on_manual;
 
@@ -83,6 +99,13 @@ void provisioning_choice_screen_show(provisioning_choice_pair_cb_t on_pair, prov
     lv_obj_set_width(subtitle, lv_pct(80));
     lv_label_set_long_mode(subtitle, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(subtitle, LV_TEXT_ALIGN_CENTER, 0);
+
+    lv_obj_t *qr_btn = lv_btn_create(screen);
+    lv_obj_set_size(qr_btn, 280, 60);
+    lv_obj_add_event_cb(qr_btn, qr_btn_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *qr_label = lv_label_create(qr_btn);
+    lv_label_set_text_fmt(qr_label, LV_SYMBOL_WIFI "  %s", tr("Scan QR Codes"));
+    lv_obj_center(qr_label);
 
     lv_obj_t *pair_btn = lv_btn_create(screen);
     lv_obj_set_size(pair_btn, 280, 60);

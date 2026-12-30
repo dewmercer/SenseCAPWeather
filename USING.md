@@ -215,7 +215,7 @@ the gear button.
 - **Tile Order:** drag tiles into the order you want (on Android, move them
   with the up and down arrows), and switch off any you don't need. **Reset
   to Default** brings them all back.
-- **Add SenseCAP Indicator or reTerminal:** pair one of those displays
+- **Add SenseCAP Indicator or ePaper Display:** pair one of those displays
   (iPhone and Android).
 - **Change Device / Credentials:** clears the saved credentials so you can
   enter new ones, for example to switch to a different station. It also
@@ -229,7 +229,7 @@ the gear button.
   licences.
 
 The Mac app has the same Settings, from the **⋯** button in its toolbar
-(apart from Add SenseCAP Indicator or reTerminal).
+(apart from the one that pairs a display).
 
 ## The SenseCAP Indicator
 
@@ -244,16 +244,27 @@ To set it up:
 1. On first start, the Indicator offers a choice of setup methods. Choose
    **Pair with Phone**.
 2. On your iPhone, open SenseCAP Weather, tap **⋯**, then **Add SenseCAP
-   Indicator or reTerminal**. On Android, tap the gear button, then **Add
-   SenseCAP Indicator or reTerminal**, and allow **Nearby devices** when asked.
-3. Pick the Indicator from the list, then enter the Wi-Fi network and
-   password it should use.
+   Indicator or ePaper Display**. On Android, tap the gear button, then **Add
+   SenseCAP Indicator or ePaper Display**, and allow **Nearby devices** when asked.
+3. Pick **SenseCAP Indicator** from the list. The six characters after its name
+   tell two Indicators apart.
+4. Choose the Wi-Fi network it should use, and enter its password. The list shows
+   the networks the Indicator itself can see, and it can only use 2.4 GHz ones. Tap
+   **Rescan** to look again, or choose **Other Network…** to type a name, for
+   example of a hidden network.
 
 The phone sends the Wi-Fi details, your SenseCAP credentials and your
 language to the Indicator over an encrypted Bluetooth connection. The
 Indicator then joins Wi-Fi and fetches your station's data itself.
 
-No phone? Choose **Enter Manually** instead, and type the details on the
+**With just a browser:** choose **Scan QR Codes** instead. Scan the first code
+with your phone's camera to join the Indicator's own Wi-Fi network, then the
+second to open its setup page. Sign in with the PIN on the screen, choose your
+Wi-Fi network (it must be a 2.4 GHz network), and enter your SenseCAP Device EUI,
+Application ID and API Key. They're saved only if they work. If your phone says
+the network has no internet, stay connected.
+
+No phone? Choose **Enter Manually**, and type the details on the
 screen. If the Indicator can't join the network, it says so and lets you
 correct them.
 
@@ -267,6 +278,13 @@ brightness, night-time dimming, tile order, and a clock screen that
 appears after a period of inactivity. It also shows readings from its own
 built-in sensors.
 
+You can change the same settings, apart from the tile order, in a web browser on the same network. Tap
+the gear button, then **About**, and scan the QR code or open the address beside
+it. Sign in with the PIN shown there; you can then set your own. The page can also
+change the Indicator's language, and, at its `https` address, its Wi-Fi
+network and SenseCAP station. Your browser will warn that it doesn't know that
+address's certificate, because the Indicator made it itself.
+
 ## The reTerminal E1002
 
 The [reTerminal E1002](https://wiki.seeedstudio.com/getting_started_with_reterminal_e1002/)
@@ -279,7 +297,7 @@ and troubleshooting.
 
 To set it up, wait for the setup screen, then choose either way:
 
-- **With the phone app:** follow steps 2 and 3 above and pick **reTerminal
+- **With the phone app:** follow steps 2 to 4 above and pick **reTerminal
   E1002** from the list. It uses the units, tile order, forecast source and
   wind-arrow setting of the phone that paired it.
 - **With just a browser:** scan the first QR code on the screen to join the
@@ -327,8 +345,8 @@ To install the firmware, see [Flashing the Seeed Studio displays](seeed_studio/F
 The apps are available in English, French, German, Spanish, Italian,
 Dutch, Brazilian Portuguese and European Portuguese. They follow your
 device's language, with no setting to change. The web page follows your
-browser's language, and the Indicator uses the language of the phone that
-paired it. On Android 13 and later you can also pick a language for just
+browser's language, and the Indicator uses the language of the phone or browser that
+set it up, which you can change on its web page. On Android 13 and later you can also pick a language for just
 this app, in the system Settings → Apps → SenseCAP Weather → Language. On a
 reTerminal or the 7.5-inch kit, choose the language on its web page, which also offers Simplified
 Chinese. Forecast and alert text from the National Weather Service stays

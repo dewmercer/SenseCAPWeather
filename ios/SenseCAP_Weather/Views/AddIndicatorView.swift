@@ -10,7 +10,7 @@
 import SwiftUI
 
 /// Discovery/pairing sheet for a SenseCAP Indicator — presented from
-/// SettingsView's "Add SenseCAP Indicator or reTerminal" row. Scans for Indicators
+/// SettingsView's "Add SenseCAP Indicator or ePaper Display" row. Scans for Indicators
 /// advertising over BLE in provisioning mode
 /// (IndicatorProvisioningClient.swift) and, once one is picked, collects
 /// the Wi-Fi network to join before sending it that plus this app's
@@ -41,7 +41,7 @@ struct AddIndicatorView: View {
                     ContentUnavailableView(
                         client.isScanning ? String(localized: "Looking for devices…") : String(localized: "No Devices Found"),
                         systemImage: "antenna.radiowaves.left.and.right",
-                        description: Text("Make sure your SenseCAP Indicator or reTerminal E1002 is powered on and showing its setup screen.")
+                        description: Text("Make sure your SenseCAP Indicator or ePaper display is powered on and showing its setup screen.")
                     )
                 } else {
                     ForEach(client.discovered) { indicator in
@@ -51,7 +51,7 @@ struct AddIndicatorView: View {
                     }
                 }
             }
-            .navigationTitle("Add SenseCAP Indicator or reTerminal")
+            .navigationTitle("Add SenseCAP Indicator or ePaper Display")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: DiscoveredIndicator.self) { indicator in
                 WiFiCredentialsStep(client: client, indicator: indicator) {
@@ -80,8 +80,8 @@ struct AddIndicatorView: View {
     }
 }
 
-/// Step two of pairing: collect the Wi-Fi network `indicator` should
-/// join, then run the full handshake
+/// Step two of pairing: choose the Wi-Fi network `indicator` should join, from
+/// those it can see itself or by typing a name, then run the full handshake
 /// (`IndicatorProvisioningClient.provision(_:ssid:passPhrase:to:)`) when
 /// the user taps "Pair".
 private struct WiFiCredentialsStep: View {
@@ -96,8 +96,18 @@ private struct WiFiCredentialsStep: View {
     /// Supplies the SenseCAP credentials to send.
     @Environment(CredentialsStore.self) private var credentialsStore
 
-    /// The entered Wi-Fi network name.
-    @State private var ssid = ""
+    /// The networks the device found, strongest first.
+    @State private var networks: [String] = []
+    /// What's chosen in the list of networks.
+    @State private var choice = WiFiNetworkChoice.undecided
+    /// The typed Wi-Fi network name, used when `choice` is `.other`.
+    @State private var typedName = ""
+    /// Whether the device is looking for networks.
+    @State private var isSearching = false
+    /// Whether the last search failed or found nothing.
+    @State private var searchFailed = false
+    /// The search started by the Rescan button, or nil.
+    @State private var searchTask: Task<Void, Never>?
     /// The entered Wi-Fi password.
     @State private var password = ""
     /// Whether pairing is in progress.
@@ -105,13 +115,48 @@ private struct WiFiCredentialsStep: View {
     /// The last pairing failure's message, or nil.
     @State private var errorMessage: String?
 
+    /// The name of the network to join, or "" if there isn't one yet.
+    private var ssid: String { choice.ssid(typed: typedName) }
+
     /// The Wi-Fi form, its Pair button and the failure alert.
     var body: some View {
         Form {
             Section {
-                TextField("Wi-Fi Network Name", text: $ssid)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                Picker("Wi-Fi Network", selection: $choice) {
+                    Text("Choose a Network").tag(WiFiNetworkChoice.undecided)
+                    ForEach(networks, id: \.self) { name in
+                        Text(verbatim: name).tag(WiFiNetworkChoice.listed(name))
+                    }
+                    Divider()
+                    Text("Other Network…").tag(WiFiNetworkChoice.other)
+                }
+                .pickerStyle(.menu)
+                .disabled(isSearching)
+                Button {
+                    searchTask = Task { await search() }
+                } label: {
+                    HStack {
+                        Text(isSearching ? "Looking for networks…" : "Rescan")
+                        Spacer()
+                        if isSearching {
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(isSearching)
+            } footer: {
+                if searchFailed {
+                    Text("Could not get a list of networks. Rescan, or enter the network’s name.")
+                } else {
+                    Text("These are the networks the device found. It can only use 2.4 GHz networks.")
+                }
+            }
+            Section {
+                if choice == .other {
+                    TextField("Wi-Fi Network Name", text: $typedName)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
                 SecureField("Wi-Fi Password", text: $password)
             } footer: {
                 Text("\(indicator.displayName) will join this network to reach SenseCAP.")
@@ -128,12 +173,18 @@ private struct WiFiCredentialsStep: View {
                         }
                     }
                 }
-                .disabled(ssid.isEmpty || isPairing)
+                // One request at a time: the connection can't carry a search as well.
+                .disabled(ssid.isEmpty || isPairing || isSearching)
             }
         }
         .navigationTitle(indicator.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .disabled(isPairing)
+        .task { await search() }
+        .onDisappear {
+            searchTask?.cancel()
+            client.disconnect()
+        }
         .alert(
             "Couldn't Pair",
             isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }),
@@ -143,6 +194,24 @@ private struct WiFiCredentialsStep: View {
         } message: { message in
             Text(message)
         }
+    }
+
+    /// Asks the device for the networks it can see, keeping the current choice
+    /// if it's still there. Failing isn't fatal: a name can be typed.
+    private func search() async {
+        guard !isSearching else { return }
+        isSearching = true
+        defer { isSearching = false }
+        let found: [String]
+        do {
+            found = try await client.searchNetworks(with: indicator)
+        } catch {
+            if Task.isCancelled { return }
+            found = []
+        }
+        networks = found
+        searchFailed = found.isEmpty
+        choice = choice.afterSearch(finding: found)
     }
 
     /// Runs the full pairing handshake against `indicator` with the

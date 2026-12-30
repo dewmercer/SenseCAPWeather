@@ -38,7 +38,8 @@ You need a SenseCAP weather station that already reports to your SenseCAP accoun
 - All three are written in C for the ESP32-S3 processor, with ESP-IDF 5.3.5. The Indicator also
   needs [Seeed's board-support code](FLASHING.md#3-get-the-source), which isn't included here.
 - **All three use [`shared/weather_core/`](shared/README.md)**, for SenseCAP, Wi-Fi, saved
-  settings, calculations and translations. Build all three after changing it.
+  settings, calculations and translations, and [`shared/device_web/`](shared/README.md#device_web),
+  for the setup and settings web pages. Build all three after changing either.
 - **The reTerminal and the kit are the same app**, in
   [`shared/epaper_app/`](shared/README.md). Their own directories hold only the screen
   driver, pins and build files. Build both after changing it.

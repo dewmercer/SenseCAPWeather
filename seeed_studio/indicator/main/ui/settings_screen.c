@@ -10,6 +10,7 @@
 #include "lvgl.h"
 #include "dashboard_tileview.h"
 #include "idle_screen.h"
+#include "ui/about_screen.h"
 #include "ui/setup_again_screen.h"
 #include "tile_order_screen.h"
 #include "board/display_init.h"
@@ -406,6 +407,16 @@ static void setup_again_btn_cb(lv_event_t *e)
     setup_again_screen_show();
 }
 
+// LV_EVENT_CLICKED handler for the "About" button — opens ui/about_screen.h's
+// page, which returns here on its own Back.
+// e: the click event; unused.
+// Returns: nothing (void).
+static void about_btn_cb(lv_event_t *e)
+{
+    (void)e;
+    about_screen_show();
+}
+
 // Creates one category's label + row of option buttons.
 // parent: the container these become children of; must not be NULL.
 // category_label: NUL-terminated section title (e.g. "Temperature");
@@ -489,6 +500,11 @@ void settings_screen_show(void)
     lv_obj_t *title_label = lv_label_create(header);
     lv_label_set_text(title_label, tr("Settings"));
 
+    // In the header, so it's found without scrolling.
+    lv_obj_t *about_btn = lv_btn_create(header);
+    lv_obj_add_event_cb(about_btn, about_btn_cb, LV_EVENT_CLICKED, NULL);
+    lv_label_set_text(lv_label_create(about_btn), tr("About"));
+
     add_category(s_screen, "Appearance", kAppearanceLabels, APPEARANCE_OPTION_COUNT, s_appearance_buttons,
                  appearance_btn_cb);
     // "Tile Order": a single button opening its own page (a list doesn't
@@ -537,6 +553,16 @@ void settings_screen_show(void)
     lv_obj_add_event_cb(setup_btn, setup_again_btn_cb, LV_EVENT_CLICKED, NULL);
     lv_label_set_text_fmt(lv_label_create(setup_btn), "%s " LV_SYMBOL_RIGHT, tr("Set Up Again"));
 
+    settings_screen_sync();
+    lv_scr_load(s_screen);
+}
+
+// See settings_screen.h for this function's full contract.
+void settings_screen_sync(void)
+{
+    if (s_screen == NULL) {
+        return;
+    }
     // Sync each category's button styling to the currently-saved
     // preference — without this, a returning user would see no option
     // highlighted (or the wrong one) until they tapped something. Plain
@@ -625,6 +651,4 @@ void settings_screen_show(void)
 
     select_button(s_wind_arrow_buttons, WIND_ARROW_OPTION_COUNT,
                   wind_arrow_store_get() == WIND_ARROWS_TO ? 1 : 0);
-
-    lv_scr_load(s_screen);
 }

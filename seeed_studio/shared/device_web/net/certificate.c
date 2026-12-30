@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/certificate.c
+// seeed_studio/shared/device_web/net/certificate.c
 // Purpose:
 //   Implementation of net/certificate.h, with Mbed TLS.
 // Copyright (c) 2026 David Mercer
@@ -20,7 +20,8 @@
 
 // Log tag.
 static const char *TAG = "certificate";
-// NVS namespace and key of the saved certificate, a certificate_t.
+// NVS namespace and key of the saved certificate, a certificate_t. The name is
+// the first display's that had one; see storage/web_access.c.
 #define NVS_NAMESPACE "reterminal"
 #define KEY_CERTIFICATE "certificate"
 // How long a certificate is valid, seconds. Browsers dislike more than 398 days.

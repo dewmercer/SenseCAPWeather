@@ -14,7 +14,7 @@
 #include "model/charts.h"
 #include "model/page_order.h"
 #include "model/prefs.h"
-#include "model/web_form.h"
+#include "model/settings_form.h"
 
 // Saves every setting, replacing the ones before. They take effect at once.
 // prefs: must not be NULL. Returns: ESP_OK, or the first storage error.
@@ -51,20 +51,3 @@ void settings_page_order(page_order_t *out);
 
 // Saves the order of the pages. order: must be valid. Returns: ESP_OK or the NVS error.
 esp_err_t settings_save_page_order(const page_order_t *order);
-
-// Reads the web page's PIN, first making up a random one if there is none.
-// out: receives it. own: whether the user set it. Returns: ESP_OK or the NVS error.
-esp_err_t settings_pin(char out[WEB_PIN_DIGITS + 1], bool *own);
-
-// Saves the user's own PIN. pin: WEB_PIN_DIGITS digits. Returns: ESP_OK or the NVS error.
-esp_err_t settings_save_pin(const char *pin);
-
-// Reads the password of the device's own setup network, first making up a random
-// one if there is none. Call with the radio on, which is what makes it random.
-// out: receives SETUP_PASSWORD_LENGTH lower-case letters and digits.
-// Returns: ESP_OK or the NVS error.
-esp_err_t settings_setup_password(char out[SETUP_PASSWORD_LENGTH + 1]);
-
-// Forgets the PIN, so that a new random one is made up when it's next needed.
-// Takes no arguments. Returns: ESP_OK or the NVS error.
-esp_err_t settings_reset_pin(void);

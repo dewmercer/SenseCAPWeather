@@ -128,8 +128,8 @@
     <string name="guide_privacy">Le tue credenziali restano sui tuoi dispositivi e vengono inviate solo a SenseCAP per recuperare le letture della tua stazione.</string>
     <string name="a11y_wind_rose">Rosa dei venti, ultime %1$s</string>
     <string name="about">Informazioni</string>
-    <string name="add_indicator_footer">Abbina un SenseCAP Indicator o un reTerminal E1002 per mostrarvi le letture della tua stazione.</string>
-    <string name="add_sensecap_indicator_or_reterminal">Aggiungi SenseCAP Indicator o reTerminal</string>
+    <string name="add_indicator_footer">Abbina un SenseCAP Indicator o un display ePaper per mostrarvi le letture della tua stazione.</string>
+    <string name="add_sensecap_indicator_or_epaper_display">Aggiungi SenseCAP Indicator o display ePaper</string>
     <string name="air_quality">Qualità dell’aria</string>
     <string name="alert_area">Area: %1$s</string>
     <string name="alert_from">Dal %1$s</string>
@@ -163,9 +163,9 @@
     <string name="indicator_could_not_connect">La connessione non è riuscita.</string>
     <string name="indicator_credentials_rejected">Il dispositivo ha rifiutato le credenziali SenseCAP: %1$s</string>
     <string name="indicator_disconnected">Disconnesso prima del termine dell’abbinamento.</string>
-    <string name="indicator_make_sure">Assicurati che il tuo SenseCAP Indicator o reTerminal E1002 sia acceso e mostri la schermata di configurazione.</string>
+    <string name="indicator_make_sure">Assicurati che il tuo SenseCAP Indicator o display ePaper sia acceso e mostri la schermata di configurazione.</string>
     <string name="indicator_no_response">nessuna risposta</string>
-    <string name="indicator_permission_needed">Per trovare un SenseCAP Indicator o reTerminal nelle vicinanze, consenti a questa app di usare il Bluetooth.</string>
+    <string name="indicator_permission_needed">Per trovare un SenseCAP Indicator o un display ePaper nelle vicinanze, consenti a questa app di usare il Bluetooth.</string>
     <string name="indicator_wifi_failed">Il dispositivo non è riuscito a collegarsi a quella rete Wi-Fi: %1$s</string>
     <string name="indicator_will_join">%1$s si collegherà a questa rete per raggiungere SenseCAP.</string>
     <string name="issued_by">Emessa da %1$s</string>
@@ -284,4 +284,10 @@
     <string name="source_open_meteo">Qualità dell\'aria e previsioni fuori dagli Stati Uniti o da un modello scelto (CC BY 4.0)</string>
     <string name="source_rainviewer">Immagini radar</string>
     <string name="source_osm">Dati della mappa © collaboratori di OpenStreetMap</string>
+    <string name="wifi_network">Rete Wi-Fi</string>
+    <string name="choose_a_network">Scegli una rete</string>
+    <string name="other_network">Altra rete…</string>
+    <string name="looking_for_networks">Ricerca delle reti…</string>
+    <string name="networks_not_found">Impossibile ottenere l’elenco delle reti. Cerca di nuovo o inserisci il nome della rete.</string>
+    <string name="networks_found_by_device">Queste sono le reti trovate dal dispositivo. Può usare solo reti a 2,4 GHz.</string>
 </resources>

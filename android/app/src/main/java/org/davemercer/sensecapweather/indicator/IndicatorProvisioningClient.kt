@@ -19,12 +19,15 @@ import com.espressif.provisioning.DeviceConnectionEvent
 import com.espressif.provisioning.ESPConstants
 import com.espressif.provisioning.ESPDevice
 import com.espressif.provisioning.ESPProvisionManager
+import com.espressif.provisioning.WiFiAccessPoint
 import com.espressif.provisioning.listeners.BleScanListener
 import com.espressif.provisioning.listeners.ProvisionListener
 import com.espressif.provisioning.listeners.ResponseListener
+import com.espressif.provisioning.listeners.WiFiScanListener
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import org.davemercer.sensecapweather.R
 import org.davemercer.sensecapweather.models.Credentials
 import org.greenrobot.eventbus.EventBus
@@ -135,8 +138,101 @@ class IndicatorProvisioningClient(private val context: Context) {
         _scanning.value = false
     }
 
+    /** The device with an open connection, or null. Used only on the main thread. */
+    private var connected: ESPDevice? = null
+
+    /** The advertised name of [connected]. */
+    private var connectedName = ""
+
+    /** Forgets [connected] when its connection closes. */
+    private val connectionWatcher = object {
+        /**
+         * The library's connection event.
+         * @param event only a disconnection matters here.
+         */
+        @Subscribe(threadMode = ThreadMode.MAIN)
+        fun onEvent(event: DeviceConnectionEvent) {
+            if (event.eventType == ESPConstants.EVENT_DEVICE_DISCONNECTED) disconnect()
+        }
+    }
+
     /**
-     * Connects, sends the SenseCAP credentials, then the Wi-Fi network, and always disconnects afterwards.
+     * Asks a device which Wi-Fi networks it can see, connecting to it first if need be. It stays connected, for
+     * [provision] or another search: call [disconnect] when finished with it.
+     * @param indicator the scanned device to ask.
+     * @return the networks' names, strongest first; empty if it found none or the search failed.
+     * @throws IndicatorProvisioningException if the device can't be reached or doesn't answer in time.
+     */
+    suspend fun searchNetworks(indicator: DiscoveredIndicator): List<String> {
+        var answered = false
+        try {
+            val device = ensureConnected(indicator)
+            val found = withTimeoutOrNull(NETWORK_SEARCH_TIMEOUT_MS) { findAccessPoints(device) }
+                ?: throw IndicatorProvisioningException(context.getString(R.string.indicator_no_response))
+            answered = true
+            return WiFiNetworkList.names(found)
+        } finally {
+            if (!answered) disconnect() // failed or cancelled, so another attempt starts afresh
+        }
+    }
+
+    /** Closes the connection, if there is one. The device then waits to be paired again. */
+    fun disconnect() {
+        val device = connected ?: return
+        connected = null
+        EventBus.getDefault().unregister(connectionWatcher)
+        runCatching { device.disconnectDevice() }
+    }
+
+    /**
+     * Connects to a device, unless it already is connected.
+     * @param indicator the scanned device.
+     * @return the library's handle for it.
+     * @throws IndicatorProvisioningException if it can't be reached.
+     */
+    private suspend fun ensureConnected(indicator: DiscoveredIndicator): ESPDevice {
+        connected?.let { if (connectedName == indicator.name) return it }
+        disconnect()
+        val device = manager.createESPDevice(ESPConstants.TransportType.TRANSPORT_BLE, ESPConstants.SecurityType.SECURITY_1)
+        device.proofOfPossession = PROOF_OF_POSSESSION
+        try {
+            connect(device, indicator)
+        } catch (e: Exception) {
+            runCatching { device.disconnectDevice() }
+            throw e
+        }
+        connected = device
+        connectedName = indicator.name
+        EventBus.getDefault().register(connectionWatcher)
+        return device
+    }
+
+    /**
+     * Runs one search for Wi-Fi networks on a device.
+     * @param device the connected device.
+     * @return every access point it found; empty if there are none or the search failed.
+     */
+    private suspend fun findAccessPoints(device: ESPDevice): List<FoundAccessPoint> = suspendCancellableCoroutine { continuation ->
+        device.scanNetworks(object : WiFiScanListener {
+            /**
+             * The search finished.
+             * @param wifiList what it found.
+             */
+            override fun onWifiListReceived(wifiList: ArrayList<WiFiAccessPoint>) {
+                if (continuation.isActive) continuation.resume(wifiList.map { FoundAccessPoint(it.wifiName.orEmpty(), it.rssi) })
+            }
+
+            /**
+             * The search failed, or found nothing.
+             * @param e the cause (ignored).
+             */
+            override fun onWiFiScanFailed(e: Exception) { if (continuation.isActive) continuation.resume(emptyList()) }
+        })
+    }
+
+    /**
+     * Connects unless [searchNetworks] already has, sends the SenseCAP credentials, then the Wi-Fi network, and always
+     * disconnects afterwards.
      * @param credentials the SenseCAP credentials to hand over.
      * @param ssid Wi-Fi network name the Indicator should join.
      * @param passPhrase that network's password.
@@ -146,15 +242,13 @@ class IndicatorProvisioningClient(private val context: Context) {
      *     joining Wi-Fi fails.
      */
     suspend fun provision(credentials: Credentials, ssid: String, passPhrase: String, indicator: DiscoveredIndicator, preferences: ByteArray) {
-        val device = manager.createESPDevice(ESPConstants.TransportType.TRANSPORT_BLE, ESPConstants.SecurityType.SECURITY_1)
-        device.proofOfPossession = PROOF_OF_POSSESSION
         try {
-            connect(device, indicator)
+            val device = ensureConnected(indicator)
             if (PairableDeviceName.isReTerminal(indicator.name)) sendPreferences(device, preferences)
             sendCredentials(device, credentials)
             provisionWiFi(device, ssid, passPhrase)
         } finally {
-            runCatching { device.disconnectDevice() }
+            disconnect()
         }
     }
 
@@ -316,5 +410,8 @@ class IndicatorProvisioningClient(private val context: Context) {
 
         /** The firmware's custom endpoint for SenseCAP credentials. */
         const val CUSTOM_ENDPOINT = "sensecap-creds"
+
+        /** Longest wait for a device's list of Wi-Fi networks, ms. A search takes about 3 seconds. */
+        const val NETWORK_SEARCH_TIMEOUT_MS = 20_000L
     }
 }

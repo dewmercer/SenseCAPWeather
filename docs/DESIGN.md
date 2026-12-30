@@ -459,7 +459,7 @@ Indicator all mirror:
   CoreLocation fix; the only place the app asks for location permission.
 - **Settings** (⋯) — Appearance (Light/Dark/System via `@AppStorage("appTheme")` +
   a `.id(theme)` hierarchy rebuild to defeat a `UIPageViewController`
-  trait-collection bug), Units, "Add SenseCAP Indicator or reTerminal", "Change Device /
+  trait-collection bug), Units, "Add SenseCAP Indicator or ePaper Display", "Change Device /
   Credentials".
 
 ### SenseCAPClient contract
@@ -667,13 +667,14 @@ cd android && export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Co
 
 | dir | Files & role | Mirrors |
 |---|---|---|
-| `/` | `app_main.c` — boot sequence; `setup.c` — first-boot setup; `dashboard.c` — refresh timer and everything the dashboard shows | `SenseCAP_WeatherApp.swift` + `DashboardView.task` |
+| `/` | `app_main.c` — boot sequence; `setup.c` — first-boot setup; `web.c` — the web settings page; `dashboard.c` — refresh timer and everything the dashboard shows | `SenseCAP_WeatherApp.swift` + `DashboardView.task` |
 | `board/` | `display_init` — `bsp_board_init()` + LVGL v8 port, direct-mode double buffer, `display_lvgl_lock/unlock`, theme apply | — |
 | `../shared/weather_core/net/` | `sensecap_client`, `air_quality_client`, `history_cache` (PSRAM, 5-min refresh), `station`, `wifi`, `time_sync`, `provisioning` (BLE), all over `http` | `SenseCAPClient.swift` / `_common.py` |
+| `../shared/device_web/` | The setup and settings web pages, their HTTP/HTTPS server, the setup Wi-Fi network, the PIN; shared with the e-paper displays | — |
 | `sensor/` | `cobs` (COBS codec, ported verbatim from Seeed), `onboard_sensor` (RP2040 UART link, SCD41 CO2 + SHT41 temp/humidity + TVOC), `onboard_sensor_history` (local PSRAM 288-point rolling 24h) | no equivalent — Indicator-only |
 | `storage/`, `../shared/weather_core/storage/` | `theme_store`, `screen_timeout_store`, `brightness_store`; shared: `credentials_store`, `unit_preferences_store`, `records_store` and others — all thin wrappers over `nvs_util` | `KeychainStore.swift` / UserDefaults |
 | `../shared/weather_core/format/` | `measurement`, `unit_conversion`, `unit_preferences`, `local_time` and the station cards' maths | `Measurement.swift` / `_measurements.py` |
-| `ui/` | `provisioning_choice_screen`, `manual_entry_screen` (5-step wizard), `dashboard_tileview` (3×3 `lv_tileview`), `tile`, `history_chart` (24h only), `settings_screen`, `idle_screen` | SwiftUI `Views/` |
+| `ui/` | `provisioning_choice_screen`, `manual_entry_screen` (5-step wizard), `dashboard_tileview` (3×3 `lv_tileview`), `tile`, `history_chart` (24h only), `settings_screen`, `about_screen`, `setup_qr_screen`, `web_settings` (the web page's fields), `idle_screen` | SwiftUI `Views/` |
 
 ### Figure 4 — Indicator boot & task model
 
@@ -683,7 +684,7 @@ flowchart TD
     B --> C[onboard_sensor_init - RP2040 UART]
     C --> D[wifi_init_common - stack always up]
     D --> E{provisioning_is_complete?<br/>Wi-Fi creds AND SenseCAP creds}
-    E -->|no| F[provisioning chooser:<br/>BLE pair ESPProvision<br/>or manual 5-step wizard]
+    E -->|no| F[provisioning chooser:<br/>BLE pair ESPProvision<br/>or manual 5-step wizard<br/>or QR codes to a setup web page]
     F -->|creds stored| E
     E -->|yes| G[connect &rarr; NTP sync &rarr; fetch device info &rarr; start_dashboard]
     G --> H[dashboard + idle_screen watcher<br/>5-min timer &rarr; refresh_task on own 8KB stack:<br/>readings + AQ + history_cache_refresh<br/>+ onboard_sensor_history_sample]
@@ -711,7 +712,8 @@ dashboard is the active screen.
   (`onboard_sensor_history.c`), never through `history_cache`.
 - **Provisioning**: BLE path sends SenseCAP creds to a custom protocomm endpoint
   *before* Wi-Fi creds (a successful Wi-Fi provision tears down protocomm and
-  reboots). Manual path applies creds directly, no BLE.
+  reboots). Manual path applies creds directly, no BLE. The QR path serves a setup page
+  on the device's own WPA2 network, and saves only details that work.
 - **Timezone**: process pinned to `UTC0`; the display adds a cached UTC offset (one
   Open-Meteo `timezone=auto` lookup at boot). Accepted limitation: DST staleness
   until reboot.
@@ -727,7 +729,7 @@ idf.py -p <PORT> flash monitor    # ESP32-S3 port = the CH340 1A86:7523 bridge, 
 ### reTerminal E1002
 
 `seeed_studio/reterminal/` is a second ESP-IDF firmware, for a battery-powered e-paper
-display. It shares `seeed_studio/shared/weather_core/` with the Indicator, so a change
+display. It shares `seeed_studio/shared/weather_core/` and `device_web/` with the Indicator, so a change
 there must be built for every display. The app itself is `seeed_studio/shared/epaper_app/`,
 and `reterminal/main/` describes the board. It has its own screen code
 (no LVGL), a forecast page, and a deep-sleep cycle: wake → fetch → `snapshot_t` in

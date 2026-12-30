@@ -134,8 +134,8 @@ With `DIRECTORY`, every page is also saved there as a PNG (needs Pillow), and th
 ## Layout
 
 Nearly everything is in [`../shared/`](../shared/README.md): the app itself in `epaper_app/`,
-which the [7.5-inch kit](../xiao75/README.md) also uses, and `weather_core/`, which every
-display uses. **After changing either, build every firmware that uses it.**
+which the [7.5-inch kit](../xiao75/README.md) also uses, and `weather_core/` and
+`device_web/` (the web pages), which every display uses. **After changing any of them, build every firmware that uses it.**
 
 `main/` holds only what's particular to this device:
 
@@ -166,7 +166,7 @@ page at `http://192.168.71.1/`, and the network's password and page's PIN as tex
 - The page is plain HTTP, but the network is encrypted (WPA2) with a random
   password that's made once, saved, and shown only on the screen.
 - The device answers every DNS question on that network with its own address
-  (`model/captive_dns.c`), so an Android phone offers the page by itself. An
+  (`device_web/model/captive_dns.c`), so an Android phone offers the page by itself. An
   iPhone, iPad or Mac would show it in a window that closes when you switch to another app
   to copy a value, so the device answers Apple's internet check instead, and the
   second QR code opens the page in the browser. A sign-in lasts an hour here.

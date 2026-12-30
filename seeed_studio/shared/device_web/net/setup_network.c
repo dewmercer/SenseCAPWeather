@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/setup_network.c
+// seeed_studio/shared/device_web/net/setup_network.c
 // Purpose:
 //   Implementation of net/setup_network.h.
 // Copyright (c) 2026 David Mercer
@@ -91,4 +91,12 @@ esp_err_t setup_network_start(const char *ssid, const char *password)
     }
     ESP_LOGI(TAG, "network \"%s\" is on", ssid);
     return ESP_OK;
+}
+
+// See setup_network.h.
+void setup_network_stop(void)
+{
+    if (s_netif == NULL) return;
+    const esp_err_t err = esp_wifi_set_mode(WIFI_MODE_STA);
+    ESP_LOGI(TAG, "network off: %s", esp_err_to_name(err));
 }

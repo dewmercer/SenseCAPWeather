@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/wifi_scan.c
+// seeed_studio/shared/device_web/net/wifi_scan.c
 // Purpose:
 //   Implementation of net/wifi_scan.h.
 // Copyright (c) 2026 David Mercer

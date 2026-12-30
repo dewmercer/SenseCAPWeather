@@ -90,9 +90,9 @@ targets:
           forecast tab uses the SenseCAP device's own registered location
           instead.
         NSBluetoothAlwaysUsageDescription: >-
-          Used to find and pair with a SenseCAP Indicator or reTerminal over Bluetooth
+          Used to find and pair with a SenseCAP Indicator or ePaper display over Bluetooth
           so it can be set up with your Wi-Fi network and SenseCAP station
-          (Settings → Add SenseCAP Indicator or reTerminal).
+          (Settings → Add SenseCAP Indicator or ePaper Display).
         # Never shown: the app doesn't use the camera. Required anyway because
         # the ESPProvision pairing library contains a QR-code scanner
         # (ESPProvisionManager.scanQRCode) that links AVFoundation's camera

@@ -173,7 +173,7 @@ private fun SettingsRoot(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
             NavRow(Icons.Filled.Navigation, stringResource(R.string.wind_arrows)) { onNavigate(Route.WIND_ARROWS) }
             NavRow(Icons.Filled.GridView, stringResource(R.string.tile_order)) { onNavigate(Route.TILE_ORDER) }
             HorizontalDivider()
-            NavRow(Icons.Filled.SettingsInputAntenna, stringResource(R.string.add_sensecap_indicator_or_reterminal), stringResource(R.string.add_indicator_footer)) {
+            NavRow(Icons.Filled.SettingsInputAntenna, stringResource(R.string.add_sensecap_indicator_or_epaper_display), stringResource(R.string.add_indicator_footer)) {
                 onNavigate(Route.ADD_INDICATOR)
             }
             HorizontalDivider()

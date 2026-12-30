@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/ui/web_page.h
+// seeed_studio/shared/device_web/ui/web_page.h
 // Purpose:
 //   Builds the HTML of the web settings page.
 // Copyright (c) 2026 David Mercer
@@ -9,8 +9,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "model/board_profile.h"
 #include "model/web_form.h"
+#include "ui/html.h"
 
 // Room for the largest page, bytes.
 #define WEB_PAGE_MAX 16384
@@ -25,7 +25,6 @@ typedef enum {
 
 // What the page shows.
 typedef struct {
-    const board_profile_t *profile; // which device it is; must be valid
     bool signed_in;            // false for just the PIN form
     bool secure;               // reached over HTTPS
     const char *address;       // the device's IP address
@@ -39,7 +38,9 @@ typedef struct {
     const web_networks_t *networks; // setup: nearby networks, or NULL
     const char *password;      // setup: Wi-Fi password just typed, to correct, or ""
     const char *api_key;       // setup: API key just typed, to correct, or ""
-    web_settings_t settings;   // the current settings; setup only uses the pages
+    html_part_t setup_part;    // setup: what else the form asks for, if anything
+    html_part_t settings;      // the display's own settings; not used by setup
+    bool picture;              // there's a picture of the screen to offer
 } web_page_t;
 
 // Builds the page in the current language. Every value is escaped.

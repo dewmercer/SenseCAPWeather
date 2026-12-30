@@ -142,7 +142,8 @@ Android.
 - **ESPProvision → `esp-idf-provisioning-android`.** Indicator pairing uses
   Espressif's official Android library, with the same protocol and payload
   as `IndicatorProvisioningClient.swift`: BLE scan for `PROV_` devices,
-  Security 1 with the firmware's proof-of-possession, the SenseCAP
+  Security 1 with the firmware's proof-of-possession, the device's own list
+  of Wi-Fi networks (`WiFiNetworkList.kt`), the SenseCAP
   credentials and language tag on the `sensecap-creds` endpoint first, then
   Wi-Fi. The Indicator firmware needs no change. Android 12+ asks for the
   "Nearby devices" permission (declared `neverForLocation`); Android 10–11

@@ -128,8 +128,8 @@
     <string name="guide_privacy">Deine Zugangsdaten bleiben auf deinen eigenen Geräten und werden nur an SenseCAP gesendet, um die Messwerte deiner Station abzurufen.</string>
     <string name="a11y_wind_rose">Windrose, letzte %1$s</string>
     <string name="about">Über</string>
-    <string name="add_indicator_footer">Kopple einen SenseCAP Indicator oder ein reTerminal E1002, um die Messwerte deiner Station darauf anzuzeigen.</string>
-    <string name="add_sensecap_indicator_or_reterminal">SenseCAP Indicator oder reTerminal hinzufügen</string>
+    <string name="add_indicator_footer">Kopple einen SenseCAP Indicator oder ein ePaper-Display, um die Messwerte deiner Station darauf anzuzeigen.</string>
+    <string name="add_sensecap_indicator_or_epaper_display">SenseCAP Indicator oder ePaper-Display hinzufügen</string>
     <string name="air_quality">Luftqualität</string>
     <string name="alert_area">Gebiet: %1$s</string>
     <string name="alert_from">Ab %1$s</string>
@@ -163,9 +163,9 @@
     <string name="indicator_could_not_connect">Die Verbindung ist fehlgeschlagen.</string>
     <string name="indicator_credentials_rejected">Das Gerät hat die SenseCAP-Zugangsdaten abgelehnt: %1$s</string>
     <string name="indicator_disconnected">Verbindung vor Abschluss der Kopplung getrennt.</string>
-    <string name="indicator_make_sure">Stelle sicher, dass dein SenseCAP Indicator oder reTerminal E1002 eingeschaltet ist und den Einrichtungsbildschirm zeigt.</string>
+    <string name="indicator_make_sure">Stelle sicher, dass dein SenseCAP Indicator oder ePaper-Display eingeschaltet ist und den Einrichtungsbildschirm zeigt.</string>
     <string name="indicator_no_response">keine Antwort</string>
-    <string name="indicator_permission_needed">Erlaube dieser App die Nutzung von Bluetooth, um einen SenseCAP Indicator oder ein reTerminal in der Nähe zu finden.</string>
+    <string name="indicator_permission_needed">Erlaube dieser App die Nutzung von Bluetooth, um einen SenseCAP Indicator oder ein ePaper-Display in der Nähe zu finden.</string>
     <string name="indicator_wifi_failed">Das Gerät konnte sich nicht mit diesem WLAN verbinden: %1$s</string>
     <string name="indicator_will_join">%1$s verbindet sich mit diesem Netzwerk, um SenseCAP zu erreichen.</string>
     <string name="issued_by">Herausgegeben von %1$s</string>
@@ -283,4 +283,10 @@
     <string name="source_open_meteo">Luftqualität sowie Vorhersagen außerhalb der USA oder von einem gewählten Modell (CC BY 4.0)</string>
     <string name="source_rainviewer">Radarbilder</string>
     <string name="source_osm">Kartendaten © OpenStreetMap-Mitwirkende</string>
+    <string name="wifi_network">WLAN</string>
+    <string name="choose_a_network">Netzwerk wählen</string>
+    <string name="other_network">Anderes Netzwerk…</string>
+    <string name="looking_for_networks">Netzwerke werden gesucht…</string>
+    <string name="networks_not_found">Die Netzwerkliste konnte nicht abgerufen werden. Suche erneut oder gib den Namen des Netzwerks ein.</string>
+    <string name="networks_found_by_device">Diese Netzwerke hat das Gerät gefunden. Es kann nur 2,4-GHz-Netzwerke verwenden.</string>
 </resources>

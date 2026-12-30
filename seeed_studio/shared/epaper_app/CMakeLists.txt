@@ -12,6 +12,7 @@ idf_component_register(
         "app.c"
         "setup.c"
         "update.c"
+        "web.c"
         "board/buttons.c"
         "board/power.c"
         "fonts/font_104.c"
@@ -25,22 +26,16 @@ idf_component_register(
         "fonts/font_zh_36.c"
         "format/forecast.c"
         "format/nws_alerts.c"
-        "model/captive_dns.c"
         "model/charts.c"
         "model/page_order.c"
         "model/prefs.c"
         "model/schedule.c"
         "model/sensor_math.c"
+        "model/settings_form.c"
         "model/snapshot.c"
         "model/tiles.c"
-        "model/web_form.c"
-        "net/certificate.c"
         "net/forecast_client.c"
         "net/nws_alerts_client.c"
-        "net/setup_network.c"
-        "net/station_check.c"
-        "net/web_server.c"
-        "net/wifi_scan.c"
         "storage/settings.c"
         "third_party/qrcodegen/qrcodegen.c"
         "ui/gfx.c"
@@ -52,24 +47,19 @@ idf_component_register(
         "ui/page_station.c"
         "ui/pages.c"
         "ui/qr.c"
+        "ui/settings_html.c"
         "ui/text_format.c"
         "ui/weather_icon.c"
-        "ui/web_page.c"
     INCLUDE_DIRS
         "."
     REQUIRES
+        device_web
         driver
         esp_adc
         esp_app_format
         esp_event
-        esp_http_server
-        esp_https_server
-        esp_netif
         esp_timer
-        esp_wifi
         json
-        lwip
-        mbedtls
         weather_core
         wifi_provisioning
 )

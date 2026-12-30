@@ -116,49 +116,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird verwendet, um einen SenseCAP Indicator oder ein reTerminal per Bluetooth zu finden und zu koppeln, damit er mit deinem WLAN und deiner SenseCAP-Station eingerichtet werden kann (Einstellungen → SenseCAP Indicator oder reTerminal hinzufügen)."
+            "value" : "Wird verwendet, um einen SenseCAP Indicator oder ein ePaper-Display per Bluetooth zu finden und zu koppeln, damit das Gerät mit deinem WLAN und deiner SenseCAP-Station eingerichtet werden kann (Einstellungen → SenseCAP Indicator oder ePaper-Display hinzufügen)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Used to find and pair with a SenseCAP Indicator or reTerminal over Bluetooth so it can be set up with your Wi-Fi network and SenseCAP station (Settings → Add SenseCAP Indicator or reTerminal)."
+            "value" : "Used to find and pair with a SenseCAP Indicator or ePaper display over Bluetooth so it can be set up with your Wi-Fi network and SenseCAP station (Settings → Add SenseCAP Indicator or ePaper Display)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se usa para encontrar y vincular un SenseCAP Indicator o reTerminal por Bluetooth y configurarlo con tu red Wi-Fi y tu estación SenseCAP (Ajustes → Añadir SenseCAP Indicator o reTerminal)."
+            "value" : "Se usa para encontrar y vincular un SenseCAP Indicator o una pantalla ePaper por Bluetooth y configurar el dispositivo con tu red Wi-Fi y tu estación SenseCAP (Ajustes → Añadir SenseCAP Indicator o pantalla ePaper)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sert à trouver et à jumeler un SenseCAP Indicator ou reTerminal par Bluetooth afin de le configurer avec votre réseau Wi-Fi et votre station SenseCAP (Réglages → Ajouter un SenseCAP Indicator ou reTerminal)."
+            "value" : "Sert à trouver et à jumeler un SenseCAP Indicator ou un écran ePaper par Bluetooth afin de le configurer avec votre réseau Wi-Fi et votre station SenseCAP (Réglages → Ajouter un SenseCAP Indicator ou un écran ePaper)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serve a trovare e abbinare un SenseCAP Indicator o reTerminal via Bluetooth per configurarlo con la tua rete Wi-Fi e la tua stazione SenseCAP (Impostazioni → Aggiungi SenseCAP Indicator o reTerminal)."
+            "value" : "Serve a trovare e abbinare un SenseCAP Indicator o un display ePaper via Bluetooth per configurarlo con la tua rete Wi-Fi e la tua stazione SenseCAP (Impostazioni → Aggiungi SenseCAP Indicator o display ePaper)."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wordt gebruikt om een SenseCAP Indicator of reTerminal via Bluetooth te vinden en te koppelen, zodat hij met je wifinetwerk en SenseCAP-station kan worden ingesteld (Instellingen → SenseCAP Indicator of reTerminal toevoegen)."
+            "value" : "Wordt gebruikt om een SenseCAP Indicator of ePaper-display via Bluetooth te vinden en te koppelen, zodat het apparaat met je wifinetwerk en SenseCAP-station kan worden ingesteld (Instellingen → SenseCAP Indicator of ePaper-display toevoegen)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usado para encontrar e parear um SenseCAP Indicator ou reTerminal por Bluetooth para configurá-lo com sua rede Wi-Fi e sua estação SenseCAP (Ajustes → Adicionar SenseCAP Indicator ou reTerminal)."
+            "value" : "Usado para encontrar e parear um SenseCAP Indicator ou uma tela ePaper por Bluetooth para configurar o dispositivo com sua rede Wi-Fi e sua estação SenseCAP (Ajustes → Adicionar SenseCAP Indicator ou tela ePaper)."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilizado para encontrar e emparelhar um SenseCAP Indicator ou reTerminal por Bluetooth, para o configurar com a sua rede Wi-Fi e a sua estação SenseCAP (Definições → Adicionar SenseCAP Indicator ou reTerminal)."
+            "value" : "Utilizado para encontrar e emparelhar um SenseCAP Indicator ou um ecrã ePaper por Bluetooth, para o configurar com a sua rede Wi-Fi e a sua estação SenseCAP (Definições → Adicionar SenseCAP Indicator ou ecrã ePaper)."
           }
         }
       }

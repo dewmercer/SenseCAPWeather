@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/model/captive_dns.h
+// seeed_studio/shared/device_web/model/captive_dns.h
 // Purpose:
 //   Answers every DNS question with the device's own address, so that a phone on its
 //   network opens the setup page by itself.
