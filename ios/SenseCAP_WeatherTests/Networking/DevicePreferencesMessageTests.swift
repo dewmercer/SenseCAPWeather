@@ -79,12 +79,16 @@ final class DevicePreferencesMessageTests: XCTestCase {
         XCTAssertNil(DevicePreferencesMessage.encode(["temperature": String(repeating: "x", count: 600)]))
     }
 
-    /// Only a reTerminal's name is recognised, and it's shown in a friendlier form.
+    /// Each kind of device is recognised by its name, which is shown in a friendlier form.
     func testDeviceNames() {
         XCTAssertTrue(PairableDeviceName.isReTerminal("PROV_E1002_A1B2C3"))
         XCTAssertEqual(PairableDeviceName.display("PROV_E1002_A1B2C3"), "reTerminal E1002 (A1B2C3)")
         // An Indicator whose address happens to start with E1002.
         XCTAssertFalse(PairableDeviceName.isReTerminal("PROV_E1002A"))
-        XCTAssertEqual(PairableDeviceName.display("PROV_E1002A"), "PROV_E1002A")
+        XCTAssertEqual(PairableDeviceName.display("PROV_E1002A"), "SenseCAP Indicator (E1002A)")
+        XCTAssertEqual(PairableDeviceName.display("PROV_FA0064"), "SenseCAP Indicator (FA0064)")
+        // Someone else's device that uses the same pairing protocol.
+        XCTAssertEqual(PairableDeviceName.display("PROV_Kitchen"), "PROV_Kitchen")
+        XCTAssertEqual(PairableDeviceName.display("PROV_FA00641"), "PROV_FA00641")
     }
 }

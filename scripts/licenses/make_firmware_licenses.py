@@ -74,7 +74,7 @@ NAMES = {"indicator": "SenseCAP Indicator", "reterminal": "reTerminal E1002", "x
 
 # Libraries needing no text here: this project's own code, GCC's runtime (whose
 # exception allows this use), and Tensilica's, whose notice is in SOURCE_NOTICES.
-NO_TEXT = "main weather_core epaper_app gcc stdc++ xt_hal xtensa"
+NO_TEXT = "main weather_core device_web epaper_app gcc stdc++ xt_hal xtensa"
 
 
 def linked(build):

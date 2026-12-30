@@ -10,6 +10,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/esp_idf_version.cmake)
 
 list(APPEND EXTRA_COMPONENT_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/weather_core"
+    "${CMAKE_CURRENT_LIST_DIR}/device_web"
     "${CMAKE_CURRENT_LIST_DIR}/epaper_app")
 
 # Simplified Chinese (weather_core's format/i18n.h), for which epaper_app has the

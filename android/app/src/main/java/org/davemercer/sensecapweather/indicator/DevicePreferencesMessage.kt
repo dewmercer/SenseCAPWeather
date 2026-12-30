@@ -23,6 +23,12 @@ object PairableDeviceName {
     private const val RETERMINAL_PREFIX = "PROV_E1002_"
 
     /**
+     * An Indicator's name: "PROV_" (s_name_prefix in seeed_studio/shared/weather_core/net/provisioning.c), then the last
+     * six hexadecimal digits of its address, which are the first group.
+     */
+    private val INDICATOR_NAME = Regex("PROV_([0-9A-Fa-f]{6})")
+
+    /**
      * Whether a device is a reTerminal E1002.
      * @param name the advertised name.
      * @return false for an Indicator.
@@ -30,12 +36,15 @@ object PairableDeviceName {
     fun isReTerminal(name: String): Boolean = name.startsWith(RETERMINAL_PREFIX)
 
     /**
-     * The name to show, matching the one on the device's setup screen.
+     * The name to show.
      * @param name the advertised name.
-     * @return "reTerminal E1002 (A1B2C3)", or an Indicator's name unchanged.
+     * @return "reTerminal E1002 (A1B2C3)" or "SenseCAP Indicator (A1B2C3)", or any other device's name unchanged.
      */
-    fun display(name: String): String =
-        if (isReTerminal(name)) "reTerminal E1002 (${name.removePrefix(RETERMINAL_PREFIX)})" else name
+    fun display(name: String): String {
+        if (isReTerminal(name)) return "reTerminal E1002 (${name.removePrefix(RETERMINAL_PREFIX)})"
+        val address = INDICATOR_NAME.matchEntire(name)?.groupValues?.get(1) ?: return name
+        return "SenseCAP Indicator ($address)"
+    }
 }
 
 /**

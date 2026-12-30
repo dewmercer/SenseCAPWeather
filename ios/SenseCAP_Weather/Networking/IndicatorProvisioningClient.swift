@@ -35,6 +35,11 @@ enum PairableDeviceName {
     /// seeed_studio/shared/epaper_app/setup.c). The second underscore keeps it distinct
     /// from an Indicator's "PROV_" and six digits.
     private static let reTerminalPrefix = "PROV_E1002_"
+    /// How an Indicator's name starts (`s_name_prefix` in
+    /// seeed_studio/shared/weather_core/net/provisioning.c), before `addressDigits` digits.
+    private static let indicatorPrefix = "PROV_"
+    /// How many hexadecimal digits of its address a device's name ends with.
+    private static let addressDigits = 6
 
     /// Whether a device is a reTerminal E1002.
     /// - Parameter name: The advertised name.
@@ -43,11 +48,16 @@ enum PairableDeviceName {
         name.hasPrefix(reTerminalPrefix)
     }
 
-    /// The name to show, matching the one on the device's setup screen.
+    /// The name to show.
     /// - Parameter name: The advertised name.
-    /// - Returns: "reTerminal E1002 (A1B2C3)", or an Indicator's name unchanged.
+    /// - Returns: "reTerminal E1002 (A1B2C3)" or "SenseCAP Indicator (A1B2C3)", or any other
+    ///   device's name unchanged.
     static func display(_ name: String) -> String {
-        isReTerminal(name) ? "reTerminal E1002 (\(name.dropFirst(reTerminalPrefix.count)))" : name
+        if isReTerminal(name) { return "reTerminal E1002 (\(name.dropFirst(reTerminalPrefix.count)))" }
+        let address = name.dropFirst(indicatorPrefix.count)
+        guard name.hasPrefix(indicatorPrefix), address.count == addressDigits,
+              address.allSatisfy(\.isHexDigit) else { return name }
+        return "SenseCAP Indicator (\(address))"
     }
 }
 

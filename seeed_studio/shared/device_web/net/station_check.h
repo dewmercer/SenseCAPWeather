@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/station_check.h
+// seeed_studio/shared/device_web/net/station_check.h
 // Purpose:
 //   Saves a SenseCAP station's details once SenseCAP has accepted them.
 // Copyright (c) 2026 David Mercer

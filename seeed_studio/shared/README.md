@@ -1,12 +1,13 @@
 # Shared code for the displays
 
-Code that more than one display's firmware uses, as two ESP-IDF components, and the tests for
-both. Each firmware compiles them from here.
+Code that more than one display's firmware uses, as three ESP-IDF components, and the tests for
+them. Each firmware compiles them from here.
 
 | | Used by | Holds |
 |---|---|---|
 | [`weather_core/`](weather_core) | All three | SenseCAP, air quality, Wi-Fi, the clock, Bluetooth pairing, saved settings, calculations and translations |
-| [`epaper_app/`](epaper_app) | reTerminal and 7.5-inch kit | The whole e-paper app: its loop, updates, setup, pages, web pages, buttons, battery and sleep |
+| [`device_web/`](device_web) | All three | The web pages for setup and settings, their server, and the display's own Wi-Fi network for setup |
+| [`epaper_app/`](epaper_app) | reTerminal and 7.5-inch kit | The whole e-paper app: its loop, updates, setup screen, pages, buttons, battery and sleep |
 | [`host_tests/`](host_tests) | | The tests, which run on any computer with a C compiler |
 | `esp_idf_version.cmake` | All three | Stops the build on a version of ESP-IDF that's too old or too new |
 | `epaper_project.cmake` | reTerminal and 7.5-inch kit | The build settings those two share |
@@ -16,12 +17,13 @@ both. Each firmware compiles them from here.
 ```
 indicator/main  ──────────────────┐
                                   ▼
-reterminal/main ──▶ epaper_app ──▶ weather_core ──▶ ESP-IDF
+reterminal/main ──▶ epaper_app ──▶ device_web ──▶ weather_core ──▶ ESP-IDF
 xiao75/main     ──▶
 ```
 
-- Code only uses what's to its right. `weather_core` knows nothing about any screen, and
-  `epaper_app` nothing about a particular board.
+- Code only uses what's to its right. `weather_core` knows nothing about any screen,
+  `device_web` nothing about what a display's own settings are, and `epaper_app` nothing about
+  a particular board.
 - **There are no board `#if`s.** Each e-paper firmware describes its board in a `board_t`
   (`epaper_app/board/board.h`), which holds its pins, its screen driver and sensor as
   functions, and a `board_profile_t` (`epaper_app/model/board_profile.h`) with the few things
@@ -29,7 +31,7 @@ xiao75/main     ──▶
 - `I18N_CHINESE` is the one build option. It adds the Simplified Chinese table, which only the
   e-paper displays have the fonts for.
 
-**After changing `weather_core`, build all three firmwares. After changing `epaper_app`, build
+**After changing `weather_core` or `device_web`, build all three firmwares. After changing `epaper_app`, build
 the reTerminal and the kit.**
 
 ## weather_core
@@ -49,18 +51,35 @@ the reTerminal and the kit.**
 The names and types of saved settings must not change, or devices lose them in an update.
 `host_tests/test_storage.c` checks them.
 
+## device_web
+
+| Path | Contents |
+|---|---|
+| `net/web_server` | The HTTP and HTTPS servers, signing in with the PIN, and the forms every display has: language, PIN, Wi-Fi and station |
+| `net/web_setup` | Setting up from a browser: turns on the network and page, tries what was entered, saves it |
+| `net/setup_network`, `net/wifi_scan`, `net/station_check`, `net/certificate` | The display's own network, nearby networks, checking a station with SenseCAP, the HTTPS certificate |
+| `model/` | Reading forms, the units' form fields, and the DNS answers that bring phones to the setup page |
+| `ui/html`, `ui/web_page` | Building the pages |
+| `storage/web_access` | The PIN and the setup network's password |
+
+Each firmware passes `web_server_init()` a `web_app_t`, whose functions write and save its own
+settings and anything more its setup page asks for: `epaper_app/web.c` and
+`indicator/main/web.c`. Settings are saved on the server's task, and the firmware's own task
+then acts on `web_server_take_changes()`.
+
 ## epaper_app
 
 | Path | Contents |
 |---|---|
 | `app.c` | The loop: buttons, updates, redraws, settings, sleep |
-| `setup.c` | The setup screen: the device's own network and Bluetooth pairing |
+| `setup.c` | The setup screen: setting up from a browser and Bluetooth pairing, both on at once |
+| `web.c` | What `device_web` needs from this app |
 | `update.c` | One update: everything the pages show, into the snapshot |
 | `board/` | `board_t`, and the buttons, battery and sleep, which work the same on each board |
-| `net/` | The setup network, forecast, NWS alerts, the web server and its certificate |
-| `model/` | The snapshot, schedule, tile order, chart choice, page order, pairing settings, web form rules |
+| `net/` | Forecast and NWS alerts |
+| `model/` | The snapshot, schedule, tile order, chart choice, page order, pairing settings, reading the settings form |
 | `format/` | Forecast and alert parsing |
-| `ui/`, `fonts/` | The pages, drawn into a buffer of 4 bits per pixel; `web_page.c` builds the web page |
+| `ui/`, `fonts/` | The pages, drawn into a buffer of 4 bits per pixel; `settings_html.c` writes the web page's settings |
 | `storage/settings.c` | Saves the settings from pairing and the web page |
 | `tools/gen_fonts.py` | Generates the fonts |
 
@@ -84,9 +103,9 @@ HTML, with the kit's in `DIRECTORY/xiao75`. All but the first two tests need cJS
 |---|---|
 | `test_format.c` | `weather_core/format/`, with and without Chinese |
 | `test_wifi.c` | Joining, dropping, refusing and changing networks |
-| `test_storage.c` | Saved settings, including their names and types in flash |
+| `test_storage.c` | Saved settings, including their names and types in flash, and the Indicator's web settings form |
 | `test_network.c` | The services' requests, replies and failures, and the clock |
-| `test_model.c` | `epaper_app/model/` and `format/`, for both boards |
+| `test_model.c` | `epaper_app/model/` and `format/`, for both boards, and `device_web`'s forms and pages |
 | `preview.c` | Draws every page for both boards |
 
 The Wi-Fi, storage and network tests run the real code against `fake/`, a small imitation of

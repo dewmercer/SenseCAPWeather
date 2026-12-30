@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/web_server.c
+// seeed_studio/shared/device_web/net/web_server.c
 // Purpose:
 //   Implementation of net/web_server.h.
 // Copyright (c) 2026 David Mercer
@@ -19,7 +19,6 @@
 #include "esp_random.h"
 #include "esp_timer.h"
 #include "format/i18n.h"
-#include "format/unit_preferences.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -29,8 +28,7 @@
 #include "net/wifi_scan.h"
 #include "storage/credentials_store.h"
 #include "storage/language_store.h"
-#include "storage/settings.h"
-#include "ui/gfx.h"
+#include "storage/web_access.h"
 #include "ui/web_page.h"
 
 // Log tag.
@@ -62,8 +60,8 @@ typedef struct {
     int64_t expires;        // seconds since start-up
 } session_t;
 
-// The device; set by web_server_init().
-static const board_t *s_board;
+// The display; set by web_server_init().
+static const web_app_t *s_app;
 // The servers; NULL while off.
 static httpd_handle_t s_http, s_https;
 // The address and renewal time of the certificate HTTPS is using.
@@ -85,8 +83,10 @@ static unsigned s_changes;
 static web_wifi_t s_wifi;
 // The network that couldn't be joined, or "".
 static char s_wifi_failed[WEB_SSID_MAX + 1];
-// What's on the panel, GFX_BYTES in PSRAM; NULL until something has been shown.
+// What's on the screen, a BMP file in PSRAM, and its size, bytes; NULL until
+// something has been kept.
 static uint8_t *s_screen;
+static size_t s_screen_size;
 
 // The setup page: the device's address, or NULL while the settings page is
 // served; its progress; the details to try; whether the main task has yet to
@@ -104,9 +104,9 @@ static bool s_typed_any;
 static web_networks_t s_networks;
 
 // See web_server.h.
-void web_server_init(const board_t *board)
+void web_server_init(const web_app_t *app)
 {
-    s_board = board;
+    s_app = app;
 }
 
 // Creates s_lock if necessary. Main task only. Takes no arguments. Returns: false without memory.
@@ -168,7 +168,7 @@ static bool sign_in(const char *pin, bool secure, char *cookie, size_t size, cha
 {
     char expected[WEB_PIN_DIGITS + 1];
     bool own;
-    const bool known = settings_pin(expected, &own) == ESP_OK;
+    const bool known = web_access_pin(expected, &own) == ESP_OK;
     xSemaphoreTake(s_lock, portMAX_DELAY);
     const int64_t now = uptime();
     const bool refused = now < s_refuse_until;
@@ -201,18 +201,6 @@ static void changed(unsigned bits, const web_wifi_t *wifi)
     s_changes |= bits;
     if (wifi != NULL) s_wifi = *wifi;
     xSemaphoreGive(s_lock);
-}
-
-// Reads the current settings. out: receives them. Returns: nothing (void).
-static void load(web_settings_t *out)
-{
-    memset(out, 0, sizeof(*out));
-    out->units = unit_preferences_get();
-    settings_forecast_model(out->model, sizeof(out->model));
-    settings_charts(&out->charts);
-    settings_refresh(&out->refresh);
-    settings_page_order(&out->pages);
-    out->always_on = settings_always_on();
 }
 
 // Checks a station's details with SenseCAP and saves them if it accepts them.
@@ -264,12 +252,7 @@ static bool act_setup(const char *body, char *message, size_t size)
     web_form_value(body, "eui", s_typed.station.device_eui, sizeof(s_typed.station.device_eui));
     web_form_value(body, "app_id", s_typed.station.api_id, sizeof(s_typed.station.api_id));
     web_form_value(body, "api_key", s_typed.station.api_key, sizeof(s_typed.station.api_key));
-    for (int i = 0; i < PAGE_ORDER_COUNT; i++) {
-        char key[8], value[2];
-        snprintf(key, sizeof(key), "page%d", i + 1);
-        web_form_value(body, key, value, sizeof(value));
-        s_typed.pages.page[i] = (uint8_t)(value[0] - '0');
-    }
+    const char *const own_problem = s_app->read_setup != NULL ? s_app->read_setup(body) : NULL;
     s_typed_any = true;
     // The main task only uses the radio once it has details to try, so it's free here.
     if (web_form_value(body, "rescan", rescan, sizeof(rescan))) {
@@ -286,8 +269,8 @@ static bool act_setup(const char *body, char *message, size_t size)
         problem = tr("Enter a network name, and a password of 8 to 63 characters or none.");
     } else if (!web_form_station(body, &details.station)) {
         problem = tr("Enter a device EUI of 16 digits and letters A to F, an Application ID and an API key.");
-    } else if (!web_form_pages(body, &details.pages)) {
-        problem = tr("Choose each page once.");
+    } else if (own_problem != NULL) {
+        problem = own_problem;
     } else {
         xSemaphoreTake(s_lock, portMAX_DELAY);
         s_details = details;
@@ -326,36 +309,24 @@ static bool act(const char *body, bool secure, char *message, size_t size)
 {
     char action[16];
     web_form_value(body, "action", action, sizeof(action));
-    const char *outcome = tr("Could not save the settings.");
+    const char *outcome = NULL;
     bool ok = false;
     if (strcmp(action, "settings") == 0) {
-        web_settings_t before, after;
-        load(&before);
-        after = before;
-        if (!web_form_settings(body, &after)) {
-            outcome = tr("Choose at least one chart.");
-        } else if (!web_form_pages(body, &after.pages)) {
-            outcome = tr("Choose each page once.");
-        } else {
-            const bool data = strcmp(before.model, after.model) != 0 || memcmp(&before.charts, &after.charts, sizeof(after.charts)) != 0;
-            unit_preferences_set(&after.units);
-            ok = settings_save_forecast_model(after.model) == ESP_OK && settings_save_charts(&after.charts) == ESP_OK &&
-                 settings_save_refresh(&after.refresh) == ESP_OK && settings_save_page_order(&after.pages) == ESP_OK &&
-                 settings_save_always_on(after.always_on) == ESP_OK;
-            changed(data ? WEB_CHANGED_DATA : WEB_CHANGED_DISPLAY, NULL);
-        }
+        unsigned changes = 0;
+        ok = s_app->save_settings(body, &changes, &outcome);
+        changed(changes, NULL);
     } else if (strcmp(action, "language") == 0) {
         i18n_lang_t language;
         if (web_form_language(body, &language) && language_store_save(language) == ESP_OK) {
             ok = true;
             i18n_set_language(language); // the answer is in it too
-            changed(WEB_CHANGED_DISPLAY, NULL);
+            changed(WEB_CHANGED_DISPLAY | WEB_CHANGED_LANGUAGE, NULL);
         }
     } else if (strcmp(action, "pin") == 0) {
         char pin[WEB_PIN_DIGITS + 1];
         if (!web_form_value(body, "pin", pin, sizeof(pin)) || !web_pin_valid(pin)) {
             outcome = tr("The PIN must be 4 digits.");
-        } else if (settings_save_pin(pin) == ESP_OK) {
+        } else if (web_access_save_pin(pin) == ESP_OK) {
             ok = true;
             xSemaphoreTake(s_lock, portMAX_DELAY);
             s_sessions[!secure].token[0] = '\0'; // the other sign-in used the old PIN
@@ -378,9 +349,8 @@ static bool act(const char *body, bool secure, char *message, size_t size)
     if (strcmp(action, "station") == 0 && secure) { // likewise only over HTTPS
         ok = change_station(body, &outcome);
         if (ok) changed(WEB_CHANGED_STATION, NULL);
-    } else if (ok) {
-        outcome = tr("Saved. The device's screen will update in a minute or two.");
     }
+    if (outcome == NULL) outcome = tr(ok ? "Saved. The device's screen will update in a minute or two." : "Could not save the settings.");
     snprintf(message, size, "%s", outcome);
     return ok;
 }
@@ -412,7 +382,8 @@ static esp_err_t send_page(httpd_req_t *request, web_page_t *page)
     credentials_store_load(&station);
     page->has_key = station.api_key[0] != '\0';
     memset(station.api_key, 0, sizeof(station.api_key)); // the saved one is never sent
-    load(&page->settings);
+    page->settings = s_app->settings;
+    page->setup_part = s_app->setup;
     if (s_setup_address != NULL) {
         strlcpy(address, s_setup_address, sizeof(address));
         xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -421,7 +392,6 @@ static esp_err_t send_page(httpd_req_t *request, web_page_t *page)
             if (s_typed_any) {
                 typed = s_typed.wifi;
                 station = s_typed.station;
-                page->settings.pages = s_typed.pages;
             }
             page->networks = &s_networks;
             if (page->message == NULL) {
@@ -434,6 +404,9 @@ static esp_err_t send_page(httpd_req_t *request, web_page_t *page)
     } else {
         wifi_address_text(wifi_address(), address);
         wifi_ssid(ssid);
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        page->picture = s_screen != NULL;
+        xSemaphoreGive(s_lock);
     }
     page->address = address;
     page->ssid = ssid;
@@ -479,7 +452,7 @@ static esp_err_t on_get(httpd_req_t *request)
 {
     const bool secure = request->user_ctx != NULL;
     adopt_language(request);
-    web_page_t page = {.profile = s_board->profile, .signed_in = signed_in(request, secure), .secure = secure};
+    web_page_t page = {.signed_in = signed_in(request, secure), .secure = secure};
     char message[160], failed[WEB_SSID_MAX + 1];
     xSemaphoreTake(s_lock, portMAX_DELAY);
     strcpy(failed, s_wifi_failed);
@@ -505,7 +478,7 @@ static esp_err_t on_post(httpd_req_t *request)
         return ESP_FAIL;
     }
     adopt_language(request);
-    web_page_t page = {.profile = s_board->profile, .secure = secure, .message = message};
+    web_page_t page = {.secure = secure, .message = message};
     if (web_form_value(body, "action", action, sizeof(action)) && strcmp(action, "login") == 0) {
         web_form_value(body, "pin", pin, sizeof(pin));
         page.signed_in = sign_in(pin, secure, cookie, sizeof(cookie), message, sizeof(message));
@@ -522,7 +495,7 @@ static esp_err_t on_post(httpd_req_t *request)
     return send_page(request, &page);
 }
 
-// Answers GET /screen.bmp with what's on the panel, once signed in.
+// Answers GET /screen.bmp with what's on the screen, once signed in.
 // request: as for on_get(). Returns: as send_page().
 static esp_err_t on_screen(httpd_req_t *request)
 {
@@ -532,21 +505,15 @@ static esp_err_t on_screen(httpd_req_t *request)
         return httpd_resp_send(request, NULL, 0);
     }
     // Sent from a copy, so that a slow browser can't hold up the main task.
-    uint8_t *file = heap_caps_malloc(GFX_BMP_HEADER + GFX_BYTES, MALLOC_CAP_SPIRAM);
-    if (file == NULL) return httpd_resp_send_500(request);
-    gfx_bmp_header(file, s_board->profile->colour);
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    const bool shown = s_screen != NULL;
-    if (shown) memcpy(file + GFX_BMP_HEADER, s_screen, GFX_BYTES);
+    const size_t size = s_screen_size;
+    uint8_t *file = s_screen != NULL ? heap_caps_malloc(size, MALLOC_CAP_SPIRAM) : NULL;
+    if (file != NULL) memcpy(file, s_screen, size);
     xSemaphoreGive(s_lock);
-    esp_err_t err;
-    if (shown) {
-        httpd_resp_set_type(request, "image/bmp");
-        httpd_resp_set_hdr(request, "Cache-Control", "no-store");
-        err = httpd_resp_send(request, (const char *)file, GFX_BMP_HEADER + GFX_BYTES);
-    } else {
-        err = httpd_resp_send_404(request);
-    }
+    if (file == NULL) return httpd_resp_send_404(request);
+    httpd_resp_set_type(request, "image/bmp");
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+    const esp_err_t err = httpd_resp_send(request, (const char *)file, (ssize_t)size);
     free(file);
     return err;
 }
@@ -556,7 +523,7 @@ static esp_err_t on_screen(httpd_req_t *request)
 static esp_err_t on_licenses(httpd_req_t *request)
 {
     httpd_resp_set_type(request, "text/plain; charset=utf-8");
-    return httpd_resp_sendstr(request, s_board->licenses);
+    return httpd_resp_sendstr(request, s_app->licenses);
 }
 
 // Whether a request is an Apple device checking for internet access.
@@ -665,7 +632,7 @@ void web_server_service(void)
     // Make up the first PIN here, before several tasks can ask for it at once.
     char pin[WEB_PIN_DIGITS + 1];
     bool own;
-    esp_err_t err = settings_pin(pin, &own);
+    esp_err_t err = web_access_pin(pin, &own);
     if (err == ESP_OK && s_http == NULL) err = start_http();
     if (err == ESP_OK && s_https == NULL && now >= TIME_SYNC_EARLIEST) err = start_https(address, now);
     if (err != ESP_OK) {
@@ -686,7 +653,7 @@ esp_err_t web_server_start_setup(const char *address, const web_networks_t *netw
     s_setup_address = address;
     s_networks = *networks;
     s_setup = WEB_SETUP_ASK;
-    esp_err_t err = settings_pin(pin, &own); // made up here if there is none
+    esp_err_t err = web_access_pin(pin, &own); // made up here if there is none
     if (err == ESP_OK) err = start_http();
     if (err == ESP_OK) err = httpd_register_err_handler(s_http, HTTPD_404_NOT_FOUND, on_elsewhere);
     ESP_LOGI(TAG, "setup page: %s; internal memory free %u", esp_err_to_name(err),
@@ -719,12 +686,16 @@ void web_server_setup_tried(web_tried_t tried)
 }
 
 // See web_server.h.
-void web_server_set_screen(const uint8_t *picture)
+void web_server_set_screen(const uint8_t *header, size_t header_size, const uint8_t *pixels, size_t size)
 {
     if (!ensure_lock()) return;
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    if (s_screen == NULL) s_screen = heap_caps_malloc(GFX_BYTES, MALLOC_CAP_SPIRAM);
-    if (s_screen != NULL) memcpy(s_screen, picture, GFX_BYTES);
+    if (s_screen == NULL) s_screen = heap_caps_malloc(header_size + size, MALLOC_CAP_SPIRAM);
+    if (s_screen != NULL) {
+        memcpy(s_screen, header, header_size);
+        memcpy(s_screen + header_size, pixels, size);
+        s_screen_size = header_size + size;
+    }
     xSemaphoreGive(s_lock);
 }
 
@@ -734,7 +705,13 @@ void web_server_stop(void)
     if (s_http != NULL) httpd_stop(s_http);
     s_http = NULL;
     stop_https();
+    // The servers' tasks have ended, so nothing else is using these.
     memset(s_sessions, 0, sizeof(s_sessions));
+    memset(&s_details, 0, sizeof(s_details)); // these two hold passwords
+    memset(&s_typed, 0, sizeof(s_typed));
+    s_details_new = s_tried_any = s_typed_any = false;
+    s_setup_address = NULL;
+    s_setup = WEB_SETUP_OFF;
     s_retry = 0;
 }
 

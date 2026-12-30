@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/certificate.h
+// seeed_studio/shared/device_web/net/certificate.h
 // Purpose:
 //   The self-signed certificate for the web settings page.
 // Copyright (c) 2026 David Mercer

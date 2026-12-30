@@ -71,7 +71,7 @@ This kit's pages are saved in `DIRECTORY/xiao75`.
 ## How it differs inside
 
 The app is the reTerminal's, in [`../shared/epaper_app/`](../shared/README.md), on top of
-`../shared/weather_core/`. **After changing either, build every firmware that uses it.**
+`../shared/device_web/` and `../shared/weather_core/`. **After changing any of them, build every firmware that uses it.**
 `main/` holds only what's particular to the kit:
 
 | Difference | Where |

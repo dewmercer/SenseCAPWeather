@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/model/web_form.c
+// seeed_studio/shared/device_web/model/web_form.c
 // Purpose:
 //   Implementation of model/web_form.h.
 // Copyright (c) 2026 David Mercer
@@ -7,8 +7,6 @@
 
 #include "model/web_form.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 // The value of a hexadecimal digit. c: any character. Returns: 0-15, or -1.
@@ -49,10 +47,8 @@ bool web_form_value(const char *body, const char *key, char *out, size_t size)
     return true;
 }
 
-// Reads a field that must be one of a list of names.
-// body, key: as in web_form_value(). names/count: the list. fallback: result
-// if it's missing or not in the list. Returns: an index into names, or fallback.
-static int choice(const char *body, const char *key, const char *const *names, int count, int fallback)
+// See web_form.h.
+int web_form_choice(const char *body, const char *key, const char *const *names, int count, int fallback)
 {
     char value[32];
     if (!web_form_value(body, key, value, sizeof(value))) return fallback;
@@ -60,16 +56,6 @@ static int choice(const char *body, const char *key, const char *const *names, i
         if (strcmp(value, names[i]) == 0) return i;
     }
     return fallback;
-}
-
-// Reads a refresh interval. body, key: as in web_form_value(). minutes: the
-// current one, replaced if the field holds one on offer. Returns: nothing (void).
-static void refresh_choice(const char *body, const char *key, uint16_t *minutes)
-{
-    char value[8];
-    if (!web_form_value(body, key, value, sizeof(value))) return;
-    const long chosen = strtol(value, NULL, 10);
-    if (schedule_refresh_valid(chosen)) *minutes = (uint16_t)chosen;
 }
 
 // See web_form.h.
@@ -81,51 +67,6 @@ bool web_form_language(const char *body, i18n_lang_t *language)
     const i18n_lang_t found = i18n_lang_from_tag(tag);
     if (strcmp(tag, i18n_lang_tag(found)) != 0) return false;
     *language = found;
-    return true;
-}
-
-// See web_form.h.
-bool web_form_pages(const char *body, page_order_t *order)
-{
-    page_order_t chosen;
-    char key[8], value[2];
-    for (int i = 0; i < PAGE_ORDER_COUNT; i++) {
-        snprintf(key, sizeof(key), "page%d", i + 1);
-        if (!web_form_value(body, key, value, sizeof(value))) return false;
-        chosen.page[i] = (uint8_t)(value[0] - '0'); // page_order_valid() checks it
-    }
-    if (!page_order_valid(&chosen)) return false;
-    *order = chosen;
-    return true;
-}
-
-// See web_form.h.
-bool web_form_settings(const char *body, web_settings_t *settings)
-{
-    char ids[CHARTS_TEXT_MAX + 1] = "", key[8], value[32];
-    for (int i = 0; i < CHARTS_MAX; i++) {
-        snprintf(key, sizeof(key), "chart%d", i + 1);
-        if (!web_form_value(body, key, value, 5) || value[0] == '\0') continue;
-        strcat(ids, value);
-        strcat(ids, ",");
-    }
-    const charts_t charts = charts_parse(ids);
-    if (charts.count == 0) return false;
-    settings->charts = charts;
-
-    unit_preferences_t *u = &settings->units;
-    u->temperature = (unit_temperature_t)choice(body, "temperature", PREFS_TEMPERATURE, PREFS_TEMPERATURE_COUNT, (int)u->temperature);
-    u->pressure = (unit_pressure_t)choice(body, "pressure", PREFS_PRESSURE, PREFS_PRESSURE_COUNT, (int)u->pressure);
-    u->speed = (unit_speed_t)choice(body, "speed", PREFS_SPEED, PREFS_SPEED_COUNT, (int)u->speed);
-    u->rain = (unit_rain_t)choice(body, "rain", PREFS_RAIN, PREFS_RAIN_COUNT, (int)u->rain);
-    refresh_choice(body, "refresh_battery", &settings->refresh.battery);
-    refresh_choice(body, "refresh_usb", &settings->refresh.usb);
-    if (web_form_value(body, "always_on", value, sizeof(value)) && (value[0] == '0' || value[0] == '1') && value[1] == '\0') {
-        settings->always_on = value[0] == '1';
-    }
-    const int model = choice(body, "model", PREFS_MODELS, PREFS_MODEL_COUNT, -1);
-    if (model >= 0) strcpy(settings->model, PREFS_MODELS[model]);
-    else if (web_form_value(body, "model", value, sizeof(value)) && value[0] == '\0') settings->model[0] = '\0';
     return true;
 }
 

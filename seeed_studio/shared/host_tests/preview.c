@@ -13,6 +13,7 @@
 #include "format/unit_preferences.h"
 #include "ui/gfx.h"
 #include "ui/pages.h"
+#include "ui/settings_html.h"
 #include "ui/web_page.h"
 #include "reterminal/main/profile.h"
 #include "xiao75/main/profile.h"
@@ -144,15 +145,36 @@ static void draw_all(const char *name, const snapshot_t *s, const page_context_t
     }
 }
 
+// What write_settings() writes: the settings, and whose they are.
+typedef struct {
+    web_settings_t settings;
+    const board_profile_t *profile;
+} own_settings_t;
+
+// Writes an e-paper display's part of the settings page; see html_part_t.
+// page: the page. context: an own_settings_t. Returns: nothing.
+static void write_settings(html_t *page, const void *context)
+{
+    const own_settings_t *own = context;
+    settings_html_write(page, &own->settings, own->profile);
+}
+
+// Writes its part of the setup page. page: the page. context: a page_order_t. Returns: nothing.
+static void write_pages(html_t *page, const void *context)
+{
+    settings_html_write_pages(page, context);
+}
+
 // Writes the web settings page, signed in and not, over HTTPS and HTTP.
 // language: the current one, for the file names. Returns: nothing.
 static void save_web(i18n_lang_t language)
 {
     static char html[WEB_PAGE_MAX];
     for (int i = 0; i < 3; i++) {
-        const web_page_t page = {.profile = s_profile, .signed_in = i > 0, .secure = i > 1, .address = "192.168.100.100", .error = i == 0,
+        const own_settings_t own = {.profile = s_profile, .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {30, 30}, .pages = page_order_default()}};
+        const web_page_t page = {.signed_in = i > 0, .secure = i > 1, .address = "192.168.100.100", .error = i == 0,
                                  .message = i == 0 ? tr("Wrong PIN.") : i == 1 ? tr("Saved. The device's screen will update in a minute or two.") : NULL,
-                                 .device_eui = "2CF7F1C0EXAMPLE0", .api_id = "EXAMPLEAPPID", .ssid = "Caf\xC3\xA9 <\"&'>", .settings = {.units = unit_preferences_get(), .charts = charts_default(), .refresh = {30, 30}, .pages = page_order_default()}};
+                                 .device_eui = "2CF7F1C0EXAMPLE0", .api_id = "EXAMPLEAPPID", .ssid = "Caf\xC3\xA9 <\"&'>", .settings = {write_settings, &own}, .picture = true};
         size_t length = web_page_render(&page, html, sizeof(html));
         char path[512];
         snprintf(path, sizeof(path), "%s/web-%s-%d.html", s_directory, i18n_lang_tag(language), i);
@@ -277,8 +299,9 @@ int main(int argc, char **argv)
         snprintf(file, sizeof(file), "setup-%s", tag);
         save(file);
         const web_networks_t networks = {.count = 3, .name = {"Home", "Caf\xC3\xA9 <\"&'>", "Neighbours 2.4"}};
-        const web_page_t page = {.profile = s_profile, .signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .networks = &networks, .ssid = "", .password = "",
-                                 .device_eui = "", .api_id = "", .api_key = "", .settings = {.pages = page_order_default()}};
+        const page_order_t order = page_order_default();
+        const web_page_t page = {.signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .networks = &networks, .ssid = "", .password = "",
+                                 .device_eui = "", .api_id = "", .api_key = "", .setup_part = {write_pages, &order}};
         const size_t length = web_page_render(&page, html, sizeof(html));
         snprintf(path, sizeof(path), "%s/web-setup-%s.html", s_directory, tag);
         FILE *f = fopen(path, "wb");

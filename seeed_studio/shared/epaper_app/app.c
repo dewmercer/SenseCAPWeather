@@ -38,10 +38,12 @@
 #include "storage/nvs_util.h"
 #include "storage/settings.h"
 #include "storage/tile_order_store.h"
+#include "storage/web_access.h"
 #include "storage/wind_arrow_store.h"
 #include "ui/gfx.h"
 #include "ui/pages.h"
 #include "update.h"
+#include "web.h"
 
 // On battery the chip is in deep sleep except while it works: a timer or a
 // button restarts it here, with s_state and the snapshot kept in RTC memory. On
@@ -121,7 +123,7 @@ static void show(bool force)
     uint32_t picture = gfx_hash();
     s_shown_address = s_drawn_address;
     if (!force && s_state.last_draw != 0 && picture == s_state.picture) {
-        web_server_set_screen(s_picture);
+        web_set_picture(s_picture);
         return;
     }
     esp_err_t err = s_board->show(s_picture);
@@ -129,7 +131,7 @@ static void show(bool force)
         ESP_LOGE(TAG, "panel: %s", esp_err_to_name(err));
         return;
     }
-    web_server_set_screen(s_picture);
+    web_set_picture(s_picture);
     s_state.picture = picture;
     s_state.alerts = s_snapshot.alerts;
     s_state.last_draw = time(NULL);
@@ -148,7 +150,7 @@ static void draw_page(bool usb, int battery)
     const bool web = usb || web_window();
     s_drawn_address = web ? wifi_address() : 0;
     wifi_address_text(s_drawn_address, address);
-    if (s_state.page == PAGE_ABOUT) settings_pin(pin, &own);
+    if (s_state.page == PAGE_ABOUT) web_access_pin(pin, &own);
     if (own) pin[0] = '\0'; // theirs may be one they use elsewhere
     const time_t now = time(NULL);
     const page_context_t context = {
@@ -413,7 +415,7 @@ _Noreturn void epaper_app_run(const board_t *board)
     board->init();
     power_init(board);
     buttons_init(board);
-    web_server_init(board);
+    web_init(board);
     sleep_after_crash();
     load_settings();
 

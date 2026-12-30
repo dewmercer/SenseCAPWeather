@@ -510,7 +510,8 @@ file from an SD card. This exact board variant
 `FUNC_SDSPI_EN=(0)`, with every SD-related GPIO pin defined as
 `GPIO_NUM_NC` — a hardware fact for this variant, not a driver gap, so
 there's no SD card slot to read from. The other two are both
-implemented, and the device presents a choice screen between them on
+implemented, a third (a web page, reached with QR codes; see "Setting up from a
+browser") was added later, and the device presents a choice screen on
 first boot (`ui/provisioning_choice_screen.c`) whenever it isn't already
 fully provisioned (`net/provisioning.c`'s `provisioning_is_complete()` —
 true only once the ESP-IDF Wi-Fi driver's own NVS-backed station
@@ -524,7 +525,8 @@ credentials AND this app's own SenseCAP credentials
    design: tapping "Pair with Phone" (`ui/provisioning_choice_screen.c`)
    calls `net/provisioning.c`'s `provisioning_start_ble()`, which starts
    advertising as `PROV_xxxxxx` (`xxxxxx` = the last 3 bytes of the
-   device's Wi-Fi station MAC, so multiple Indicators stay distinguishable)
+   device's Wi-Fi station MAC, so multiple Indicators stay distinguishable;
+   the phone apps list it as "SenseCAP Indicator (xxxxxx)")
    and registers a custom protocomm endpoint (`"sensecap-creds"`) alongside
    the component's own built-in Wi-Fi-config endpoint. The iOS app's
    Settings screen has an "Add SenseCAP Indicator or reTerminal" row
@@ -587,7 +589,7 @@ credentials AND this app's own SenseCAP credentials
    choosing it stops any pairing that was started. Not yet exercised
    step-by-step on physical hardware (BLE pairing was tested first).
 
-`setup.c`'s `setup_task()` does the slow parts of both, so neither the
+`setup.c`'s `setup_task()` does the slow parts of each, so neither the
 screen nor the system event task has to wait for Wi-Fi or Bluetooth. If the
 phone sends a Wi-Fi network that can't be joined, the device erases it and
 is ready for another attempt 10 seconds later.
@@ -618,6 +620,45 @@ Display/touch bring-up itself (`main/board/display_init.c`) is **not** a
 stub — it's real, calls `bsp_board_init()` plus this app's own LVGL v8
 display/touch driver glue (adapted from `indicator_basis`'s
 `main/lv_port.c`), and is included in the verified build above.
+
+## Setting up from a browser
+
+**Scan QR Codes** on the setup screen works as on the
+[reTerminal](../reterminal/README.md#setting-up), with the same code
+(`../shared/device_web/`). The Indicator turns on its own Wi-Fi network,
+`Indicator-xxxxxx`, and shows two QR codes (`ui/setup_qr_screen.c`): one
+joins it, and the other opens the setup page at `http://192.168.71.1/`. The
+page asks for the Wi-Fi network and the station's EUI, Application ID and API
+Key. The Indicator tries them all, saves them only if they work, and restarts
+into the dashboard.
+
+Only one way is on at a time, unlike on the reTerminal: choosing this or
+**Enter Manually** stops Bluetooth pairing, and **Back** turns the network off.
+
+## About page and web settings
+
+Settings → **About** (`ui/about_screen.c`) shows the version, copyright,
+licence and data sources, and a QR code for the settings page, with its
+address and PIN. It keeps the idle screen away for 3 minutes, to leave time to
+scan the code.
+
+The settings page (`web.c`, `ui/web_settings.c`) is on whenever the Indicator
+is connected, over HTTP and HTTPS. It's as well as the Settings screen, not
+instead of it, and changes made in one show in the other. It has:
+
+- everything on the Settings screen except the tile order;
+- the language, which can't be changed on the device itself. The Indicator
+  restarts to change it;
+- the Wi-Fi network and SenseCAP station, over HTTPS only. A new station is
+  saved only if SenseCAP accepts it, followed by a restart. If a new network
+  can't be joined, the Indicator goes back to the old one;
+- a PIN of your own, instead of the one the Indicator made up. If you forget
+  it, Set Up Again brings back one that's shown.
+
+`web_task()` in `web.c` runs the servers and puts saved changes into effect,
+because redrawing the dashboard needs more stack than the servers' tasks have.
+
+**Not yet checked on a device:** see "Next steps".
 
 ## Fixed after first hardware test
 
@@ -1303,7 +1344,8 @@ sends during BLE pairing, `net/provisioning.c` saves it through
 `storage/language_store.h` and applies it at once, and `app_main.c`
 reloads it at boot before any screen is built. A device set up through
 "Enter Manually", or paired from an app build older than this feature,
-stays in English; re-pairing from the phone changes the language.
+stays in English; setting up from a browser adopts the browser's, and the web settings page
+or re-pairing from the phone changes it.
 
 - **Lookups.** `format/i18n.h`'s `tr("Sunrise")` returns the current
   language's text for an English string, or the string itself when there
@@ -1351,8 +1393,8 @@ stays in English; re-pairing from the phone changes the language.
 ## Layout
 
 `net/`, `format/` and most of `storage/` are in
-[`../shared/weather_core/`](../shared/README.md), which the e-paper displays
-use too, so **build all three firmwares after changing them**. This README
+[`../shared/weather_core/`](../shared/README.md), and the web pages in
+`../shared/device_web/`. The e-paper displays use both too, so **build all three firmwares after changing them**. This README
 names those files by their path in there.
 
 ```
@@ -1360,7 +1402,7 @@ seeed_studio/indicator/
   README.md
   CMakeLists.txt              — top-level project file; EXTRA_COMPONENT_DIRS
                                  points at the sibling SenseCAP_Indicator_ESP32 clone
-                                 and at ../shared/weather_core
+                                 and at ../shared/weather_core and device_web
   sdkconfig.defaults           — pinned board/IDF config (target: esp32s3)
   partitions.csv                — flash partition table (app + nvs + phy_init)
   main/
@@ -1370,7 +1412,9 @@ seeed_studio/indicator/
                                   are built-in ESP-IDF components, see CMakeLists.txt)
     app_main.c                 — boot sequence: NVS, Wi-Fi, display, setup-or-dashboard
     setup.c/.h                 — first-boot setup: the choice screen, and the slow
-                                  parts of both ways to set up
+                                  parts of each way to set up
+    web.c/.h                   — the web settings page: what it saves, and putting
+                                  changes into effect (see "About page and web settings")
     dashboard.c/.h             — the dashboard's data: the 5-minute refresh, rolling
                                   rain total, station cards, position and time zone
     board/
@@ -1402,9 +1446,13 @@ seeed_studio/indicator/
       sensecap_latin_14.c/24.c — generated accented-letter supplements to the
                                   built-in Montserrat fonts (same)
     ui/
-      provisioning_choice_screen.c/.h — first-boot "Pair with Phone" /
-                                  "Enter Manually" chooser (see "Credential
-                                  provisioning" above)
+      provisioning_choice_screen.c/.h — first-boot "Scan QR Codes" / "Pair with
+                                  Phone" / "Enter Manually" chooser (see
+                                  "Credential provisioning" above)
+      setup_qr_screen.c/.h     — the two QR codes for setting up from a browser
+      about_screen.c/.h        — Settings → About
+      qr_view.c/.h             — a QR code, drawn with LVGL's lv_qrcode
+      web_settings.c/.h        — the web page's fields for this device's settings
       manual_entry_screen.c/.h — 5-step on-screen keyboard wizard for the
                                   "Enter Manually" mechanism (see "Credential
                                   provisioning" above)
@@ -1444,6 +1492,11 @@ hardware test" above for how many rounds that took), and a real iPhone
 pairing with a fresh Indicator over BLE, joining Wi-Fi, and reaching the
 dashboard (see "Credential provisioning" above for the two real bugs
 that on-phone test surfaced). What's left:
+
+**First: setting up from a browser, the About page and the web settings page,**
+which haven't run on a device yet. Try both QR codes, wrong details, Back and
+then another way of setting up, each setting, the language, Wi-Fi and the
+station, and check the memory left while a page is open over HTTPS (it's logged).
 
 1. Exercise the "Enter Manually" wizard (`ui/manual_entry_screen.c`)
    step-by-step on physical hardware — it compiles and flashes cleanly

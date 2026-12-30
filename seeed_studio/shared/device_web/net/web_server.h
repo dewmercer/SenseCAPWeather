@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/web_server.h
+// seeed_studio/shared/device_web/net/web_server.h
 // Purpose:
 //   The web settings page's server, over HTTP and HTTPS.
 // Copyright (c) 2026 David Mercer
@@ -7,11 +7,13 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
-#include "board/board.h"
+#include "esp_err.h"
 #include "model/web_form.h"
 #include "net/station_check.h"
+#include "ui/html.h"
 
 // Requests are answered on the servers' own tasks. Settings are saved there,
 // and the main task picks up what it has to do about them with
@@ -22,6 +24,25 @@
 #define WEB_CHANGED_DATA 0x02    // fetch and redraw: forecast source or charts
 #define WEB_CHANGED_WIFI 0x04    // join the network web_server_take_changes() returned
 #define WEB_CHANGED_STATION 0x08 // restart, to start afresh with another station or key
+#define WEB_CHANGED_LANGUAGE 0x10 // with WEB_CHANGED_DISPLAY: the language is what changed
+
+// What differs between the displays. Its functions run on the servers' tasks,
+// one request at a time during setup.
+typedef struct {
+    const char *licenses;  // the text of its THIRD_PARTY_LICENSES.txt
+    html_part_t settings;  // writes the fields of its own settings, as they're saved now
+
+    // Saves those fields from a posted form. body: as for web_form_value().
+    // changes: receives WEB_CHANGED_ bits. outcome: may be given a translated
+    // text to show instead of the usual one, not to be freed. Returns: true if saved.
+    bool (*save_settings)(const char *body, unsigned *changes, const char **outcome);
+
+    html_part_t setup;     // writes what else the setup page asks for; write is NULL if nothing
+    // Reads and remembers those fields, right or wrong, to show again and to be
+    // saved if the rest works. body: as above. Returns: NULL if they're right,
+    // else the translated problem. NULL if there are none.
+    const char *(*read_setup)(const char *body);
+} web_app_t;
 
 // A network to join.
 typedef struct {
@@ -33,7 +54,6 @@ typedef struct {
 typedef struct {
     web_wifi_t wifi;
     sensecap_credentials_t station;
-    page_order_t pages;
 } web_setup_details_t;
 
 // What became of the details from the setup page.
@@ -45,13 +65,13 @@ typedef enum {
     WEB_TRIED_SAVED,       // saved; the device is about to restart
 } web_tried_t;
 
-// Says which device the pages are for. Call once, before any other function here.
-// board: must stay valid. Returns: nothing (void).
-void web_server_init(const board_t *board);
+// Says what the pages are for. Call once, before any other function here.
+// app: must stay valid. Returns: nothing (void).
+void web_server_init(const web_app_t *app);
 
 // Starts serving the setup page instead, over HTTP only: it's meant for the
-// device's own network, whose password encrypts it. Stays on until the device
-// restarts. address: the device's on that network. networks: those found nearby,
+// device's own network, whose password encrypts it. Stays on until
+// web_server_stop(). address: the device's on that network. networks: those found nearby,
 // which the page can look for again. Returns: ESP_OK or the error.
 esp_err_t web_server_start_setup(const char *address, const web_networks_t *networks);
 
@@ -70,11 +90,12 @@ void web_server_setup_tried(web_tried_t tried);
 // Takes no arguments. Returns: nothing (void); failures are logged and retried.
 void web_server_service(void);
 
-// Keeps a copy of what's on the panel, for the page to offer as an image.
-// picture: GFX_BYTES bytes. Returns: nothing (void); without memory there's just no image.
-void web_server_set_screen(const uint8_t *picture);
+// Keeps a copy of what's on the screen, for the page to offer as an image.
+// header/header_size: the start of a BMP file. pixels/size: the rest; always
+// the same sizes. Returns: nothing (void); without memory there's just no image.
+void web_server_set_screen(const uint8_t *header, size_t header_size, const uint8_t *pixels, size_t size);
 
-// Stops both servers and signs everyone out. Safe to call when they're off.
+// Stops both servers, ending setup if that's what was on, and signs everyone out. Safe to call when they're off.
 // Takes no arguments. Returns: nothing (void).
 void web_server_stop(void);
 

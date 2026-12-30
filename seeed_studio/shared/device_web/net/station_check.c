@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/station_check.c
+// seeed_studio/shared/device_web/net/station_check.c
 // Purpose:
 //   Implementation of net/station_check.h.
 // Copyright (c) 2026 David Mercer

@@ -53,12 +53,16 @@ class DevicePreferencesMessageTest {
         assertEquals("4099", message.getString("hiddenTiles"))
     }
 
-    /** Only a reTerminal's name is recognised, and it's shown in a friendlier form. */
+    /** Each kind of device is recognised by its name, which is shown in a friendlier form. */
     @Test fun deviceNames() {
         assertTrue(PairableDeviceName.isReTerminal("PROV_E1002_A1B2C3"))
         assertEquals("reTerminal E1002 (A1B2C3)", PairableDeviceName.display("PROV_E1002_A1B2C3"))
         // An Indicator whose address happens to start with E1002.
         assertFalse(PairableDeviceName.isReTerminal("PROV_E1002A"))
-        assertEquals("PROV_E1002A", PairableDeviceName.display("PROV_E1002A"))
+        assertEquals("SenseCAP Indicator (E1002A)", PairableDeviceName.display("PROV_E1002A"))
+        assertEquals("SenseCAP Indicator (FA0064)", PairableDeviceName.display("PROV_FA0064"))
+        // Someone else's device that uses the same pairing protocol.
+        assertEquals("PROV_Kitchen", PairableDeviceName.display("PROV_Kitchen"))
+        assertEquals("PROV_FA00641", PairableDeviceName.display("PROV_FA00641"))
     }
 }

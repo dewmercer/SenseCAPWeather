@@ -29,6 +29,7 @@
 #include "ui/dashboard_tileview.h"
 #include "ui/idle_screen.h"
 #include "ui/station_cards.h"
+#include "web.h"
 
 // ESP_LOG tag for this file.
 static const char *TAG = "dashboard";
@@ -318,7 +319,7 @@ static void refresh_timer_cb(TimerHandle_t timer)
 }
 
 // FreeRTOS task entry point: creates+loads the dashboard, and starts the
-// first refresh and the 5-minute refresh cycle. See dashboard_start().
+// first refresh, the 5-minute refresh cycle and the web settings page. See dashboard_start().
 // arg: unused. Returns: nothing — it deletes its own task.
 static void start_dashboard_task(void *arg)
 {
@@ -348,6 +349,7 @@ static void start_dashboard_task(void *arg)
         ESP_LOGE(TAG, "can't start the refresh timer — restarting");
         esp_restart(); // the dashboard would never update again
     }
+    web_start(); // now that there's a dashboard for its changes to redraw
     vTaskDelete(NULL);
 }
 

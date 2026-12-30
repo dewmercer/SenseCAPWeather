@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/setup_network.h
+// seeed_studio/shared/device_web/net/setup_network.h
 // Purpose:
 //   The device's own Wi-Fi network, for setting it up without the phone app.
 // Copyright (c) 2026 David Mercer
@@ -13,7 +13,10 @@
 #define SETUP_NETWORK_ADDRESS "192.168.71.1"
 
 // Turns the network on beside the Wi-Fi already started, and answers DNS on it.
-// Call again if something has switched the network off. It lasts until the
-// device restarts. Network settings aren't saved to flash from here on.
+// Call again if something has switched the network off. Network settings aren't saved to flash from here on.
 // ssid: 1-31 bytes. password: 8-63 bytes. Returns: ESP_OK or the error.
 esp_err_t setup_network_start(const char *ssid, const char *password);
+
+// Turns it off again, leaving the other Wi-Fi alone. Harmless if it isn't on.
+// Takes no arguments. Returns: nothing (void); a failure is logged.
+void setup_network_stop(void);

@@ -38,6 +38,7 @@
 #include "storage/theme_store.h"
 #include "storage/tile_order_store.h"
 #include "ui/night_dim.h"
+#include "web.h"
 
 // ESP_LOG tag for this file.
 static const char *TAG = "app_main";
@@ -143,6 +144,7 @@ void app_main(void)
     // Always on, so it can try a lost network less and less often.
     wifi_set_options(&(wifi_options_t){.back_off = true, .leave_ms = WIFI_LEAVE_MS});
     wifi_init();
+    web_init(); // the pages for setup and settings; nothing is served yet
 
     if (provisioning_is_complete()) {
         ESP_LOGI(TAG, "already provisioned — connecting to Wi-Fi");

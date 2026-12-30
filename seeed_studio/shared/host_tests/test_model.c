@@ -17,9 +17,11 @@
 #include "model/sensor_math.h"
 #include "model/snapshot.h"
 #include "model/tiles.h"
+#include "model/settings_form.h"
 #include "model/web_form.h"
 #include "net/position.h"
 #include "ui/gfx.h"
+#include "ui/settings_html.h"
 #include "ui/web_page.h"
 #include "reterminal/main/profile.h"
 #include "xiao75/main/profile.h"
@@ -366,6 +368,26 @@ static void test_charts(void)
     OK(charts_parse("").count == 0);
 }
 
+// What write_settings() writes: the settings, and whose they are.
+typedef struct {
+    web_settings_t settings;
+    const board_profile_t *profile;
+} own_settings_t;
+
+// Writes an e-paper display's part of the settings page; see html_part_t.
+// page: the page. context: an own_settings_t. Returns: nothing.
+static void write_settings(html_t *page, const void *context)
+{
+    const own_settings_t *own = context;
+    settings_html_write(page, &own->settings, own->profile);
+}
+
+// Writes its part of the setup page. page: the page. context: a page_order_t. Returns: nothing.
+static void write_pages(html_t *page, const void *context)
+{
+    settings_html_write_pages(page, context);
+}
+
 // The web page's rules and HTML. Takes no arguments. Returns: nothing.
 static void test_web(void)
 {
@@ -494,10 +516,11 @@ static void test_web(void)
     OK(ssid[0] == '\0');
     web_form_network("network=&ssid=", ssid);
     OK(ssid[0] == '\0');
-    web_page_t picked = {.profile = &RETERMINAL_PROFILE, .signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .networks = &near, .ssid = "A&B",
+    const page_order_t default_order = page_order_default();
+    web_page_t picked = {.setup_part = {write_pages, &default_order}, .signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .networks = &near, .ssid = "A&B",
                          .password = "", .device_eui = "", .api_id = "", .api_key = ""};
     OK(web_page_render(&picked, html, sizeof(html)) > 0 && strstr(html, "<option value=\"A&amp;B\" selected>") != NULL);
-    OK(strstr(html, "name=rescan") != NULL && strstr(html, "name=ssid value=\"\"") != NULL);
+    OK(strstr(html, "name=rescan") != NULL && strstr(html, "name=page4") != NULL && strstr(html, "name=ssid value=\"\"") != NULL);
     picked.ssid = "Hidden";
     OK(web_page_render(&picked, html, sizeof(html)) > 0 && strstr(html, "name=ssid value=\"Hidden\"") != NULL);
     for (int i = 0; i < 30; i++) { // the largest page: every name full of characters that grow when escaped
@@ -507,7 +530,7 @@ static void test_web(void)
     }
     OK(near.count == WEB_NETWORKS_MAX && web_page_render(&picked, html, sizeof(html)) > 0);
 
-    const web_page_t setup = {.profile = &RETERMINAL_PROFILE, .signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .ssid = "Caf\"", .password = "se<cret",
+    const web_page_t setup = {.setup_part = {write_pages, &default_order}, .signed_in = true, .setup = WEB_SETUP_ASK, .address = "192.168.71.1", .ssid = "Caf\"", .password = "se<cret",
                               .device_eui = "2CF7F1C0AABBCCDD", .api_id = "ID", .api_key = "KEY1"};
     OK(web_page_render(&setup, html, sizeof(html)) > 0 && strstr(html, "value=setup") != NULL && strstr(html, "se&lt;cret") != NULL);
     OK(strstr(html, "name=api_key") != NULL && strstr(html, "https://") == NULL && strstr(html, "http-equiv=refresh") == NULL);
@@ -517,7 +540,8 @@ static void test_web(void)
     other.signed_in = false;
     other.setup = WEB_SETUP_ASK;
     OK(web_page_render(&other, html, sizeof(html)) > 0 && strstr(html, "name=pin") != NULL && strstr(html, "2CF7F1C0") == NULL);
-    web_page_t page = {.profile = &RETERMINAL_PROFILE, .address = "192.0.2.7", .device_eui = "2CF7F1C0AABBCCDD", .api_id = "ID\"1", .ssid = "<script>\"'&", .settings = s};
+    own_settings_t own = {.settings = s, .profile = &RETERMINAL_PROFILE};
+    web_page_t page = {.address = "192.0.2.7", .device_eui = "2CF7F1C0AABBCCDD", .api_id = "ID\"1", .ssid = "<script>\"'&", .settings = {write_settings, &own}};
     OK(web_page_render(&page, html, sizeof html) == strlen(html));
     OK(strstr(html, "/licenses.txt") != NULL);
     OK(strstr(html, "name=pin") != NULL && strstr(html, "name=model") == NULL && strstr(html, "name=ssid") == NULL);
@@ -530,7 +554,7 @@ static void test_web(void)
     OK(strstr(html, "value=\"&lt;script&gt;&quot;&#39;&amp;\"") != NULL && strstr(html, "<script") == NULL);
     OK(strstr(html, "name=always_on") == NULL); // the reTerminal can tell when it's plugged in
     OK(strstr(html, "for about 30 seconds") != NULL);
-    page.profile = &XIAO75_PROFILE;
+    own.profile = &XIAO75_PROFILE;
     OK(web_page_render(&page, html, sizeof html) > 0);
     OK(strstr(html, "name=always_on") != NULL && strstr(html, "for a few seconds") != NULL);
     OK(strstr(html, "<option value=\"4097\" selected>") != NULL);

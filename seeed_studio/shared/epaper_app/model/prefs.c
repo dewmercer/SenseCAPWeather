@@ -11,12 +11,8 @@
 #include <string.h>
 
 #include "cJSON.h"
+#include "model/unit_form.h"
 
-// See prefs.h.
-const char *const PREFS_TEMPERATURE[PREFS_TEMPERATURE_COUNT] = {"celsius", "fahrenheit"};
-const char *const PREFS_PRESSURE[PREFS_PRESSURE_COUNT] = {"inHg", "mmHg", "hPa"};
-const char *const PREFS_SPEED[PREFS_SPEED_COUNT] = {"metersPerSecond", "knots", "mph", "kph", "smootsPerFortnight"};
-const char *const PREFS_RAIN[PREFS_RAIN_COUNT] = {"mm", "in", "smoots"};
 // Raw wind-arrow names, in wind_arrow_convention_t order.
 static const char *const ARROWS[] = {"from", "to"};
 // See prefs.h.
@@ -64,10 +60,10 @@ bool prefs_parse(const char *json, size_t length, prefs_t *out)
     bool ok = cJSON_IsObject(root);
     if (ok) {
         unit_preferences_t *u = &out->units;
-        u->temperature = (unit_temperature_t)choice(root, "temperature", PREFS_TEMPERATURE, PREFS_TEMPERATURE_COUNT, (int)u->temperature);
-        u->pressure = (unit_pressure_t)choice(root, "pressure", PREFS_PRESSURE, PREFS_PRESSURE_COUNT, (int)u->pressure);
-        u->speed = (unit_speed_t)choice(root, "speed", PREFS_SPEED, PREFS_SPEED_COUNT, (int)u->speed);
-        u->rain = (unit_rain_t)choice(root, "rain", PREFS_RAIN, PREFS_RAIN_COUNT, (int)u->rain);
+        u->temperature = (unit_temperature_t)choice(root, "temperature", UNIT_FORM_TEMPERATURE, UNIT_FORM_TEMPERATURE_COUNT, (int)u->temperature);
+        u->pressure = (unit_pressure_t)choice(root, "pressure", UNIT_FORM_PRESSURE, UNIT_FORM_PRESSURE_COUNT, (int)u->pressure);
+        u->speed = (unit_speed_t)choice(root, "speed", UNIT_FORM_SPEED, UNIT_FORM_SPEED_COUNT, (int)u->speed);
+        u->rain = (unit_rain_t)choice(root, "rain", UNIT_FORM_RAIN, UNIT_FORM_RAIN_COUNT, (int)u->rain);
         out->wind_arrows = (wind_arrow_convention_t)choice(root, "windArrowConvention", ARROWS, ARROWS_COUNT, WIND_ARROWS_FROM);
         int model = choice(root, "forecastModel", PREFS_MODELS, PREFS_MODEL_COUNT, -1);
         if (model >= 0) strcpy(out->forecast_model, PREFS_MODELS[model]);

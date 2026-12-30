@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/net/wifi_scan.h
+// seeed_studio/shared/device_web/net/wifi_scan.h
 // Purpose:
 //   Finds nearby Wi-Fi networks, for the setup page.
 // Copyright (c) 2026 David Mercer

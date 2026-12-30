@@ -47,3 +47,9 @@
 // satisfies this.
 // Returns: nothing (void).
 void settings_screen_show(void);
+
+// Marks the options now in effect as selected, after they've been changed
+// elsewhere (the web settings page). Does nothing unless the settings screen
+// exists. Must be called from the LVGL task, or with display_lvgl_lock() held.
+// Takes no arguments. Returns: nothing (void).
+void settings_screen_sync(void);

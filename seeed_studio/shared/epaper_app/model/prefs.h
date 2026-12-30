@@ -22,18 +22,9 @@
 // Longest message accepted, bytes. Bluetooth limits one value to 512.
 #define PREFS_MESSAGE_MAX 512
 
-// Number of choices in each list below.
-#define PREFS_TEMPERATURE_COUNT 2
-#define PREFS_PRESSURE_COUNT 3
-#define PREFS_SPEED_COUNT 5
-#define PREFS_RAIN_COUNT 3
+// Number of forecast models in the list below.
 #define PREFS_MODEL_COUNT 8
 
-// Raw unit names used by the phone apps and the web page, each in its enum's order.
-extern const char *const PREFS_TEMPERATURE[PREFS_TEMPERATURE_COUNT];
-extern const char *const PREFS_PRESSURE[PREFS_PRESSURE_COUNT];
-extern const char *const PREFS_SPEED[PREFS_SPEED_COUNT];
-extern const char *const PREFS_RAIN[PREFS_RAIN_COUNT];
 // Open-Meteo model ids the phone apps offer (ForecastModel.swift).
 extern const char *const PREFS_MODELS[PREFS_MODEL_COUNT];
 

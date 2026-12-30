@@ -147,3 +147,14 @@ CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=4000
 # net/air_quality_client.c relies on this being enabled (it is by default
 # in ESP-IDF v5.1.x+, listed here to make the dependency explicit).
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+
+# The web pages for setup and settings (seeed_studio/shared/device_web/). Browsers
+# send long headers, and two servers plus the device's own requests need more
+# sockets than the default 10.
+CONFIG_ESP_HTTPS_SERVER_ENABLE=y
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048
+CONFIG_LWIP_MAX_SOCKETS=16
+# Each TLS connection takes about 40 KB, too much for several in internal memory.
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+# The QR codes for those pages (main/ui/qr_view.h).
+CONFIG_LV_USE_QRCODE=y

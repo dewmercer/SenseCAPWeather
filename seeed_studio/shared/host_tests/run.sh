@@ -22,6 +22,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 top="$(cd "$here/../.." && pwd)"
 core="$top/shared/weather_core"
 epaper="$top/shared/epaper_app"
+web="$top/shared/device_web"
 # Temporary build directory, removed on exit.
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
@@ -36,7 +37,7 @@ done
 
 # Compiler flags for all of the code; the sanitizers catch stray reads and writes.
 flags=(-DI18N_CHINESE=1 -Wall -Wextra -Werror -std=c11 -D_DEFAULT_SOURCE -g -fsanitize=address,undefined
-    -I"$here" -I"$here/fake" -I"$out/idf" -I"$core" -I"$epaper" -I"$top")
+    -I"$here" -I"$here/fake" -I"$out/idf" -I"$core" -I"$web" -I"$epaper" -I"$top")
 
 # Builds a program into $out. $1: its name, and its source's. $2...: other sources and arguments.
 build() {
@@ -72,15 +73,16 @@ fi
 
 # Everything that saves or fetches something, with the simulated ESP-IDF.
 device=("$here/fake/fake_idf.c" "$core"/format/*.c "$core"/net/{air_quality_client,history_cache,http,sensecap_client,station,time_sync}.c
-    "$core"/storage/*.c "$epaper"/format/*.c "$epaper"/model/*.c "$epaper"/net/{forecast_client,nws_alerts_client,station_check}.c
-    "$epaper/storage/settings.c" "$top"/indicator/main/storage/*.c)
+    "$core"/storage/*.c "$epaper"/format/*.c "$epaper"/model/*.c "$epaper"/net/{forecast_client,nws_alerts_client}.c
+    "$epaper/storage/settings.c" "$web"/{model,storage}/*.c "$web"/{net/station_check,ui/html}.c "$top"/indicator/main/storage/*.c
+    "$top/indicator/main/ui/web_settings.c")
 build test_storage -I"$top/indicator/main" "${device[@]}" "${cjson_args[@]}"
 "$out/test_storage"
 build test_network -I"$top/indicator/main" "${device[@]}" "${cjson_args[@]}"
 "$out/test_network"
 
 # Everything that decides or draws something, for every e-paper display.
-pages=("$core"/format/*.c "$epaper"/format/*.c "$epaper"/model/*.c "$epaper"/ui/*.c "$epaper"/fonts/*.c
+pages=("$core"/format/*.c "$web"/{model,ui}/*.c "$epaper"/format/*.c "$epaper"/model/*.c "$epaper"/ui/*.c "$epaper"/fonts/*.c
     "$epaper/third_party/qrcodegen/qrcodegen.c" "$top"/{reterminal,xiao75}/main/profile.c "$here/fake/unit_store.c")
 build test_model "${pages[@]}" "${cjson_args[@]}"
 "$out/test_model"

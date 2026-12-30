@@ -1,4 +1,4 @@
-// seeed_studio/shared/epaper_app/model/captive_dns.c
+// seeed_studio/shared/device_web/model/captive_dns.c
 // Purpose:
 //   Implementation of model/captive_dns.h.
 // Copyright (c) 2026 David Mercer
