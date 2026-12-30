@@ -16,7 +16,7 @@
 // the next timeout.
 
 #include <stdbool.h>
-#include "../storage/brightness_store.h"
+#include "storage/brightness_store.h"
 
 // Backlight percentage while dimmed at night: 10%. Fixed.
 #define NIGHT_DIM_PERCENT 10

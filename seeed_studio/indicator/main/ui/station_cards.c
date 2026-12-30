@@ -19,16 +19,12 @@
 #include "format/unit_preferences.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
+#include "ui/dashboard_tileview.h"
 
 // Wind rose canvas size, pixels (square). Fixed.
 #define ROSE_SIZE 170
 // Moon disc canvas size, pixels (square). Fixed.
 #define MOON_SIZE 40
-// Top padding of each card page, pixels: clears the dashboard's floating
-// date/time box (top-left, y 4 to ~32) and settings button (top-right,
-// y 4 to 44), which otherwise sit over the card titles. Fixed; must stay
-// at least 44 (the settings button's bottom edge) plus a small gap.
-#define PAGE_TOP_INSET 48
 // Fraction of each 22.5° sector the rose's wedges fill (the rest is a
 // gap between neighbours). Fixed.
 #define ROSE_WEDGE_FILL 0.85
@@ -88,7 +84,7 @@ static lv_obj_t *create_page(lv_obj_t *tileview, int column)
     lv_obj_t *page = lv_tileview_add_tile(tileview, column, 0, LV_DIR_HOR);
     lv_obj_set_flex_flow(page, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_all(page, 4, 0);
-    lv_obj_set_style_pad_top(page, PAGE_TOP_INSET, 0);
+    lv_obj_set_style_pad_top(page, DASHBOARD_TOP_INSET, 0);
     lv_obj_set_style_pad_column(page, 4, 0);
     return page;
 }

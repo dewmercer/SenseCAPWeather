@@ -31,15 +31,6 @@ typedef enum {
     SCREEN_TIMEOUT_OFF = 4,
 } screen_timeout_t;
 
-// Must be called once after nvs_flash_init(), before any other function
-// in this file.
-// Takes no arguments.
-// Returns: ESP_OK always in the current implementation (there is nothing
-// this function can currently fail to do), kept as esp_err_t for the
-// same future-proofing reason as credentials_store_init()/
-// theme_store_init().
-esp_err_t screen_timeout_store_init(void);
-
 // Loads the user's saved screen timeout, falling back to
 // SCREEN_TIMEOUT_10S (this app's original, pre-this-feature fixed
 // 10-second inactivity timeout, so a fresh device or one where NVS was

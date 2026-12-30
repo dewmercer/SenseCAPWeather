@@ -9,13 +9,13 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "esp_err.h"
-#include "../net/sensecap_client.h" // sensecap_history_point_t
+#include "net/sensecap_client.h" // sensecap_history_point_t
 
 // Local, on-device rolling 24-hour history for the four onboard sensor
 // readings (see sensor/onboard_sensor.h) — CO2, TVOC, indoor
 // temperature, indoor humidity — sampled directly from
 // onboard_sensor_get()'s live snapshot every 5 minutes (see
-// app_main.c's refresh_timer_cb()), never fetched from any server.
+// dashboard.c's refresh_timer_cb()), never fetched from any server.
 // Requested directly: "maintain a local 24 hour history of measurements
 // taken at 5 min intervals and present the graph when the appropriate
 // tile is tapped just like the other tiles in the application."
@@ -77,7 +77,7 @@ esp_err_t onboard_sensor_history_init(void);
 // growing unbounded.
 //
 // Called on the same 5-minute cadence as the SenseCAP/Air Quality
-// tiles' own refresh (see app_main.c's refresh_timer_cb() and
+// tiles' own refresh (see dashboard.c's refresh_timer_cb() and
 // start_dashboard_task()'s initial call right after the dashboard first
 // comes up) — a deliberate choice to share one existing clock rather
 // than run a second, independent timer, even though this module's own

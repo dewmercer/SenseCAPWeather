@@ -31,11 +31,6 @@ typedef enum {
     NIGHT_DIM_11PM_7AM = 3,
 } night_dim_t;
 
-// Must be called once after nvs_flash_init().
-// Takes no arguments.
-// Returns: ESP_OK always (kept as esp_err_t like the other stores).
-esp_err_t brightness_store_init(void);
-
 // Loads both choices, falling back to BRIGHTNESS_100 / NIGHT_DIM_OFF (how
 // the screen behaved before these settings existed) when nothing is saved
 // or a stored value is out of range.

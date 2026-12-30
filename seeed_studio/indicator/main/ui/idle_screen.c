@@ -12,7 +12,7 @@
 #include <time.h>
 #include "lvgl.h"
 #include "dashboard_tileview.h"
-#include "../format/local_time.h"
+#include "format/local_time.h"
 #include "format/i18n.h"
 #include "fonts/sensecap_fonts.h"
 
@@ -92,7 +92,7 @@ static bool s_is_idle = false;
 // screen on, and again on every poll tick for as long as it remains
 // showing — so a long idle period still shows a live, advancing clock,
 // and picks up whatever the dashboard's own 5-minute background refresh
-// (app_main.c's refresh_task()) most recently fetched for Air
+// (dashboard.c's refresh_task()) most recently fetched for Air
 // Temperature, without needing a touch first to "wake up" and notice.
 // Time/date are shown in the station's own local timezone, not UTC —
 // see format/local_time.h's doc comment for how local_time_now() does

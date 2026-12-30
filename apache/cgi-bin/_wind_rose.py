@@ -18,7 +18,7 @@ The card's default 24 hours come from the all-measurements fetch
 `fetch_wind_rose`.
 
 The native apps (Models/WindRose.swift, Models/WindRose.cs) and the
-Indicator (seeed_studio/indicator/main/ui/wind_rose.c) port the binning.
+Indicator (seeed_studio/shared/weather_core/format/wind_rose.c) port the binning.
 """
 import html
 import json

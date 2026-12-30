@@ -24,14 +24,6 @@ typedef enum {
     APP_THEME_DARK = 1,
 } app_theme_t;
 
-// Must be called once after nvs_flash_init(), before any other function
-// in this file.
-// Takes no arguments.
-// Returns: ESP_OK always in the current implementation (there is nothing
-// this function can currently fail to do), kept as esp_err_t for the
-// same future-proofing reason as credentials_store_init().
-esp_err_t theme_store_init(void);
-
 // Loads the user's saved theme, falling back to APP_THEME_LIGHT (this
 // app's original, pre-this-feature appearance, so a fresh device or one
 // where NVS was erased looks the same as before this feature existed)

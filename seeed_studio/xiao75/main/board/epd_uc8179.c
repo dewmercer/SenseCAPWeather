@@ -1,6 +1,6 @@
 // seeed_studio/xiao75/main/board/epd_uc8179.c
 // Purpose:
-//   Implementation of board/epd.h for the 7.5-inch, 800x480, black-and-white
+//   Implementation of board/epd_uc8179.h for the 7.5-inch, 800x480, black-and-white
 //   panel (GDEY075T7, UC8179 controller) on Seeed's XIAO ePaper display board.
 //   The command sequence follows Waveshare's epd7in5_V2.py (MIT).
 // Copyright (c) 2026 David Mercer
@@ -8,7 +8,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 AND MIT
 // Commercial use or distribution of David Mercer's part requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 
-#include "board/epd.h"
+#include "board/epd_uc8179.h"
 
 #include <string.h>
 
@@ -146,7 +146,7 @@ static esp_err_t settings(const uint8_t *list, size_t size)
 }
 
 // Sends a whole picture, a bit a pixel.
-// which: CMD_OLD_PICTURE or CMD_NEW_PICTURE. picture: as for epd_show().
+// which: CMD_OLD_PICTURE or CMD_NEW_PICTURE. picture: as for epd_uc8179_show().
 // Returns: ESP_OK or the SPI error.
 static esp_err_t send_picture(uint8_t which, const uint8_t *picture)
 {
@@ -198,8 +198,8 @@ static esp_err_t start(void)
     return settings(AFTER_POWER, sizeof(AFTER_POWER));
 }
 
-// See epd.h.
-esp_err_t epd_show(const uint8_t *picture)
+// See epd_uc8179.h.
+esp_err_t epd_uc8179_show(const uint8_t *picture)
 {
     static const uint8_t BORDER_FLOATING = 0xF7, SLEEP_KEY = 0xA5;
     ESP_RETURN_ON_ERROR(bus_init(), TAG, "init");

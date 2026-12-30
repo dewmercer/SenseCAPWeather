@@ -9,9 +9,15 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "lvgl.h"
-#include "../net/sensecap_client.h"
-#include "../net/air_quality_client.h"
+#include "net/sensecap_client.h"
+#include "net/air_quality_client.h"
 #include "station_cards.h"
+
+// Top padding of every dashboard page, pixels: clears the floating
+// date/time box (top-left, y 4 to ~32) and settings button (top-right,
+// y 4 to 44), which otherwise sit over the titles of the top row. Fixed;
+// must stay at least 44 (the settings button's bottom edge) plus a small gap.
+#define DASHBOARD_TOP_INSET 48
 
 // The dashboard's lv_tileview — mirrors DashboardView.swift's tile grid,
 // adapted to swipe-between-full-screen pages for this display's smaller
@@ -31,8 +37,8 @@
 // Creates the dashboard's root screen object — a full-screen container
 // holding the swipeable tileview plus the floating settings button and
 // date/time label — and returns it (not yet loaded — call lv_scr_load()
-// or let app_main.c do it as part of the boot sequence). The returned
-// object is what app_main.c should treat as "the dashboard screen"; the
+// or let dashboard.c do it as part of the boot sequence). The returned
+// object is what dashboard.c should treat as "the dashboard screen"; the
 // tileview itself
 // is this module's own internal state (not exposed), reached only
 // through dashboard_tileview_update()/dashboard_tileview_refresh_display()
@@ -45,7 +51,7 @@ lv_obj_t *dashboard_tileview_create(void);
 
 // Rebuilds every page from a fresh set of readings (called on each
 // 5-minute refresh and once after the first successful fetch — see
-// app_main.c), and remembers this data (measurement_id array, air
+// dashboard.c), and remembers this data (measurement_id array, air
 // quality reading) so a later dashboard_tileview_refresh_display() call
 // can redraw the same tiles without needing a fresh fetch. v1 simply
 // clears and recreates all pages rather than diffing/reusing them in
@@ -69,7 +75,7 @@ lv_obj_t *dashboard_tileview_create(void);
 // that case). Must not be NULL when has_air_quality is true.
 // has_air_quality: whether to add an Air Quality tile after all the
 // regular reading tiles (false when the station has no registered
-// position on file — see app_main.c's start_dashboard_task()).
+// position on file — see dashboard.c's start_dashboard_task()).
 // Returns: nothing (void) — tiles are created directly as children of
 // this module's internal tileview object. Must be called from the LVGL
 // task, or with display_lvgl_lock() held (see board/display_init.h) —
@@ -94,7 +100,7 @@ void dashboard_tileview_update(const sensecap_reading_t *readings, size_t readin
 void dashboard_tileview_refresh_display(void);
 
 // Redraws every tile's 24-hour low/high line from the current history
-// caches, without rebuilding the grid — called by app_main.c's
+// caches, without rebuilding the grid — called by dashboard.c's
 // refresh_task() right after history_cache_refresh(), since the tiles are
 // (re)built just *before* that refresh and would otherwise show the
 // previous cycle's low/high for five minutes.
@@ -132,7 +138,7 @@ bool dashboard_tileview_tile_hidden(size_t index);
 
 // Records the station's latest SenseCAP status (online/battery — see
 // net/sensecap_client.h's sensecap_station_status_t) and refreshes the
-// dashboard's warning banner. Called by app_main.c's refresh_task after
+// dashboard's warning banner. Called by dashboard.c's refresh_task after
 // each successful status fetch; a failed fetch just keeps the last one.
 // status: the new status; must not be NULL (copied).
 // Must be called from the LVGL task, or with display_lvgl_lock() held.

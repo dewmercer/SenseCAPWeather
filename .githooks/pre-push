@@ -27,12 +27,8 @@ for d in daemons/include daemons/poller daemons/notifier daemons/publishers/*; d
 done
 
 if command -v cc >/dev/null 2>&1; then
-  echo "pre-push: Indicator host tests"
-  bash seeed_studio/indicator/host_tests/run.sh >/dev/null
-  # These need cJSON's source, so they're skipped on a machine without ESP-IDF; CI always runs them.
-  if [[ -f "${CJSON_DIR:-${IDF_PATH:-$HOME/esp/esp-idf}/components/json/cJSON}/cJSON.c" || -f /usr/include/cjson/cJSON.h ]]; then
-    echo "pre-push: reTerminal host tests"
-    bash seeed_studio/reterminal/host_tests/run.sh >/dev/null
-  fi
+  echo "pre-push: display firmware host tests"
+  # Most need cJSON's source, so they're skipped on a machine without ESP-IDF; CI always runs them.
+  SKIP_WITHOUT_CJSON=1 bash seeed_studio/shared/host_tests/run.sh >/dev/null
 fi
 echo "pre-push: ok"

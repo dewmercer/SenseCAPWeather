@@ -7,7 +7,6 @@
 
 dependencies:
   # 5.3.5 is the only version built and tested. 6.0 and later no longer include
-  # wifi_provisioning or json (cJSON), which main/CMakeLists.txt requires. Keep the
-  # range the same here, in ../CMakeLists.txt, and in indicator/, reterminal/ and
-  # xiao75/, which share sources.
+  # wifi_provisioning or json (cJSON), which ../../shared/ requires. Keep the range
+  # the same in each firmware and in ../../shared/esp_idf_version.cmake.
   idf: ">=5.1,<6.0"

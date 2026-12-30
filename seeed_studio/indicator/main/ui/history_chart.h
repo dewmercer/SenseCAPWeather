@@ -32,7 +32,7 @@
 // onboard_sensor_history_sample() (an onboard-sensor reading — CO2,
 // TVOC, indoor temperature/humidity, see ui/tile.h's
 // onboard_sensor_kind_t — a local sample, no network I/O, also on that
-// same 5-minute cadence, see app_main.c's refresh_timer_cb()). Opening a
+// same 5-minute cadence, see dashboard.c's refresh_timer_cb()). Opening a
 // chart (history_chart_show() below) just reads whatever the right
 // source already has cached and displays it instantly, regardless of
 // which one that is. Requested directly (network case): "Change the code

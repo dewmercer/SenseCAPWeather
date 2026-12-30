@@ -171,7 +171,7 @@ for the common change types.
 These concepts appear, in near-identical form, in every client. The canonical
 Python lives in `apache/cgi-bin/_measurements.py` and `_weather_readings.py`; the
 Swift mirror is `Models/Measurement.swift` / `Formatting/`; the C mirror is
-`seeed_studio/indicator/main/format/`; the C# mirror is
+`seeed_studio/shared/weather_core/format/`; the C# mirror is
 `windows/SenseCAP_Weather/Models` and `Formatting`; the Kotlin mirror is
 `android/app/src/main/java/org/davemercer/sensecapweather/models/` and `formatting/`.
 
@@ -667,12 +667,12 @@ cd android && export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Co
 
 | dir | Files & role | Mirrors |
 |---|---|---|
-| `/` | `app_main.c` — boot sequence, Wi-Fi event handler, refresh timer | `SenseCAP_WeatherApp.swift` + `DashboardView.task` |
+| `/` | `app_main.c` — boot sequence; `setup.c` — first-boot setup; `dashboard.c` — refresh timer and everything the dashboard shows | `SenseCAP_WeatherApp.swift` + `DashboardView.task` |
 | `board/` | `display_init` — `bsp_board_init()` + LVGL v8 port, direct-mode double buffer, `display_lvgl_lock/unlock`, theme apply | — |
-| `net/` | `sensecap_client`, `air_quality_client`, `history_cache` (PSRAM, 5-min refresh), `provisioning` (BLE), `http_time` | `SenseCAPClient.swift` / `_common.py` |
+| `../shared/weather_core/net/` | `sensecap_client`, `air_quality_client`, `history_cache` (PSRAM, 5-min refresh), `station`, `wifi`, `time_sync`, `provisioning` (BLE), all over `http` | `SenseCAPClient.swift` / `_common.py` |
 | `sensor/` | `cobs` (COBS codec, ported verbatim from Seeed), `onboard_sensor` (RP2040 UART link, SCD41 CO2 + SHT41 temp/humidity + TVOC), `onboard_sensor_history` (local PSRAM 288-point rolling 24h) | no equivalent — Indicator-only |
-| `storage/` | `credentials_store`, `unit_preferences_store`, `theme_store`, `screen_timeout_store` — all thin NVS wrappers | `KeychainStore.swift` / UserDefaults |
-| `format/` | `measurement`, `unit_conversion`, `unit_preferences`, `local_time` | `Measurement.swift` / `_measurements.py` |
+| `storage/`, `../shared/weather_core/storage/` | `theme_store`, `screen_timeout_store`, `brightness_store`; shared: `credentials_store`, `unit_preferences_store`, `records_store` and others — all thin wrappers over `nvs_util` | `KeychainStore.swift` / UserDefaults |
+| `../shared/weather_core/format/` | `measurement`, `unit_conversion`, `unit_preferences`, `local_time` and the station cards' maths | `Measurement.swift` / `_measurements.py` |
 | `ui/` | `provisioning_choice_screen`, `manual_entry_screen` (5-step wizard), `dashboard_tileview` (3×3 `lv_tileview`), `tile`, `history_chart` (24h only), `settings_screen`, `idle_screen` | SwiftUI `Views/` |
 
 ### Figure 4 — Indicator boot & task model
@@ -727,16 +727,17 @@ idf.py -p <PORT> flash monitor    # ESP32-S3 port = the CH340 1A86:7523 bridge, 
 ### reTerminal E1002
 
 `seeed_studio/reterminal/` is a second ESP-IDF firmware, for a battery-powered e-paper
-display. It compiles the Indicator's `net/`, `format/` and `storage/` sources in
-place, so a change to those must be built for both. It has its own screen code
+display. It shares `seeed_studio/shared/weather_core/` with the Indicator, so a change
+there must be built for every display. The app itself is `seeed_studio/shared/epaper_app/`,
+and `reterminal/main/` describes the board. It has its own screen code
 (no LVGL), a forecast page, and a deep-sleep cycle: wake → fetch → `snapshot_t` in
 RTC memory → draw → sleep. While awake it also serves a PIN-protected settings page over
 HTTP and HTTPS, with a self-signed certificate for its current IP address. Until it's set up it runs its own
 WPA2 network with a setup page, alongside Bluetooth pairing. See [seeed_studio/reterminal/README.md](../seeed_studio/reterminal/README.md).
 
-`seeed_studio/xiao75/` builds the same sources for Seeed's 7.5-inch black-and-white kit, with
-`BOARD_XIAO75` defined and its own screen driver. Differences stay behind that
-definition. See [seeed_studio/xiao75/README.md](../seeed_studio/xiao75/README.md).
+`seeed_studio/xiao75/` is the same app on Seeed's 7.5-inch black-and-white kit, with its own
+screen driver. Boards differ only in the `board_t` and `board_profile_t` their `main.c`
+passes to `epaper_app_run()`. See [seeed_studio/shared/README.md](../seeed_studio/shared/README.md) and [seeed_studio/xiao75/README.md](../seeed_studio/xiao75/README.md).
 
 ---
 
@@ -843,9 +844,9 @@ SENSECAP_POLLER_CONFIG=/path/poller.ini SENSECAP_POLLER_LOG_DIR=/tmp/log \
 | macOS | `cd macos && xcodegen generate` | `xcodebuild -target SenseCAP_Weather -sdk macosx CODE_SIGNING_ALLOWED=NO build` | `xcodebuild -scheme SenseCAP_Weather -sdk macosx test` |
 | Windows | — (plain `.csproj`) | `dotnet build windows/SenseCAP_Weather/SenseCAP_Weather.csproj` | `dotnet test windows/SenseCAP_WeatherTests/SenseCAP_WeatherTests.csproj` |
 | Android | — (Gradle) | `cd android && ./gradlew assembleRelease` | `./gradlew testDebugUnitTest`; `./gradlew connectedDebugAndroidTest` (emulator) |
-| reTerminal | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/reterminal/host_tests/run.sh` |
-| 7.5-inch kit | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/reterminal/host_tests/run.sh` (covers both boards) |
-| Indicator | `idf.py set-target esp32s3` | `idf.py build` | — (verified on hardware; `-Wall -Wextra` clean on touched files) |
+| reTerminal | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/shared/host_tests/run.sh` |
+| 7.5-inch kit | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/shared/host_tests/run.sh` |
+| Indicator | `idf.py set-target esp32s3` | `idf.py build` | `bash seeed_studio/shared/host_tests/run.sh` (and verified on hardware; `-Wall -Wextra` clean on touched files) |
 | Daemons | — | `python3 -m py_compile daemons/**/src/*.py` | `unittest discover` per component (include, poller, WU, CWOP) |
 
 > **Signing** — Apple test targets: **omit** `CODE_SIGNING_ALLOWED=NO` — the

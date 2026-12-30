@@ -63,7 +63,7 @@ typedef struct {
 static onboard_history_series_t *s_series = NULL;
 
 // Guards every read/write of s_series — onboard_sensor_history_sample()
-// (the writer, called from app_main.c's timer-service-task-driven
+// (the writer, called from dashboard.c's timer-service-task-driven
 // refresh_timer_cb()) and onboard_sensor_history_get() (the reader,
 // called from the LVGL task via ui/history_chart.c) run on different
 // FreeRTOS tasks, so without this a reader could observe a series

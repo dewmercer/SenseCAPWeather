@@ -30,8 +30,8 @@ typedef void (*provisioning_choice_manual_cb_t)(void);
 //
 // on_pair: called when "Pair with Phone" is tapped; must not be NULL.
 // Typically net/provisioning.h's provisioning_start_ble(), wrapped in
-// whatever app_main.c needs to do once BLE provisioning eventually
-// completes (see app_main.c's own on_ble_provisioning_complete()).
+// whatever setup.c needs to do once BLE provisioning eventually
+// completes (see setup.c's own on_ble_provisioning_complete()).
 // on_manual: called when "Enter Manually" is tapped; must not be NULL.
 // Typically ui/manual_entry_screen.h's manual_entry_screen_show().
 // Returns: nothing (void). Must be called from the LVGL task, or with

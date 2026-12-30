@@ -12,15 +12,7 @@ cmake_minimum_required(VERSION 3.16)
 # not v6.x (built and verified locally against v5.3.5), on $IDF_PATH / a sourced
 # export.sh.
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-
-# Stop straight away on an unsupported ESP-IDF. main/idf_component.yml has the same
-# range, but 6.x fails on a missing component before that's checked. Set by
-# project.cmake: IDF_VERSION_MAJOR and IDF_VERSION_MINOR, the ESP-IDF in use.
-set(idf_in_use "${IDF_VERSION_MAJOR}.${IDF_VERSION_MINOR}")
-if(idf_in_use VERSION_LESS 5.1 OR idf_in_use VERSION_GREATER_EQUAL 6.0)
-    message(FATAL_ERROR "This firmware needs ESP-IDF 5.1 or later, but not 6.x "
-        "(tested with 5.3.5). This is ESP-IDF ${idf_in_use}. See seeed_studio/FLASHING.md.")
-endif()
+include(${CMAKE_CURRENT_LIST_DIR}/../shared/esp_idf_version.cmake)
 
 # The Indicator's screen/touch/RP2040-link bring-up is NOT reimplemented in
 # this project (see main/board/display_init.h's doc comment for why) — it
@@ -36,6 +28,8 @@ if(DEFINED ENV{SENSECAP_INDICATOR_BSP_DIR})
 else()
     set(EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../../SenseCAP_Indicator_ESP32/components)
 endif()
+# The code shared with the other displays. Not epaper_app, which is beside it.
+list(APPEND EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../shared/weather_core)
 # LoRaWAN is a heavyweight, unrelated protocol stack that also lives under
 # that components/ dir — this app only needs bsp's board-init/display/
 # touch/button pieces, same exclusion Seeed's own indicator_basis example
