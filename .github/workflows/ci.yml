@@ -5,7 +5,8 @@
 #   runs every platform's unit tests, on each push to main and each pull
 #   request: the Apache CGI scripts and the daemons (Python), the Indicator's
 #   host-side C tests, the Android JVM tests, the Windows MSTest suite, and the
-#   iOS and Mac XCTest suites. Nothing is built for release or published.
+#   iOS and Mac XCTest suites. It also builds the three displays' firmware in
+#   Espressif's Docker image. Nothing is built for release or published.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
@@ -98,6 +99,32 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y libcjson-dev
       - run: bash seeed_studio/shared/host_tests/run.sh
+
+  firmware:
+    name: Build firmware (${{ matrix.display }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        display: [indicator, reterminal, xiao75]
+    env:
+      SENSECAP_INDICATOR_BSP_DIR: ${{ github.workspace }}/SenseCAP_Indicator_ESP32/components
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # Seeed's board-support code has no releases, so this is the commit the
+      # firmware is developed with. Update it by hand.
+      - if: matrix.display == 'indicator'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Seeed-Solution/SenseCAP_Indicator_ESP32
+          ref: 77edb8d2b9a92fc67965c1b2d4a838f0d09a1800
+          path: SenseCAP_Indicator_ESP32
+          persist-credentials: false
+      # The script pins the ESP-IDF image, by version and digest.
+      - run: bash seeed_studio/docker_build.sh "${{ matrix.display }}"
 
   android:
     name: Android unit tests

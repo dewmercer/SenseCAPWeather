@@ -52,8 +52,8 @@
 #
 # The version is MARKETING_VERSION in macos/project.yml, which must match
 # <Version> in windows/SenseCAP_Weather/SenseCAP_Weather.csproj, versionName
-# in android/app/build.gradle.kts and PROJECT_VER in seeed_studio/indicator/CMakeLists.txt,
-# seeed_studio/reterminal/CMakeLists.txt and seeed_studio/xiao75/CMakeLists.txt.
+# in android/app/build.gradle.kts and CONFIG_APP_PROJECT_VER in the sdkconfig.defaults of
+# seeed_studio/indicator, seeed_studio/reterminal and seeed_studio/xiao75.
 
 # scripts/release/build_release.sh
 #
@@ -91,19 +91,19 @@ if [[ "$MAC_VERSION" != "$WIN_VERSION" ]]; then
     echo "Version mismatch: macos/project.yml says $MAC_VERSION, the Windows .csproj says $WIN_VERSION." >&2
     exit 1
 fi
-INDICATOR_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/seeed_studio/indicator/CMakeLists.txt")
+INDICATOR_VERSION=$(sed -nE 's/^CONFIG_APP_PROJECT_VER="([^"]+)".*/\1/p' "$REPO/seeed_studio/indicator/sdkconfig.defaults")
 if [[ "$MAC_VERSION" != "$INDICATOR_VERSION" ]]; then
-    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/indicator/CMakeLists.txt says $INDICATOR_VERSION." >&2
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/indicator/sdkconfig.defaults says $INDICATOR_VERSION." >&2
     exit 1
 fi
-RETERMINAL_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/seeed_studio/reterminal/CMakeLists.txt")
+RETERMINAL_VERSION=$(sed -nE 's/^CONFIG_APP_PROJECT_VER="([^"]+)".*/\1/p' "$REPO/seeed_studio/reterminal/sdkconfig.defaults")
 if [[ "$MAC_VERSION" != "$RETERMINAL_VERSION" ]]; then
-    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/reterminal/CMakeLists.txt says $RETERMINAL_VERSION." >&2
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/reterminal/sdkconfig.defaults says $RETERMINAL_VERSION." >&2
     exit 1
 fi
-XIAO75_VERSION=$(sed -nE 's/^set\(PROJECT_VER "([^"]+)"\).*/\1/p' "$REPO/seeed_studio/xiao75/CMakeLists.txt")
+XIAO75_VERSION=$(sed -nE 's/^CONFIG_APP_PROJECT_VER="([^"]+)".*/\1/p' "$REPO/seeed_studio/xiao75/sdkconfig.defaults")
 if [[ "$MAC_VERSION" != "$XIAO75_VERSION" ]]; then
-    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/xiao75/CMakeLists.txt says $XIAO75_VERSION." >&2
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/xiao75/sdkconfig.defaults says $XIAO75_VERSION." >&2
     exit 1
 fi
 ANDROID_VERSION=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' "$REPO/android/app/build.gradle.kts")

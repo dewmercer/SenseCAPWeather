@@ -12,18 +12,6 @@ windows/**/TestResults/
 windows/.vs/
 
 .fake
-seeed_studio/indicator/managed_components/
-seeed_studio/indicator/dependencies.lock
-seeed_studio/indicator/sdkconfig
-seeed_studio/indicator/sdkconfig.old
-seeed_studio/reterminal/managed_components/
-seeed_studio/reterminal/dependencies.lock
-seeed_studio/reterminal/sdkconfig
-seeed_studio/reterminal/sdkconfig.old
-seeed_studio/xiao75/managed_components/
-seeed_studio/xiao75/dependencies.lock
-seeed_studio/xiao75/sdkconfig
-seeed_studio/xiao75/sdkconfig.old
 daemons/poller/installer/poller.ini
 daemons/publishers/cwop/installer/cwop_publisher.ini
 daemons/publishers/weather_underground/installer/wu_publisher.ini
@@ -38,4 +26,3 @@ daemons/publishers/windy/installer/config.ini
 daemons/publishers/windy/config.ini
 **/.DS_Store
 .vscode/
-seeed_studio/indicator/.cache/

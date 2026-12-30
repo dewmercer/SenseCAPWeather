@@ -1,0 +1,30 @@
+# seeed_studio/.gitignore
+# Purpose:
+#   What ESP-IDF, its component manager and VS Code create in the firmware
+#   projects. The repository's own .gitignore applies here too.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
+
+# Build output
+build/
+build-*/
+compile_commands.json
+
+# ESP-IDF's settings for one computer, made from sdkconfig.defaults, which is committed
+sdkconfig
+sdkconfig.old
+
+# Downloaded by the component manager from each main/idf_component.yml
+managed_components/
+dependencies.lock
+
+# clangd's index
+.cache/
+
+# VS Code: the ESP-IDF extension writes this computer's ESP-IDF and serial port to
+# settings.json, so only the files that suit every computer are committed.
+!.vscode/
+**/.vscode/*
+!**/.vscode/extensions.json
+!**/.vscode/c_cpp_properties.json

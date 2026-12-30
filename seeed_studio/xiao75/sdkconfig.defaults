@@ -8,6 +8,12 @@
 
 CONFIG_IDF_TARGET="esp32s3"
 
+# The firmware's version, shown on the device's About page and logged at boot.
+# In menuconfig: Application manager > Project version. It must match the other
+# platforms' (scripts/release/README.md).
+CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
+CONFIG_APP_PROJECT_VER="1.4.3"
+
 # PSRAM holds the picture and the larger web responses.
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_OCT=y

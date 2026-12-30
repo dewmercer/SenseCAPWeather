@@ -12,5 +12,5 @@
 set(idf_in_use "${IDF_VERSION_MAJOR}.${IDF_VERSION_MINOR}")
 if(idf_in_use VERSION_LESS 5.1 OR idf_in_use VERSION_GREATER_EQUAL 6.0)
     message(FATAL_ERROR "This firmware needs ESP-IDF 5.1 or later, but not 6.x "
-        "(tested with 5.3.5). This is ESP-IDF ${idf_in_use}. See seeed_studio/FLASHING.md.")
+        "(use 5.3.5; 5.5.4 also builds). This is ESP-IDF ${idf_in_use}. See seeed_studio/FLASHING.md.")
 endif()

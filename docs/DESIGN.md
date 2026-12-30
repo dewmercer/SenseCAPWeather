@@ -662,7 +662,7 @@ cd android && export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Co
 |---|---|
 | **Location** | `seeed_studio/indicator/` |
 | **Hardware** | SenseCAP Indicator — ESP32-S3 (runs this app + drives the RGB-parallel LCD directly) + RP2040 (touch, onboard sensors); 3.95" 480×480 touchscreen; Wi-Fi + BLE; USB-C powered |
-| **Toolchain** | ESP-IDF v5.3.5 + LVGL 8.3 (not v6.x — see README); `idf.py set-target esp32s3` |
+| **Toolchain** | ESP-IDF v5.3.5 + LVGL 8.3 (only ESP-IDF 5.x is supported, not 6.x; see README); `idf.py set-target esp32s3` |
 | **External prereq** | Seeed's `SenseCAP_Indicator_ESP32` repo cloned as a sibling (board-support code, ~2.5 MB); referenced via `EXTRA_COMPONENT_DIRS`, not vendored. Override with `SENSECAP_INDICATOR_BSP_DIR`. |
 | **Status** | flashed & verified on physical hardware — Wi-Fi, HTTPS fetches, LVGL dashboard, 24h chart, BLE pairing, onboard sensors all confirmed |
 

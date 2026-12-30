@@ -19,8 +19,8 @@ anything. You publish them, with the release notes in `notes/`, as below.
 They're written to `build/release/<version>/`, which is gitignored. The
 version is `MARKETING_VERSION` in `macos/project.yml`, and the script
 stops if `<Version>` in the Windows `.csproj`, `versionName` in
-`android/app/build.gradle.kts` or `PROJECT_VER` in
-`seeed_studio/indicator/CMakeLists.txt`, `seeed_studio/reterminal/CMakeLists.txt` or `seeed_studio/xiao75/CMakeLists.txt`
+`android/app/build.gradle.kts` or `CONFIG_APP_PROJECT_VER` in
+`seeed_studio/indicator/sdkconfig.defaults`, `seeed_studio/reterminal/sdkconfig.defaults` or `seeed_studio/xiao75/sdkconfig.defaults`
 doesn't match it.
 
 ## One-time setup: the Android release key
@@ -36,7 +36,7 @@ defaulting to Android Studio's bundled one).
 
 ## One-time setup: the Indicator toolchain
 
-The Indicator build needs ESP-IDF v5.3.5 and Seeed's
+The Indicator build needs ESP-IDF v5.3.5 (only 5.x is supported, not 6.x) and Seeed's
 `SenseCAP_Indicator_ESP32` board-support repo, set up as in
 [seeed_studio/indicator/README.md](../../seeed_studio/indicator/README.md)'s "Toolchain". The
 script looks for ESP-IDF at `IDF_PATH` (default `~/esp/esp-idf`) and the
@@ -78,8 +78,8 @@ in `macos/project.yml`), which notarization requires. The export uses
 1. Set the new version in `macos/project.yml` (`MARKETING_VERSION`, both
    targets), `ios/project.yml`, `windows/SenseCAP_Weather/SenseCAP_Weather.csproj`
    (`<Version>`), `android/app/build.gradle.kts` (`versionName`, and raise
-   `versionCode` by one), `seeed_studio/indicator/CMakeLists.txt`,
-   `seeed_studio/reterminal/CMakeLists.txt` and `seeed_studio/xiao75/CMakeLists.txt` (`PROJECT_VER`), and
+   `versionCode` by one), `seeed_studio/indicator/sdkconfig.defaults`,
+   `seeed_studio/reterminal/sdkconfig.defaults` and `seeed_studio/xiao75/sdkconfig.defaults` (`CONFIG_APP_PROJECT_VER`), and
    commit.
 2. Write `notes/v<version>.md`.
 3. Build:

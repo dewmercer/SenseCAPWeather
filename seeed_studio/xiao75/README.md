@@ -48,7 +48,9 @@ including backing up the original firmware and going back to it.
 
 ## Build
 
-Needs ESP-IDF 5.3.5. The build refuses 6.0 and later; other 5.x versions are untested.
+**Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
+
+Use ESP-IDF 5.3.5. 5.5.4 also builds it, but hasn't been tried on a device. The build refuses 6.0 and later.
 
 ```
 cd seeed_studio/xiao75

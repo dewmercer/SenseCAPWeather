@@ -104,8 +104,10 @@ the charts and refresh intervals.
 
 ## Build
 
-Needs ESP-IDF 5.3.5 (`install.sh esp32s3`). The build refuses 6.0 and later, which
-don't have the Bluetooth pairing component; other 5.x versions are untested. Unlike the Indicator, it needs no
+**Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
+
+Use ESP-IDF 5.3.5 (`install.sh esp32s3`). The build refuses 6.0 and later, which
+don't have the Bluetooth pairing component. 5.5.4 also builds it, but hasn't been tried on a device. Unlike the Indicator, it needs no
 board-support repo from Seeed.
 
 ```

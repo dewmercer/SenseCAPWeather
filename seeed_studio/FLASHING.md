@@ -314,9 +314,11 @@ as in [Connect the device](#connect-the-device). It can't make a backup.
 
 ### 1. Install ESP-IDF 5.3.5
 
-ESP-IDF is Espressif's development kit, and it includes its own esptool. **Use version 5.3.5.**
-Version 6 is refused, because the firmware doesn't build with it, and other 5.x versions are
-untested.
+ESP-IDF is Espressif's development kit, and it includes its own esptool. **Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
+The build stops straight away on any other version.
+
+**Use 5.3.5,** the version the devices run. 5.5.4 also builds all three, but hasn't been tried on a
+device, and other 5.x versions are untested.
 
 It needs a few gigabytes of disk space. Its directory, and this repository's, must not have
 spaces in their paths.
@@ -398,6 +400,12 @@ idf.py build
 `set-target` is only needed the first time. The first build takes several minutes, and later
 ones are much quicker.
 
+**The version** is in menuconfig, under **Application manager → Project version**. Each firmware's
+`sdkconfig.defaults` has the default. A project you've already built keeps the version it had, and
+the build warns you if that differs from the default.
+
+To build in Visual Studio Code instead, see [Use Visual Studio Code](#use-visual-studio-code).
+
 ### 5. Flash
 
 If the device still has its original firmware, first
@@ -425,6 +433,58 @@ idf.py -p <PORT> flash monitor
 
 `monitor` shows the device's log once it restarts. Press **Ctrl+]** to leave it. Then
 [set the device up](#5-set-it-up).
+
+### Use Docker
+
+With [Docker](https://docs.docker.com/get-started/get-docker/) you can build without installing
+ESP-IDF. [Get the source](#3-get-the-source), then, from the root of this repository:
+
+```
+bash seeed_studio/docker_build.sh reterminal
+```
+
+Use `indicator`, `reterminal` or `xiao75`, or leave the name out to build all three. The first time,
+it downloads Espressif's image of ESP-IDF 5.3.5, which takes several gigabytes. On Windows, run it
+in WSL.
+
+The result is in the firmware's `build-docker` directory. The script always uses the settings in
+`sdkconfig.defaults`, and doesn't touch a build you've made any other way. It doesn't flash: Docker
+on a Mac or Windows PC can't normally reach USB devices. To flash, install
+[esptool](#1-install-esptool), then run this from `build-docker`:
+
+```
+python -m esptool --chip esp32s3 -p <PORT> write_flash @flash_args
+```
+
+### Use Visual Studio Code
+
+Each firmware is an ESP-IDF project of its own, and works with Espressif's
+[ESP-IDF extension](https://marketplace.visualstudio.com/items?itemName=espressif.esp-idf-extension).
+VS Code offers to install it, and Microsoft's C/C++ extension, when you open a project. The
+commands below are in the Command Palette (**View → Command Palette**).
+
+1. [Get the source](#3-get-the-source).
+2. Open one of these:
+   - **One firmware:** **File → Open Folder**, then `seeed_studio/indicator`, `seeed_studio/reterminal`
+     or `seeed_studio/xiao75`.
+   - **All three and the code they share:** **File → Open Workspace from File**, then
+     `seeed_studio/seeed_studio.code-workspace`. Choose the one to build with **ESP-IDF: Pick a
+     Workspace Folder**.
+3. Choose ESP-IDF 5.3.5 with **ESP-IDF: Select Current ESP-IDF Version**, once for each firmware. Only
+   5.x is supported: the build refuses 6.0 and later. If 5.3.5 isn't listed, install it with **ESP-IDF: Open ESP-IDF
+   Installation Manager**. The extension doesn't list copies of ESP-IDF installed any other way.
+4. Run **ESP-IDF: Build Your Project**. You don't need to set the target.
+5. To flash, run **ESP-IDF: Select Port to Use**, then **ESP-IDF: Build, Flash and Start a Monitor on
+   Your Device**. If it asks how to flash, choose **UART**. Back up the original firmware first.
+
+- **Code completion works after the first build,** which writes the list of files and settings it
+  needs. In the shared code, choose which firmware's settings to use at the right of the status bar.
+- **If CMake Tools asks you to choose a kit,** ignore it: the ESP-IDF extension does the building.
+  The workspace file stops it asking.
+- **If Seeed's board-support code isn't beside this repository,** set `SENSECAP_INDICATOR_BSP_DIR`
+  in the extension's `idf.customExtraVars` setting. VS Code may not see variables set in a terminal.
+- **Your choices stay on your computer.** The extension saves the ESP-IDF version and port in
+  `.vscode/settings.json`, which Git ignores.
 
 ## Going back to the original firmware
 

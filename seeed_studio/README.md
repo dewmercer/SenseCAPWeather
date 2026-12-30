@@ -35,7 +35,9 @@ You need a SenseCAP weather station that already reports to your SenseCAP accoun
 
 ## Working on the code
 
-- All three are written in C for the ESP32-S3 processor, with ESP-IDF 5.3.5. The Indicator also
+- All three are written in C for the ESP32-S3 processor, with ESP-IDF.
+  **Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
+  Use 5.3.5, the version the devices run. The Indicator also
   needs [Seeed's board-support code](FLASHING.md#3-get-the-source), which isn't included here.
 - **All three use [`shared/weather_core/`](shared/README.md)**, for SenseCAP, Wi-Fi, saved
   settings, calculations and translations, and [`shared/device_web/`](shared/README.md#device_web),
@@ -43,6 +45,11 @@ You need a SenseCAP weather station that already reports to your SenseCAP accoun
 - **The reTerminal and the kit are the same app**, in
   [`shared/epaper_app/`](shared/README.md). Their own directories hold only the screen
   driver, pins and build files. Build both after changing it.
+- **Each firmware is a separate ESP-IDF project** with its own settings and build directory, and needs
+  only `shared/` beside it. In VS Code, open a firmware's directory, or `seeed_studio.code-workspace` for
+  everything; see [Use Visual Studio Code](FLASHING.md#use-visual-studio-code).
+- **To build without installing ESP-IDF,** use [Docker](FLASHING.md#use-docker):
+  `bash seeed_studio/docker_build.sh`. GitHub builds all three this way for every pull request.
 - The tests run on any computer with a C compiler. Most need cJSON's source, which comes with
   ESP-IDF. From the root of the repository:
 
@@ -57,7 +64,9 @@ needs little more than a screen driver), and add it to this README and to
 [FLASHING.md](FLASHING.md). The flashing guide must cover every display in this directory: the
 table of differences, how it connects on each system, the commands to back up, install and
 update it, its build directory, how to go back to its original firmware, and anything particular
-to it under Troubleshooting. If it hasn't been run on the device, say so there.
+to it under Troubleshooting. Add it to `seeed_studio.code-workspace` and
+`shared/.vscode/c_cpp_properties.json` too, and give it a `.vscode/` like the others'.
+Add it to `docker_build.sh` and the `firmware` job in `.github/workflows/ci.yml` as well. If it hasn't been run on the device, say so there.
 
 ## Licence
 

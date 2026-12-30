@@ -135,6 +135,8 @@ never the display" caveat as everything else added this session.
 
 ## Toolchain
 
+**Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
+
 ESP-IDF v5.3.5 + LVGL 8.3 (matching the vendored LVGL copy in the
 `SenseCAP_Indicator_ESP32` repo referenced below). `main/idf_component.yml`
 accepts `idf: ">=5.1,<6.0"` (6.x doesn't build; see below) rather than the top-level
@@ -159,9 +161,11 @@ longer exists as a core component at all under v6.0.2, likely
 moved/renamed the same way mdns/cjson were (mdns itself is no longer a
 dependency of this project at all — see idf_component.yml — now that
 credential provisioning is BLE-based rather than mDNS-based), so moving
-to v6.x would need that dependency re-researched too. Both are bugs/gaps
-in Seeed's own `SenseCAP_Indicator_ESP32`
-repo (which this project deliberately doesn't fork/patch — see below),
+to v6.x would need that dependency re-researched too. So would
+`shared/device_web/net/certificate.c`, which makes the web page's HTTPS
+certificate with mbedTLS functions v6.x removed. The `iot_button` failure, and
+others like it (`driver/adc.h` and `driver/rmt.h` are gone), are in Seeed's own `SenseCAP_Indicator_ESP32`
+repo (which this project deliberately doesn't fork/patch — see below), so they're
 not something fixable here; worth retrying once that repo catches up to
 newer ESP-IDF, or if you're willing to patch a local fork of it.
 

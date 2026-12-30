@@ -10,8 +10,5 @@ cmake_minimum_required(VERSION 3.16)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/../shared/epaper_project.cmake)
 
-# Firmware version, logged at boot. Matches the other platforms' app version;
-# must be set before project().
-set(PROJECT_VER "1.4.3")
-
 project(sensecap_weather_xiao75)
+include(${CMAKE_CURRENT_LIST_DIR}/../shared/version_check.cmake)
