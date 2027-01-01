@@ -10,6 +10,10 @@
       "compileCommands": "${workspaceFolder}/../xiao75/build/compile_commands.json"
     },
     {
+      "name": "2.9-inch display",
+      "compileCommands": "${workspaceFolder}/../xiao29/build/compile_commands.json"
+    },
+    {
       "name": "SenseCAP Indicator",
       "compileCommands": "${workspaceFolder}/../indicator/build/compile_commands.json"
     }

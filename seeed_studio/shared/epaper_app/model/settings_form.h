@@ -30,5 +30,5 @@ bool web_form_pages(const char *body, page_order_t *order);
 
 // Reads the settings form, except for the order of the pages. Fields that are missing or not one of the choices
 // keep their value. body: as for web_form_value(). settings: the current ones, updated.
-// Returns: false, leaving settings alone, if no chart was chosen.
+// Returns: false, leaving settings alone, if it has the charts' fields but no chart was chosen.
 bool web_form_settings(const char *body, web_settings_t *settings);

@@ -1,6 +1,7 @@
 // seeed_studio/shared/epaper_app/ui/pages.h
 // Purpose:
-//   The five pages and the full-screen notices.
+//   The five pages and the full-screen notices. A small screen (ui/small_pages.h)
+//   has four pages, drawn by the same functions.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather

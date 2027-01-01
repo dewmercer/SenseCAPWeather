@@ -18,17 +18,39 @@
 
 // The picture being drawn; set by gfx_set_target().
 static uint8_t *s_buffer;
+// Its size, pixels; set at the same time.
+static int s_width = GFX_WIDTH, s_height = GFX_HEIGHT;
 
 // See gfx.h.
-void gfx_set_target(uint8_t *buffer)
+void gfx_set_target(uint8_t *buffer, int width, int height)
 {
     s_buffer = buffer;
+    s_width = width;
+    s_height = height;
+}
+
+// See gfx.h.
+int gfx_width(void)
+{
+    return s_width;
+}
+
+// See gfx.h.
+int gfx_height(void)
+{
+    return s_height;
+}
+
+// See gfx.h.
+size_t gfx_bytes(void)
+{
+    return (size_t)(s_width * s_height / 2);
 }
 
 // See gfx.h.
 void gfx_clear(ink_t ink)
 {
-    memset(s_buffer, (int)ink << 4 | (int)ink, GFX_BYTES);
+    memset(s_buffer, (int)ink << 4 | (int)ink, gfx_bytes());
 }
 
 // Writes a 32-bit number, lowest byte first. out: 4 bytes. value: the number. Returns: nothing (void).
@@ -44,6 +66,24 @@ bool gfx_ink_black(ink_t ink)
 }
 
 // See gfx.h.
+ink_t gfx_ink_shown(ink_t ink, int inks)
+{
+    if (inks == 2) return gfx_ink_black(ink) ? INK_BLACK : INK_WHITE;
+    return inks == 4 && (ink == INK_BLUE || ink == INK_GREEN) ? INK_BLACK : ink;
+}
+
+// See gfx.h. The panel's numbers for its inks are those of ink_t.
+void gfx_portrait_row(const uint8_t *picture, int width, int height, int row, uint8_t *out)
+{
+    memset(out, 0, (size_t)height / 4);
+    for (int i = 0; i < height; i++) {
+        const uint8_t byte = picture[((height - 1 - i) * width + row) / 2];
+        const ink_t ink = gfx_ink_shown((ink_t)((row & 1) ? byte & 0x0F : byte >> 4), 4);
+        out[i / 4] |= (uint8_t)(ink << (6 - 2 * (i % 4)));
+    }
+}
+
+// See gfx.h.
 void gfx_row_bits(const uint8_t *picture, int y, uint8_t out[GFX_WIDTH / 8])
 {
     const uint8_t *row = picture + y * GFX_WIDTH / 2;
@@ -55,7 +95,7 @@ void gfx_row_bits(const uint8_t *picture, int y, uint8_t out[GFX_WIDTH / 8])
 }
 
 // See gfx.h.
-void gfx_bmp_header(uint8_t out[GFX_BMP_HEADER], bool colour)
+void gfx_bmp_header(uint8_t out[GFX_BMP_HEADER], int inks)
 {
     // Blue, green, red for each ink, indexed by ink_t.
     static const uint8_t COLOURS[][3] = {
@@ -65,32 +105,31 @@ void gfx_bmp_header(uint8_t out[GFX_BMP_HEADER], bool colour)
     memset(out, 0, GFX_BMP_HEADER);
     out[0] = 'B';
     out[1] = 'M';
-    little_endian(out + 2, GFX_BMP_HEADER + GFX_BYTES); // file size
-    little_endian(out + 10, GFX_BMP_HEADER);            // where the pixels start
-    little_endian(out + 14, 40);                        // size of the rest of the header
-    little_endian(out + 18, GFX_WIDTH);
-    little_endian(out + 22, (uint32_t)-GFX_HEIGHT);     // negative: top row first
-    out[26] = 1;                                        // planes
-    out[28] = 4;                                        // bits per pixel
-    little_endian(out + 34, GFX_BYTES);
+    little_endian(out + 2, GFX_BMP_HEADER + (uint32_t)gfx_bytes()); // file size
+    little_endian(out + 10, GFX_BMP_HEADER);  // where the pixels start
+    little_endian(out + 14, 40);              // size of the rest of the header
+    little_endian(out + 18, (uint32_t)s_width);
+    little_endian(out + 22, (uint32_t)-s_height); // negative: top row first
+    out[26] = 1;                              // planes
+    out[28] = 4;                              // bits per pixel
+    little_endian(out + 34, (uint32_t)gfx_bytes());
     for (size_t i = 0; i < sizeof(COLOURS) / sizeof(COLOURS[0]); i++) {
-        const size_t shown = colour ? i : gfx_ink_black((ink_t)i) ? INK_BLACK : INK_WHITE;
-        memcpy(out + 54 + 4 * i, COLOURS[shown], 3);
+        memcpy(out + 54 + 4 * i, COLOURS[gfx_ink_shown((ink_t)i, inks)], 3);
     }
 }
 
 // See gfx.h.
 void gfx_pixel(int x, int y, ink_t ink)
 {
-    if (x < 0 || x >= GFX_WIDTH || y < 0 || y >= GFX_HEIGHT) return;
-    uint8_t *byte = &s_buffer[(y * GFX_WIDTH + x) / 2];
+    if (x < 0 || x >= s_width || y < 0 || y >= s_height) return;
+    uint8_t *byte = &s_buffer[(y * s_width + x) / 2];
     *byte = (x & 1) ? (uint8_t)((*byte & 0xF0) | ink) : (uint8_t)((*byte & 0x0F) | ink << 4);
 }
 
 // See gfx.h.
 ink_t gfx_get(int x, int y)
 {
-    uint8_t byte = s_buffer[(y * GFX_WIDTH + x) / 2];
+    uint8_t byte = s_buffer[(y * s_width + x) / 2];
     return (ink_t)((x & 1) ? byte & 0x0F : byte >> 4);
 }
 
@@ -324,6 +363,6 @@ int gfx_text_wrap(int x, int baseline, int max_width, int max_lines, const font_
 uint32_t gfx_hash(void)
 {
     uint32_t hash = 2166136261u;
-    for (size_t i = 0; i < GFX_BYTES; i++) hash = (hash ^ s_buffer[i]) * 16777619u;
+    for (size_t i = 0, size = gfx_bytes(); i < size; i++) hash = (hash ^ s_buffer[i]) * 16777619u;
     return hash;
 }

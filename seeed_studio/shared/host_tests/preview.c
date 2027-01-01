@@ -16,6 +16,7 @@
 #include "ui/settings_html.h"
 #include "ui/web_page.h"
 #include "reterminal/main/profile.h"
+#include "xiao29/main/profile.h"
 #include "xiao75/main/profile.h"
 
 // The moment every preview pretends it is: 2026-12-26 14:40 in Seattle.
@@ -23,7 +24,7 @@
 // Seattle's offset in winter, seconds.
 #define OFFSET (-8 * 3600)
 
-// The picture.
+// The picture, big enough for any screen.
 static uint8_t s_picture[GFX_BYTES];
 // Where pictures go; set from the command line.
 static const char *s_directory;
@@ -39,12 +40,10 @@ static void save(const char *name)
     snprintf(path, sizeof(path), "%s/%s.ppm", s_directory, name);
     FILE *f = fopen(path, "wb");
     if (f == NULL) { perror(path); return; }
-    fprintf(f, "P6 %d %d 255\n", GFX_WIDTH, GFX_HEIGHT);
-    for (int y = 0; y < GFX_HEIGHT; y++) {
-        for (int x = 0; x < GFX_WIDTH; x++) {
-            const ink_t drawn = gfx_get(x, y);
-            const ink_t ink = s_profile->colour ? drawn : gfx_ink_black(drawn) ? INK_BLACK : INK_WHITE;
-            fwrite(RGB[ink], 1, 3, f);
+    fprintf(f, "P6 %d %d 255\n", gfx_width(), gfx_height());
+    for (int y = 0; y < gfx_height(); y++) {
+        for (int x = 0; x < gfx_width(); x++) {
+            fwrite(RGB[gfx_ink_shown(gfx_get(x, y), s_profile->inks)], 1, 3, f);
         }
     }
     fclose(f);
@@ -136,6 +135,7 @@ static void draw_all(const char *name, const snapshot_t *s, const page_context_t
 {
     static const char *const PAGES[] = {"1-dashboard", "2-forecast", "3-charts", "4-station", "5-about"};
     for (int i = 0; i < PAGE_COUNT; i++) {
+        if (i == PAGE_CHARTS && board_profile_small(s_profile)) continue; // it has none
         char file[64];
         snprintf(file, sizeof(file), "%s-%s", name, PAGES[i]);
         page_context_t context = *c;
@@ -187,18 +187,19 @@ static void save_web(i18n_lang_t language)
 }
 
 // argv[1]: an existing directory for the pictures. argv[2]: the device,
-// "reterminal" or "xiao75". Returns: 0, 1 on failure, or 2 without both.
+// "reterminal", "xiao75" or "xiao29". Returns: 0, 1 on failure, or 2 without both.
 int main(int argc, char **argv)
 {
     if (argc != 3) return 2;
     s_directory = argv[1];
     if (strcmp(argv[2], "reterminal") == 0) s_profile = &RETERMINAL_PROFILE;
     if (strcmp(argv[2], "xiao75") == 0) s_profile = &XIAO75_PROFILE;
+    if (strcmp(argv[2], "xiao29") == 0) s_profile = &XIAO29_PROFILE;
     if (s_profile == NULL) return 2;
-    gfx_set_target(s_picture);
+    gfx_set_target(s_picture, s_profile->width, s_profile->height);
     unit_preferences_init();
     static snapshot_t s;
-    page_context_t c = {.profile = s_profile, .now = NOW, .battery_percent = 76, .version = "1.4.0", .address = "", .pin = "4821"};
+    page_context_t c = {.profile = s_profile, .now = NOW, .battery_percent = s_profile->battery ? 76 : -1, .usb = !s_profile->battery, .version = "1.4.0", .address = "", .pin = "4821"};
 
     typical(&s);
     draw_all("typical", &s, &c);
@@ -208,15 +209,15 @@ int main(int argc, char **argv)
     snprintf(path, sizeof(path), "%s/screen.bmp", s_directory);
     FILE *bmp = fopen(path, "wb");
     if (bmp == NULL) { perror(path); return 1; }
-    gfx_bmp_header(header, s_profile->colour);
+    gfx_bmp_header(header, s_profile->inks);
     fwrite(header, 1, sizeof(header), bmp);
-    fwrite(s_picture, 1, sizeof(s_picture), bmp);
+    fwrite(s_picture, 1, gfx_bytes(), bmp);
     fclose(bmp);
 
     // The Charts page with one to three charts, wind among them.
     static const uint8_t ORDER[] = {CHART_WIND, CHART_PRESSURE, CHART_TEMPERATURE};
     const snapshot_series_t series[] = {s.series[3], s.series[1], s.series[0]};
-    for (int count = 1; count <= 3; count++) {
+    for (int count = 1; count <= 3 && !board_profile_small(s_profile); count++) {
         char file[32];
         s.charts.count = (uint8_t)count;
         memcpy(s.charts.kind, ORDER, (size_t)count);
@@ -245,7 +246,7 @@ int main(int argc, char **argv)
     c.address = "192.168.100.100";
     draw_all("chinese", &s, &c);
     c.address = "";
-    c.usb = false;
+    c.usb = !s_profile->battery;
 
     // Summer in the Far North in French: three-digit figures, sun up all day.
     i18n_set_language(I18N_FR);
@@ -267,7 +268,7 @@ int main(int argc, char **argv)
     memset(&s, 0, sizeof(s));
     add(&s, "4097", "\xC2\xB0" "C", -23.4, 0, 0, 0, 0);
     s.reading_time = NOW;
-    c.battery_percent = 9;
+    if (s_profile->battery) c.battery_percent = 9;
     draw_all("sparse", &s, &c);
     s.tile_count = 0;
     s.reading_time = 0;
@@ -290,11 +291,12 @@ int main(int argc, char **argv)
 
     // The setup screen and its web page, in every language.
     for (int language = 0; language < I18N_LANG_COUNT; language++) {
-        char file[32];
+        char file[32], network[40];
         static char html[WEB_PAGE_MAX];
         const char *const tag = i18n_lang_tag((i18n_lang_t)language);
         i18n_set_language((i18n_lang_t)language);
-        pages_draw_setup(&(setup_context_t){.heading = s_profile->set_up, .network = "reTerminal-A1B2C3", .password = "abcdefghjk", .address = "192.168.71.1",
+        snprintf(network, sizeof(network), "%sA1B2C3", s_profile->network_name);
+        pages_draw_setup(&(setup_context_t){.heading = s_profile->set_up, .network = network, .password = "abcdefghjk", .address = "192.168.71.1",
                                             .pin = "4821", .device = "reTerminal E1002 (A1B2C3)"});
         snprintf(file, sizeof(file), "setup-%s", tag);
         save(file);
@@ -315,5 +317,12 @@ int main(int argc, char **argv)
     snprintf(text, sizeof(text), tr("In the SenseCAP Weather app on your phone, choose Add SenseCAP Indicator or ePaper Display, then pick %s."), "reTerminal E1002 (A1B2C3)");
     pages_draw_notice(tr("Set Up reTerminal E1002"), text);
     save("notice-setup");
+    for (int language = 0; language < I18N_LANG_COUNT; language++) {
+        char file[40];
+        i18n_set_language((i18n_lang_t)language);
+        pages_draw_notice(tr("No Connection"), tr(s_profile->no_connection));
+        snprintf(file, sizeof(file), "notice-connection-%s", i18n_lang_tag((i18n_lang_t)language));
+        save(file);
+    }
     return 0;
 }

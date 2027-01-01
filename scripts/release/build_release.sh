@@ -27,7 +27,7 @@
 # the GitHub release from these.
 #
 # Usage: bash scripts/release/build_release.sh [mac] [windows] [android] [indicator] [reterminal]
-#   With none, builds all but reterminal and xiao75.
+#   With none, builds all but reterminal, xiao75 and xiao29.
 #
 # Notarization: set NOTARY_PROFILE to the name of a notarytool keychain
 # profile (created once with `xcrun notarytool store-credentials`) and the
@@ -53,13 +53,14 @@
 # The version is MARKETING_VERSION in macos/project.yml, which must match
 # <Version> in windows/SenseCAP_Weather/SenseCAP_Weather.csproj, versionName
 # in android/app/build.gradle.kts and CONFIG_APP_PROJECT_VER in the sdkconfig.defaults of
-# seeed_studio/indicator, seeed_studio/reterminal and seeed_studio/xiao75.
+# seeed_studio/indicator, seeed_studio/reterminal, seeed_studio/xiao75 and
+# seeed_studio/xiao29.
 
 # scripts/release/build_release.sh
 #
 # Purpose:
 #   Builds the GitHub release downloads (Mac, Windows, Android, Indicator,
-#   reTerminal, 7.5-inch kit) and
+#   reTerminal, 7.5-inch kit, 2.9-inch display) and
 #   their checksums. Exits 0 on success, 1 on failure.
 #
 # Copyright (c) 2026 David Mercer
@@ -73,18 +74,18 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 # Prints the header help. Takes no arguments; returns 0.
 usage() { sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; }
 
-# Platforms to build: mac, windows, android, indicator, reterminal and/or xiao75.
+# Platforms to build: mac, windows, android, indicator, reterminal, xiao75 and/or xiao29.
 PLATFORMS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        mac|windows|android|indicator|reterminal|xiao75) PLATFORMS+=("$1"); shift ;;
+        mac|windows|android|indicator|reterminal|xiao75|xiao29) PLATFORMS+=("$1"); shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown argument: $1" >&2; usage >&2; exit 1 ;;
     esac
 done
 [[ ${#PLATFORMS[@]} -gt 0 ]] || PLATFORMS=(mac windows android indicator)
 
-# Version declared by each of the five projects; all must match.
+# Version declared by each of the projects; all must match.
 MAC_VERSION=$(grep -m1 'MARKETING_VERSION:' "$REPO/macos/project.yml" | sed -E 's/.*"([^"]+)".*/\1/')
 WIN_VERSION=$(sed -nE 's/.*<Version>([^<]+)<\/Version>.*/\1/p' "$REPO/windows/SenseCAP_Weather/SenseCAP_Weather.csproj")
 if [[ "$MAC_VERSION" != "$WIN_VERSION" ]]; then
@@ -104,6 +105,11 @@ fi
 XIAO75_VERSION=$(sed -nE 's/^CONFIG_APP_PROJECT_VER="([^"]+)".*/\1/p' "$REPO/seeed_studio/xiao75/sdkconfig.defaults")
 if [[ "$MAC_VERSION" != "$XIAO75_VERSION" ]]; then
     echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/xiao75/sdkconfig.defaults says $XIAO75_VERSION." >&2
+    exit 1
+fi
+XIAO29_VERSION=$(sed -nE 's/^CONFIG_APP_PROJECT_VER="([^"]+)".*/\1/p' "$REPO/seeed_studio/xiao29/sdkconfig.defaults")
+if [[ "$MAC_VERSION" != "$XIAO29_VERSION" ]]; then
+    echo "Version mismatch: macos/project.yml says $MAC_VERSION, seeed_studio/xiao29/sdkconfig.defaults says $XIAO29_VERSION." >&2
     exit 1
 fi
 ANDROID_VERSION=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' "$REPO/android/app/build.gradle.kts")
@@ -323,6 +329,7 @@ for platform in "${PLATFORMS[@]}"; do
         indicator) build_indicator ;;
         reterminal) build_firmware seeed_studio/reterminal reTerminal-E1002 ;;
         xiao75) build_firmware seeed_studio/xiao75 7.5inch-kit ;;
+        xiao29) build_firmware seeed_studio/xiao29 2.9inch ;;
     esac
 done
 

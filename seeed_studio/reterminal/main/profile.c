@@ -18,7 +18,10 @@ static const char *const SCREEN_CREDITS[] = {
 
 // See profile.h.
 const board_profile_t RETERMINAL_PROFILE = {
-    .colour = true,
+    .width = 800,
+    .height = 480,
+    .inks = 6,
+    .battery = true,
     .always_on_option = false, // its charger chip can tell
     .user_agent = "SenseCAP_Weather-reTerminal/1.0 (self-hosted personal weather dashboard)",
     .network_name = "reTerminal-",

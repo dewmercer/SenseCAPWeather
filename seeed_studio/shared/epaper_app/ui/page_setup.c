@@ -12,6 +12,7 @@
 #include "ui/gfx.h"
 #include "ui/pages.h"
 #include "ui/qr.h"
+#include "ui/small_pages.h"
 
 // Left margin, the second column's left edge, and a column's width, pixels.
 #define LEFT 24
@@ -24,6 +25,10 @@
 // See pages.h.
 void pages_draw_setup(const setup_context_t *c)
 {
+    if (gfx_width() < BOARD_PROFILE_FULL_WIDTH) {
+        small_pages_draw_setup(c);
+        return;
+    }
     char text[320];
     const int width = GFX_WIDTH - 2 * LEFT;
     gfx_clear(INK_WHITE);

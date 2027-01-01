@@ -67,7 +67,7 @@ esptool.py --chip esp32s3 -p <PORT> read_flash 0x0 0x1000000 xiao75-original.bin
 Then `idf.py -p <PORT> flash monitor`. A sleeping device isn't on USB: hold
 **BOOT** on the XIAO, press **RESET**, let go of BOOT, and then flash.
 
-Tests cover both e-paper displays: `bash seeed_studio/shared/host_tests/run.sh [DIRECTORY]`.
+Tests cover every e-paper display: `bash seeed_studio/shared/host_tests/run.sh [DIRECTORY]`.
 This kit's pages are saved in `DIRECTORY/xiao75`.
 
 ## How it differs inside
@@ -82,7 +82,7 @@ The app is the reTerminal's, in [`../shared/epaper_app/`](../shared/README.md), 
 | Pins | `main/board/board_pins.h` |
 | Screen | `main/board/epd_uc8179.c`: full redraws only, no grey levels |
 | Text, and Always On being a setting | `main/profile.c` |
-| Drawing | Every ink but white and yellow prints black (`gfx_ink_black()`) |
+| Drawing | Every ink but white and yellow prints black (`gfx_ink_shown()`) |
 
 ## To check on a device
 

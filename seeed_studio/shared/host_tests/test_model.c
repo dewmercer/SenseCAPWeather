@@ -6,6 +6,7 @@
 // Commercial use or distribution requires a separate written agreement: https://github.com/dewmercer/SenseCAPWeather
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "model/captive_dns.h"
@@ -24,6 +25,7 @@
 #include "ui/settings_html.h"
 #include "ui/web_page.h"
 #include "reterminal/main/profile.h"
+#include "xiao29/main/profile.h"
 #include "xiao75/main/profile.h"
 
 // Failed checks so far.
@@ -265,10 +267,10 @@ static void test_gfx(void)
     gfx_row_bits(paper, 0, bits);
     OK(bits[0] == 0 && bits[GFX_WIDTH / 8 - 1] == 0);
     static uint8_t picture[GFX_BYTES];
-    gfx_set_target(picture);
+    gfx_set_target(picture, GFX_WIDTH, GFX_HEIGHT);
     gfx_clear(INK_WHITE);
     uint8_t bmp[GFX_BMP_HEADER];
-    gfx_bmp_header(bmp, true);
+    gfx_bmp_header(bmp, 6);
     OK(memcmp(bmp, "BM\x76\xEE\x02", 5) == 0 && bmp[10] == GFX_BMP_HEADER && bmp[28] == 4);
     OK(picture[0] == 0x11 && picture[GFX_BYTES - 1] == 0x11);
     uint32_t blank = gfx_hash();
@@ -291,6 +293,42 @@ static void test_gfx(void)
         for (int y = 0; y < 100; y++) inside = inside && gfx_get(x, y) == INK_WHITE;
     }
     OK(inside); // nothing drawn past the width asked for
+}
+
+// A small, four-colour screen mounted on its side. Takes no arguments. Returns: nothing.
+static void test_small_gfx(void)
+{
+    const int width = 296, height = 128;
+    for (int i = INK_BLACK; i <= INK_GREEN; i++) {
+        const ink_t ink = (ink_t)i;
+        OK(gfx_ink_shown(ink, 6) == ink);
+        OK(gfx_ink_shown(ink, 4) == (ink == INK_BLUE || ink == INK_GREEN ? INK_BLACK : ink));
+        OK(gfx_ink_shown(ink, 2) == (gfx_ink_black(ink) ? INK_BLACK : INK_WHITE));
+    }
+    // Exactly as big as the picture, so the sanitizer catches anything written past it.
+    uint8_t *picture = malloc((size_t)(width * height / 2));
+    gfx_set_target(picture, width, height);
+    OK(gfx_width() == width && gfx_height() == height && gfx_bytes() == 18944);
+    gfx_clear(INK_WHITE);
+    const uint32_t blank = gfx_hash();
+    gfx_pixel(width, 5, INK_RED);
+    gfx_pixel(5, height, INK_RED);
+    OK(gfx_hash() == blank);
+    uint8_t bmp[GFX_BMP_HEADER];
+    gfx_bmp_header(bmp, 4);
+    OK(memcmp(bmp, "BM\x76\x4A\x00", 5) == 0 && bmp[18] == 0x28 && bmp[19] == 1); // 296 wide
+    OK(memcmp(bmp + 54 + 4 * INK_BLUE, bmp + 54 + 4 * INK_BLACK, 3) == 0);
+
+    // The panel's rows are the picture's columns, from the bottom up, two bits a pixel.
+    uint8_t row[32];
+    gfx_pixel(0, 0, INK_RED);
+    gfx_pixel(0, height - 1, INK_BLUE);
+    gfx_pixel(width - 1, height - 1, INK_YELLOW);
+    gfx_portrait_row(picture, width, height, 0, row);
+    OK(row[0] == 0x15 && row[1] == 0x55 && row[31] == 0x57);
+    gfx_portrait_row(picture, width, height, width - 1, row);
+    OK(row[0] == 0x95 && row[31] == 0x55);
+    free(picture);
 }
 
 // A saved order for test_tiles(): wind, then air quality.
@@ -402,6 +440,10 @@ static void test_web(void)
     web_settings_t s = {.units = {UNIT_TEMPERATURE_FAHRENHEIT, UNIT_PRESSURE_INHG, UNIT_SPEED_KNOTS, UNIT_RAIN_MM},
                         .model = "gfs_seamless", .charts = charts_default(), .refresh = {30, 30}};
     OK(!web_form_settings("temperature=celsius&chart1=&chart2=", &s) && s.units.temperature == UNIT_TEMPERATURE_FAHRENHEIT);
+    // A small screen's form has no charts, and must leave the saved ones be.
+    web_settings_t small = s;
+    OK(web_form_settings("temperature=celsius&refresh_usb=15", &small) && small.units.temperature == UNIT_TEMPERATURE_CELSIUS);
+    OK(small.refresh.usb == 15 && memcmp(&small.charts, &s.charts, sizeof(s.charts)) == 0);
     OK(web_form_settings("temperature=celsius&pressure=bogus&speed=kph&chart1=&chart2=4190&chart3=4190&chart4=4097", &s));
     OK(s.units.temperature == UNIT_TEMPERATURE_CELSIUS && s.units.pressure == UNIT_PRESSURE_INHG && s.units.speed == UNIT_SPEED_KPH);
     OK(s.charts.count == 2 && s.charts.kind[0] == CHART_UV && s.charts.kind[1] == CHART_TEMPERATURE);
@@ -466,6 +508,9 @@ static void test_web(void)
     OK(strcmp(digits, "2031") == 0 && page_order_position(&order, 3) == 2 && page_order_position(&order, 4) == 4);
     OK(page_order_turn(&order, 2, 1) == 0 && page_order_turn(&order, 1, 1) == 4 && page_order_turn(&order, 4, 1) == 2);
     OK(page_order_turn(&order, 2, -1) == 4 && page_order_turn(&order, 0, 12) == 1 && page_order_turn(&order, 0, -11) == 2);
+    order = page_order_small(); // Dashboard, Station, Forecast and About, without Charts
+    OK(page_order_turn(&order, 0, 1) == 3 && page_order_turn(&order, 3, 1) == 1 && page_order_turn(&order, 1, 1) == 4);
+    OK(page_order_turn(&order, 4, 1) == 0 && page_order_turn(&order, 0, -1) == 4 && page_order_position(&order, 4) == 3);
     const char *const BAD_ORDERS[] = {"", "0", "0012", "0124", "01234", "012/"};
     for (size_t i = 0; i < sizeof(BAD_ORDERS) / sizeof(BAD_ORDERS[0]); i++) {
         const page_order_t fallback = page_order_parse(BAD_ORDERS[i]), usual = page_order_default();
@@ -560,20 +605,30 @@ static void test_web(void)
     OK(strstr(html, "<option value=\"4097\" selected>") != NULL);
     OK(strstr(html, "2CF7F1C0AABBCCDD") != NULL && strstr(html, "ID&quot;1") != NULL);
     OK(web_page_render(&page, html, 500) == 0);
+    own.profile = &XIAO29_PROFILE; // no charts, no choice of pages and no battery
+    OK(web_page_render(&page, html, sizeof html) > 0 && strstr(html, "name=refresh_usb") != NULL && strstr(html, "name=model") != NULL);
+    OK(strstr(html, "name=chart1") == NULL && strstr(html, "name=page1") == NULL && strstr(html, "name=refresh_battery") == NULL);
+    OK(strstr(html, "name=always_on") == NULL);
 }
 
 // What each device says about itself: complete, translated and short enough.
 static void test_profiles(void)
 {
-    static const board_profile_t *const PROFILES[] = {&RETERMINAL_PROFILE, &XIAO75_PROFILE};
-    for (int i = 0; i < 2; i++) {
+    static const board_profile_t *const PROFILES[] = {&RETERMINAL_PROFILE, &XIAO75_PROFILE, &XIAO29_PROFILE};
+    for (int i = 0; i < 3; i++) {
         const board_profile_t *p = PROFILES[i];
         const char *const texts[] = {p->set_up, p->no_connection, p->charge, p->web_off, p->refresh};
         OK(p->user_agent[0] != '\0' && strlen(p->network_name) + 6 < 32); // a network's name is at most 32
+        OK(p->width % 8 == 0 && p->width * p->height / 2 <= GFX_BYTES && (p->inks == 2 || p->inks == 4 || p->inks == 6));
+        OK(board_profile_small(p) == (p == &XIAO29_PROFILE));
         int credits = 0;
         while (p->screen_credits[credits] != NULL) credits++;
         OK(credits >= 1 && credits <= 2);
         for (int text = 0; text < 5; text++) {
+            if (!p->battery && (texts[text] == p->charge || texts[text] == p->web_off)) {
+                OK(texts[text] == NULL); // never shown
+                continue;
+            }
             for (int language = 1; language < I18N_LANG_COUNT; language++) {
                 i18n_set_language((i18n_lang_t)language);
                 OK(strcmp(tr(texts[text]), texts[text]) != 0); // it has a translation
@@ -593,6 +648,7 @@ int main(void)
     test_prefs();
     test_snapshot();
     test_gfx();
+    test_small_gfx();
     test_tiles();
     test_device();
     test_charts();

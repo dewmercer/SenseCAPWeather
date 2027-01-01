@@ -57,7 +57,7 @@ static bool save_settings(const char *body, unsigned *changes, const char **outc
         *outcome = tr("Choose at least one chart.");
         return false;
     }
-    if (!web_form_pages(body, &after.pages)) {
+    if (!board_profile_small(s_board->profile) && !web_form_pages(body, &after.pages)) {
         *outcome = tr("Choose each page once.");
         return false;
     }
@@ -99,6 +99,10 @@ void web_init(const board_t *board)
                             .setup = {.write = write_setup}, .read_setup = read_setup};
     s_board = board;
     app.licenses = board->licenses;
+    if (board_profile_small(board->profile)) { // its pages have a fixed order
+        app.setup.write = NULL;
+        app.read_setup = NULL;
+    }
     web_server_init(&app);
 }
 
@@ -106,12 +110,12 @@ void web_init(const board_t *board)
 void web_set_picture(const uint8_t *picture)
 {
     static uint8_t header[GFX_BMP_HEADER];
-    gfx_bmp_header(header, s_board->profile->colour);
-    web_server_set_screen(header, sizeof(header), picture, GFX_BYTES);
+    gfx_bmp_header(header, s_board->profile->inks);
+    web_server_set_screen(header, sizeof(header), picture, gfx_bytes());
 }
 
 // See web.h.
 esp_err_t web_save_setup(void)
 {
-    return settings_save_page_order(&s_typed);
+    return board_profile_small(s_board->profile) ? ESP_OK : settings_save_page_order(&s_typed);
 }

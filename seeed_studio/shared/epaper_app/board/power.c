@@ -44,6 +44,7 @@ static const board_t *s_board;
 void power_init(const board_t *board)
 {
     s_board = board;
+    if (board->battery_enable == GPIO_NUM_NC) return;
     const gpio_config_t output = {.pin_bit_mask = 1ULL << board->battery_enable, .mode = GPIO_MODE_OUTPUT};
     gpio_set_level(board->battery_enable, 0);
     ESP_ERROR_CHECK(gpio_config(&output));
@@ -78,6 +79,7 @@ static int battery_millivolts(adc_oneshot_unit_handle_t adc)
 // See power.h.
 int power_battery_percent(void)
 {
+    if (s_board->battery_enable == GPIO_NUM_NC) return -1;
     adc_oneshot_unit_handle_t adc;
     const adc_oneshot_unit_init_cfg_t unit = {.unit_id = ADC_UNIT_1};
     if (adc_oneshot_new_unit(&unit, &adc) != ESP_OK) return -1;
@@ -123,6 +125,7 @@ _Noreturn void power_sleep(long seconds)
 
     uint64_t mask = 0;
     for (int i = 0; i < 3; i++) {
+        if (buttons[i] == GPIO_NUM_NC) continue;
         // A stuck button would wake the chip at once, over and over.
         if (gpio_get_level(buttons[i]) == 0) continue;
         mask |= 1ULL << buttons[i];

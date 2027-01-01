@@ -1400,7 +1400,7 @@ or re-pairing from the phone changes it.
 
 `net/`, `format/` and most of `storage/` are in
 [`../shared/weather_core/`](../shared/README.md), and the web pages in
-`../shared/device_web/`. The e-paper displays use both too, so **build all three firmwares after changing them**. This README
+`../shared/device_web/`. The e-paper displays use both too, so **build every firmware after changing them**. This README
 names those files by their path in there.
 
 ```

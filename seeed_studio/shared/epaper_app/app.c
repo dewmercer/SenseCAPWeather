@@ -90,7 +90,7 @@ static const board_t *s_board;
 static RTC_DATA_ATTR state_t s_state;
 // What the pages show.
 static RTC_DATA_ATTR snapshot_t s_snapshot;
-// The picture being drawn, GFX_BYTES in PSRAM.
+// The picture being drawn, gfx_bytes() in PSRAM.
 static uint8_t *s_picture;
 // How often to refresh the screen; read at start-up and after a change.
 static refresh_t s_refresh;
@@ -100,6 +100,14 @@ static page_order_t s_order;
 static int64_t s_web_until;
 // The address on the About page as last drawn, and as last put on the panel.
 static uint32_t s_drawn_address, s_shown_address;
+
+// Loads the order of the pages, which is fixed on a small screen. Takes no
+// arguments. Returns: nothing (void).
+static void load_page_order(void)
+{
+    if (board_profile_small(s_board->profile)) s_order = page_order_small();
+    else settings_page_order(&s_order);
+}
 
 // Whether the web page was turned on, on battery, and its time isn't up.
 // Takes no arguments. Returns: true if so.
@@ -284,7 +292,7 @@ static void handle_web(bool usb, int battery)
     const unsigned changes = web_server_take_changes(&wifi);
     if (changes != 0) {
         settings_refresh(&s_refresh);
-        settings_page_order(&s_order);
+        load_page_order();
     }
     // Switching Always on off can put the device to sleep, so let the answer leave first.
     bool sleeping = false;
@@ -387,7 +395,7 @@ static void load_settings(void)
     language_store_load(&language);
     i18n_set_language(language);
     settings_refresh(&s_refresh);
-    settings_page_order(&s_order);
+    load_page_order();
     power_set_always_on(settings_always_on());
 }
 
@@ -419,12 +427,13 @@ _Noreturn void epaper_app_run(const board_t *board)
     sleep_after_crash();
     load_settings();
 
-    s_picture = heap_caps_malloc(GFX_BYTES, MALLOC_CAP_SPIRAM);
+    const int width = board->profile->width, height = board->profile->height;
+    s_picture = heap_caps_malloc((size_t)(width * height / 2), MALLOC_CAP_SPIRAM);
     if (s_picture == NULL) {
         ESP_LOGE(TAG, "no memory for the picture");
         power_sleep(SCHEDULE_FAULT_SLEEP_S);
     }
-    gfx_set_target(s_picture);
+    gfx_set_target(s_picture, width, height);
 
     if (!s_state.paired) {
         wifi_init();

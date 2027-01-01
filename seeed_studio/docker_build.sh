@@ -3,8 +3,8 @@
 # Purpose:
 #   Builds the display firmware in Espressif's Docker image, so ESP-IDF doesn't
 #   need installing. CI runs it on every pull request.
-# Usage: bash seeed_studio/docker_build.sh [indicator] [reterminal] [xiao75]
-#   With none, builds all three. Each goes in its own build-docker/ directory,
+# Usage: bash seeed_studio/docker_build.sh [indicator] [reterminal] [xiao75] [xiao29]
+#   With none, builds all of them. Each goes in its own build-docker/ directory,
 #   always from sdkconfig.defaults, so it leaves a local build and sdkconfig alone.
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
@@ -36,11 +36,11 @@ build() {
 
 # The firmwares to build.
 names=("$@")
-[[ ${#names[@]} -gt 0 ]] || names=(indicator reterminal xiao75)
+[[ ${#names[@]} -gt 0 ]] || names=(indicator reterminal xiao75 xiao29)
 for name in "${names[@]}"; do
     case "$name" in
-        indicator|reterminal|xiao75) ;;
-        *) echo "Unknown firmware '$name': use indicator, reterminal or xiao75." >&2; exit 2 ;;
+        indicator|reterminal|xiao75|xiao29) ;;
+        *) echo "Unknown firmware '$name': use indicator, reterminal, xiao75 or xiao29." >&2; exit 2 ;;
     esac
 done
 command -v docker >/dev/null || { echo "Docker isn't installed." >&2; exit 1; }

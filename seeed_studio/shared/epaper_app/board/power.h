@@ -15,7 +15,7 @@
 void power_init(const board_t *board);
 
 // Measures the battery; blocks for about 10 ms. Takes no arguments.
-// Returns: 0-100 %, or -1 if it can't be read. Reads high while charging.
+// Returns: 0-100 %, or -1 if it can't be read or the device can't measure it. Reads high while charging.
 int power_battery_percent(void);
 
 // Whether to behave as on USB power: it's connected, or power_set_always_on()

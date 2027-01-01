@@ -12,9 +12,15 @@
 // See page_order.h.
 page_order_t page_order_default(void)
 {
-    page_order_t order;
+    page_order_t order = {.count = PAGE_ORDER_COUNT};
     for (int i = 0; i < PAGE_ORDER_COUNT; i++) order.page[i] = (uint8_t)i;
     return order;
+}
+
+// See page_order.h. By number, as the names are in ui/pages.h, which checks them.
+page_order_t page_order_small(void)
+{
+    return (page_order_t){.page = {0, 3, 1}, .count = 3};
 }
 
 // See page_order.h.
@@ -31,7 +37,7 @@ bool page_order_valid(const page_order_t *order)
 // See page_order.h.
 page_order_t page_order_parse(const char *text)
 {
-    page_order_t order;
+    page_order_t order = {.count = PAGE_ORDER_COUNT};
     if (strlen(text) != PAGE_ORDER_COUNT) return page_order_default();
     for (int i = 0; i < PAGE_ORDER_COUNT; i++) order.page[i] = (uint8_t)(text[i] - '0');
     return page_order_valid(&order) ? order : page_order_default();
@@ -48,14 +54,14 @@ void page_order_format(const page_order_t *order, char out[PAGE_ORDER_COUNT + 1]
 int page_order_position(const page_order_t *order, int page)
 {
     int position = 0;
-    while (position < PAGE_ORDER_COUNT && order->page[position] != page) position++;
+    while (position < order->count && order->page[position] != page) position++;
     return position;
 }
 
 // See page_order.h.
 int page_order_turn(const page_order_t *order, int page, int turn)
 {
-    const int count = PAGE_ORDER_COUNT + 1;
+    const int count = order->count + 1;
     const int position = ((page_order_position(order, page) + turn) % count + count) % count;
-    return position < PAGE_ORDER_COUNT ? order->page[position] : PAGE_ORDER_COUNT;
+    return position < order->count ? order->page[position] : PAGE_ORDER_COUNT;
 }

@@ -13,14 +13,20 @@
 // after them, About, always comes last.
 #define PAGE_ORDER_COUNT 4
 
-// The pages in the order the buttons go through them.
+// The pages in the order the buttons go through them, before About.
 typedef struct {
-    uint8_t page[PAGE_ORDER_COUNT]; // page_t values, each exactly once
+    uint8_t page[PAGE_ORDER_COUNT]; // page_t values, each at most once
+    uint8_t count;                  // how many there are: PAGE_ORDER_COUNT, or fewer from page_order_small()
 } page_order_t;
 
 // The order before the user chooses one, that of page_t.
 // Takes no arguments. Returns: that order.
 page_order_t page_order_default(void);
+
+// The pages of a small screen, which can't be changed: the Dashboard, the other
+// readings (in the Station page's place) and the Forecast. It has no Charts.
+// Takes no arguments. Returns: that order.
+page_order_t page_order_small(void);
 
 // Whether an order has every page exactly once. order: must not be NULL. Returns: true if so.
 bool page_order_valid(const page_order_t *order);
@@ -34,7 +40,7 @@ page_order_t page_order_parse(const char *text);
 void page_order_format(const page_order_t *order, char out[PAGE_ORDER_COUNT + 1]);
 
 // Where a page comes. order: must be valid. page: a page_t.
-// Returns: 0..PAGE_ORDER_COUNT, the last for About.
+// Returns: 0..order->count, the last for About.
 int page_order_position(const page_order_t *order, int page);
 
 // The page some button presses away, going round at either end.

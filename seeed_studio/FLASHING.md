@@ -6,6 +6,8 @@ How to install this project's firmware from a Mac, a Windows PC or a Linux compu
 - the **reTerminal E1002**
 - the **7.5-inch black-and-white kit**, which Seeed sells as the TRMNL 7.5" (OG) DIY Kit.
   **The firmware hasn't been run on this kit yet**, so expect problems, and back up first.
+- the **2.9-inch four-colour display**, put together from [three Seeed parts](xiao29/README.md#parts).
+  **The firmware hasn't been run on this one yet either.**
 
 There are two ways:
 
@@ -30,15 +32,15 @@ if you might want it back.
 
 The devices use the same commands, with these differences:
 
-| | SenseCAP Indicator | reTerminal E1002 | 7.5-inch kit |
-|---|---|---|---|
-| Release files are named | `…-Indicator-…` | `…-reTerminal-E1002-…` | `…-7.5inch-kit-…` |
-| Flash memory | 8 MB (`0x800000`) | 32 MB (`0x2000000`) | 16 MB (`0x1000000`) |
-| Connects through | A CH340 chip | A CH340 chip | The processor's own USB |
-| Serial ports it shows | Two; use the CH340 one | One | One, while it's awake |
-| Before connecting | Nothing | Turn on the power switch on the back | Switch it on |
-| Source directory | `seeed_studio/indicator/` | `seeed_studio/reterminal/` | `seeed_studio/xiao75/` |
-| Needs Seeed's board-support code to build | Yes | No | No |
+| | SenseCAP Indicator | reTerminal E1002 | 7.5-inch kit | 2.9-inch display |
+|---|---|---|---|---|
+| Release files are named | `…-Indicator-…` | `…-reTerminal-E1002-…` | `…-7.5inch-kit-…` | `…-2.9inch-…` |
+| Flash memory | 8 MB (`0x800000`) | 32 MB (`0x2000000`) | 16 MB (`0x1000000`) | 16 MB (`0x1000000`) |
+| Connects through | A CH340 chip | A CH340 chip | The processor's own USB | The processor's own USB |
+| Serial ports it shows | Two; use the CH340 one | One | One, while it's awake | One |
+| Before connecting | Nothing | Turn on the power switch on the back | Switch it on | Nothing |
+| Source directory | `seeed_studio/indicator/` | `seeed_studio/reterminal/` | `seeed_studio/xiao75/` | `seeed_studio/xiao29/` |
+| Needs Seeed's board-support code to build | Yes | No | No | No |
 
 ## Connect the device
 
@@ -48,7 +50,9 @@ Plug the device into the computer:
 - **reTerminal:** slide the power switch on the back to **ON** first, and press the green
   button to wake it.
 - **7.5-inch kit:** switch it on first, and use the USB-C port on the small XIAO board. If no
-  port appears, [put it in BOOT mode](#the-75-inch-kits-boot-mode).
+  port appears, [put it in BOOT mode](#boot-mode).
+- **2.9-inch display:** use the USB-C port on the small XIAO board. If no port appears,
+  [put it in BOOT mode](#boot-mode).
 
 The computer shows the device as a serial port. Find its name, because the commands below need
 it in place of `<PORT>`.
@@ -64,7 +68,7 @@ ls /dev/cu.*
 
 - **Indicator and reTerminal:** `/dev/cu.usbserial-…`, for example `/dev/cu.usbserial-1110`.
   With the chip maker's own driver installed it's `/dev/cu.wchusbserial…` instead.
-- **7.5-inch kit:** `/dev/cu.usbmodem…`. It needs no driver.
+- **7.5-inch kit and 2.9-inch display:** `/dev/cu.usbmodem…`. It needs no driver.
 
 Current macOS versions include a driver for the CH340. Only if no port appears for an Indicator
 or reTerminal, install
@@ -82,7 +86,7 @@ Open **Device Manager** and expand **Ports (COM & LPT)**. `<PORT>` is the part i
 as `COM5`, after the name:
 
 - **Indicator and reTerminal:** **USB-SERIAL CH340 (COM*n*)**
-- **7.5-inch kit:** **USB Serial Device (COM*n*)**. Windows 10 and 11 need no driver for it.
+- **7.5-inch kit and 2.9-inch display:** **USB Serial Device (COM*n*)**. Windows 10 and 11 need no driver for it.
 
 Windows 11 usually has the CH340 driver already. If an Indicator or reTerminal is under **Other devices** with a
 warning sign, or isn't listed, install
@@ -96,7 +100,7 @@ ls /dev/ttyUSB* /dev/ttyACM*
 ```
 
 - **Indicator and reTerminal:** usually `/dev/ttyUSB0`
-- **7.5-inch kit:** usually `/dev/ttyACM0`
+- **7.5-inch kit and 2.9-inch display:** usually `/dev/ttyACM0`
 
 The drivers are part of the Linux kernel, so there's nothing to install, but your account needs
 permission to use serial ports:
@@ -120,10 +124,11 @@ the RP2040, which runs the built-in sensors and keeps Seeed's firmware:
 | Windows | USB-SERIAL CH340 | USB Serial Device |
 | Linux | `/dev/ttyUSB0` | `/dev/ttyACM0` |
 
-### The 7.5-inch kit's BOOT mode
+### BOOT mode
 
-The kit disappears from USB when it sleeps. To make it stay connected for flashing, use the two
-small buttons on the XIAO board:
+This is for the 7.5-inch kit and the 2.9-inch display. The kit disappears from USB when it sleeps, and
+either may not show a port because of the firmware on it. To make the device stay connected for
+flashing, use the two small buttons on the XIAO board:
 
 1. Hold **BOOT**.
 2. Press and release **RESET**.
@@ -180,7 +185,7 @@ esptool -p <PORT> flash-id
 ```
 
 It should report an **ESP32-S3**, and a flash size of **8MB** for the Indicator, **32MB**
-for the reTerminal or **16MB** for the 7.5-inch kit. If it does, the driver, the port and the
+for the reTerminal or **16MB** for the 7.5-inch kit and the 2.9-inch display. If it does, the driver, the port and the
 cable are all fine.
 
 > These commands are for esptool 5. Version 4 calls the program `esptool.py` and uses
@@ -234,6 +239,13 @@ esptool --chip esp32s3 -p <PORT> -b 460800 read-flash 0x0 0x2000000 reterminal-o
 esptool --chip esp32s3 -p <PORT> -b 460800 read-flash 0x0 0x1000000 xiao75-original.bin
 ```
 
+2.9-inch display. A new XIAO board only has Seeed's test program, so this matters only if you've put
+something else on it:
+
+```
+esptool --chip esp32s3 -p <PORT> -b 460800 read-flash 0x0 0x1000000 xiao29-original.bin
+```
+
 Keep the file somewhere safe and private. If you'd already used the device, it contains your
 Wi-Fi password.
 
@@ -262,6 +274,12 @@ esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.5.
 esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-1.5.0-7.5inch-kit-full.bin
 ```
 
+2.9-inch display, from the first release that includes it:
+
+```
+esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 SenseCAP-Weather-<VERSION>-2.9inch-full.bin
+```
+
 **Update**
 
 Indicator:
@@ -282,9 +300,15 @@ esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-
 esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-1.5.0-7.5inch-kit-app.bin
 ```
 
+2.9-inch display:
+
+```
+esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x10000 SenseCAP-Weather-<VERSION>-2.9inch-app.bin
+```
+
 It worked if esptool says **Hash of data verified**. The device then restarts by itself. If the
-kit doesn't, press **RESET** on the XIAO board. The reTerminal's screen flashes for about 30
-seconds each time it changes, which is normal.
+kit or the 2.9-inch display doesn't, press **RESET** on the XIAO board. The reTerminal's and the
+2.9-inch display's screens flash for about 30 seconds each time they change, which is normal.
 
 ### 5. Set it up
 
@@ -294,6 +318,7 @@ After a first install, the device shows its setup screen. Follow:
 - [Setting up the reTerminal](reterminal/USING.md#setting-it-up)
 - The 7.5-inch kit: the same steps as the reTerminal, with
   [these differences](xiao75/README.md#using-it)
+- [Using the 2.9-inch display](xiao29/README.md#using-it)
 
 After an update, it carries on with the settings it had.
 
@@ -317,7 +342,7 @@ as in [Connect the device](#connect-the-device). It can't make a backup.
 ESP-IDF is Espressif's development kit, and it includes its own esptool. **Only ESP-IDF 5.x is supported (5.1 or later); 6.x doesn't work.**
 The build stops straight away on any other version.
 
-**Use 5.3.5,** the version the devices run. 5.5.4 also builds all three, but hasn't been tried on a
+**Use 5.3.5,** the version the devices run. 5.5.4 also builds the first three, but hasn't been tried on a
 device, and other 5.x versions are untested.
 
 It needs a few gigabytes of disk space. Its directory, and this repository's, must not have
@@ -389,8 +414,8 @@ path of its `components` directory.
 
 ### 4. Build
 
-Go to the device's directory in `SenseCAPWeather/seeed_studio`: `indicator`, `reterminal` or, for
-the 7.5-inch kit, `xiao75`. Then run:
+Go to the device's directory in `SenseCAPWeather/seeed_studio`: `indicator`, `reterminal`,
+`xiao75` for the 7.5-inch kit or `xiao29` for the 2.9-inch display. Then run:
 
 ```
 idf.py set-target esp32s3
@@ -417,7 +442,8 @@ python -m esptool --chip esp32s3 -p <PORT> -b 460800 read_flash 0x0 0x800000 ind
 ```
 
 For the reTerminal, use `0x2000000` and `reterminal-original.bin`. For the 7.5-inch kit, use
-`0x1000000` and `xiao75-original.bin`.
+`0x1000000` and `xiao75-original.bin`, and for the 2.9-inch display `0x1000000` and
+`xiao29-original.bin`.
 
 Then, **for a first install**, erase the device and flash it:
 
@@ -443,7 +469,7 @@ ESP-IDF. [Get the source](#3-get-the-source), then, from the root of this reposi
 bash seeed_studio/docker_build.sh reterminal
 ```
 
-Use `indicator`, `reterminal` or `xiao75`, or leave the name out to build all three. The first time,
+Use `indicator`, `reterminal`, `xiao75` or `xiao29`, or leave the name out to build them all. The first time,
 it downloads Espressif's image of ESP-IDF 5.3.5, which takes several gigabytes. On Windows, run it
 in WSL.
 
@@ -465,9 +491,9 @@ commands below are in the Command Palette (**View → Command Palette**).
 
 1. [Get the source](#3-get-the-source).
 2. Open one of these:
-   - **One firmware:** **File → Open Folder**, then `seeed_studio/indicator`, `seeed_studio/reterminal`
-     or `seeed_studio/xiao75`.
-   - **All three and the code they share:** **File → Open Workspace from File**, then
+   - **One firmware:** **File → Open Folder**, then `seeed_studio/indicator`, `seeed_studio/reterminal`,
+     `seeed_studio/xiao75` or `seeed_studio/xiao29`.
+   - **All of them and the code they share:** **File → Open Workspace from File**, then
      `seeed_studio/seeed_studio.code-workspace`. Choose the one to build with **ESP-IDF: Pick a
      Workspace Folder**.
 3. Choose ESP-IDF 5.3.5 with **ESP-IDF: Select Current ESP-IDF Version**, once for each firmware. Only
@@ -494,7 +520,7 @@ Write your backup to address `0x0`. This erases this project's settings too. For
 esptool --chip esp32s3 -p <PORT> -b 460800 write-flash 0x0 indicator-original.bin
 ```
 
-For the others, use `reterminal-original.bin` or `xiao75-original.bin`.
+For the others, use `reterminal-original.bin`, `xiao75-original.bin` or `xiao29-original.bin`.
 
 Without a backup, you can download the original firmware:
 
@@ -508,7 +534,9 @@ Without a backup, you can download the original firmware:
   [Seeed's guide](https://wiki.seeedstudio.com/getting_started_with_reterminal_e1002/).
 - **7.5-inch kit:** [TRMNL's flash page](https://trmnl.com/flash), in Chrome or Edge. Choose
   Seeed's OG DIY Kit as the device. To connect a kit running this project's firmware, use
-  [BOOT mode](#the-75-inch-kits-boot-mode) rather than the button steps on that page.
+  [BOOT mode](#boot-mode) rather than the button steps on that page.
+- **2.9-inch display:** there's nothing to go back to unless you made a backup. The XIAO is a
+  general-purpose board, so you can put any other program for it on instead.
 
 ## Erasing a device
 
@@ -523,8 +551,8 @@ esptool --chip esp32s3 -p <PORT> erase-flash
 
 **No serial port appears.**
 Try another cable first, since charge-only ones are common, then a USB port on the computer
-itself rather than a hub. On the reTerminal and the kit, check the power switch. On the kit, use
-[BOOT mode](#the-75-inch-kits-boot-mode). On the others, check the driver under
+itself rather than a hub. On the reTerminal and the 7.5-inch kit, check the power switch. On the kit and the 2.9-inch display, use
+[BOOT mode](#boot-mode). On the others, check the driver under
 [Connect the device](#connect-the-device).
 
 **On Linux, the port appears and then vanishes.**
@@ -544,12 +572,12 @@ Also check the port's name, which can change when you plug the device in again.
 **"Failed to connect" or "No serial data received".**
 - On the Indicator, make sure it's the CH340 port and not the RP2040's.
 - On the reTerminal, press the green button to wake it, then run the command straight away.
-- On the 7.5-inch kit, use [BOOT mode](#the-75-inch-kits-boot-mode).
+- On the 7.5-inch kit and the 2.9-inch display, use [BOOT mode](#boot-mode).
 - Unplug the device, plug it in again and retry.
 
 **It stops partway, or reports an invalid packet.**
 Use a slower speed by changing `-b 460800` to `-b 115200`. Backing up the reTerminal then takes
-about 50 minutes. The speed setting makes no difference on the 7.5-inch kit. A shorter or better
+about 50 minutes. The speed setting makes no difference on the 7.5-inch kit or the 2.9-inch display. A shorter or better
 cable can also help.
 
 **"esptool: command not found", or Windows doesn't recognise it.**
@@ -559,6 +587,10 @@ On Windows, use `py -m esptool`. On Linux, run `pipx ensurepath` and open a new 
 Check that the file and address match: `-full.bin` at `0x0`, `-app.bin` at `0x10000`. The app
 file alone isn't enough for a first install. When in doubt, flash `-full.bin` at `0x0`, which
 also erases the settings.
+
+**The 2.9-inch display's screen stays blank or never changes.**
+Check that the screen's ribbon cable is fully in and its latch closed, and that the parts are
+[the right ones](xiao29/README.md#parts): a similar Seeed board is wired differently.
 
 **"idf.py: command not found".**
 This terminal isn't set up. See [Open an ESP-IDF terminal](#2-open-an-esp-idf-terminal).

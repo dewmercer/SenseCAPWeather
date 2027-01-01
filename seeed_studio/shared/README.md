@@ -5,13 +5,13 @@ them. Each firmware compiles them from here.
 
 | | Used by | Holds |
 |---|---|---|
-| [`weather_core/`](weather_core) | All three | SenseCAP, air quality, Wi-Fi, the clock, Bluetooth pairing, saved settings, calculations and translations |
-| [`device_web/`](device_web) | All three | The web pages for setup and settings, their server, and the display's own Wi-Fi network for setup |
-| [`epaper_app/`](epaper_app) | reTerminal and 7.5-inch kit | The whole e-paper app: its loop, updates, setup screen, pages, buttons, battery and sleep |
+| [`weather_core/`](weather_core) | Every display | SenseCAP, air quality, Wi-Fi, the clock, Bluetooth pairing, saved settings, calculations and translations |
+| [`device_web/`](device_web) | Every display | The web pages for setup and settings, their server, and the display's own Wi-Fi network for setup |
+| [`epaper_app/`](epaper_app) | The e-paper displays | The whole e-paper app: its loop, updates, setup screen, pages, buttons, battery and sleep |
 | [`host_tests/`](host_tests) | | The tests, which run on any computer with a C compiler |
-| `esp_idf_version.cmake` | All three | Stops the build on a version of ESP-IDF that's too old or too new |
-| `version_check.cmake` | All three | Warns when the version being built isn't the one in `sdkconfig.defaults` |
-| `epaper_project.cmake` | reTerminal and 7.5-inch kit | The build settings those two share |
+| `esp_idf_version.cmake` | Every display | Stops the build on a version of ESP-IDF that's too old or too new |
+| `version_check.cmake` | Every display | Warns when the version being built isn't the one in `sdkconfig.defaults` |
+| `epaper_project.cmake` | The e-paper displays | The build settings they share |
 
 ## What may use what
 
@@ -20,6 +20,7 @@ indicator/main  ──────────────────┐
                                   ▼
 reterminal/main ──▶ epaper_app ──▶ device_web ──▶ weather_core ──▶ ESP-IDF
 xiao75/main     ──▶
+xiao29/main     ──▶
 ```
 
 - Code only uses what's to its right. `weather_core` knows nothing about any screen,
@@ -32,8 +33,8 @@ xiao75/main     ──▶
 - `I18N_CHINESE` is the one build option. It adds the Simplified Chinese table, which only the
   e-paper displays have the fonts for.
 
-**After changing `weather_core` or `device_web`, build all three firmwares. After changing `epaper_app`, build
-the reTerminal and the kit.**
+**After changing `weather_core` or `device_web`, build every firmware. After changing `epaper_app`, build
+the reTerminal, the 7.5-inch kit and the 2.9-inch display.**
 
 ## weather_core
 
@@ -80,7 +81,7 @@ then acts on `web_server_take_changes()`.
 | `net/` | Forecast and NWS alerts |
 | `model/` | The snapshot, schedule, tile order, chart choice, page order, pairing settings, reading the settings form |
 | `format/` | Forecast and alert parsing |
-| `ui/`, `fonts/` | The pages, drawn into a buffer of 4 bits per pixel; `settings_html.c` writes the web page's settings |
+| `ui/`, `fonts/` | The pages, drawn into a buffer of 4 bits per pixel; `small_pages.c` has the ones for a small screen, and `settings_html.c` writes the web page's settings |
 | `storage/settings.c` | Saves the settings from pairing and the web page |
 | `tools/gen_fonts.py` | Generates the fonts |
 
@@ -97,7 +98,8 @@ bash seeed_studio/shared/host_tests/run.sh [DIRECTORY]
 ```
 
 With `DIRECTORY`, every page is also saved there as a PNG (needs Pillow), and the web page as
-HTML, with the kit's in `DIRECTORY/xiao75`. All but the first two tests need cJSON's source, from ESP-IDF or
+HTML, with the 7.5-inch kit's in `DIRECTORY/xiao75` and the
+2.9-inch display's in `DIRECTORY/xiao29`. All but the first two tests need cJSON's source, from ESP-IDF or
 `libcjson-dev`. Set `SKIP_WITHOUT_CJSON=1` to leave them out when it's missing.
 
 | Test | Covers |
@@ -106,8 +108,8 @@ HTML, with the kit's in `DIRECTORY/xiao75`. All but the first two tests need cJS
 | `test_wifi.c` | Joining, dropping, refusing and changing networks |
 | `test_storage.c` | Saved settings, including their names and types in flash, and the Indicator's web settings form |
 | `test_network.c` | The services' requests, replies and failures, and the clock |
-| `test_model.c` | `epaper_app/model/` and `format/`, for both boards, and `device_web`'s forms and pages |
-| `preview.c` | Draws every page for both boards |
+| `test_model.c` | `epaper_app/model/` and `format/`, for every board, and `device_web`'s forms and pages |
+| `preview.c` | Draws every page for every board |
 
 The Wi-Fi, storage and network tests run the real code against `fake/`, a small imitation of
 ESP-IDF with a clock that jumps ahead instead of waiting. It can't show that ESP-IDF itself
@@ -121,4 +123,6 @@ behaves as imitated, so changes to Wi-Fi still need trying on a device.
 4. Add its profile to `host_tests/test_model.c` and `host_tests/preview.c`.
 5. Follow [Adding another display](../README.md#adding-another-display).
 
-The pages are drawn for an 800×480 screen (`ui/gfx.h`).
+`board_profile_t` gives the screen's size and number of inks. An 800×480 screen gets the full
+pages. Anything narrower gets the ones in `ui/small_pages.c`, which are laid out for 296×128.
+An ink the panel doesn't have prints as the nearest it does (`gfx_ink_shown()`).

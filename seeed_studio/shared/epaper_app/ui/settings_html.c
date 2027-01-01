@@ -50,6 +50,23 @@ void settings_html_write_pages(html_t *w, const page_order_t *order)
     html_add(w, "<p>%</p>", tr("Choose each page once. The About page is always last."));
 }
 
+// Adds the lists that choose the charts. w: the page. chosen: the current ones.
+// Returns: nothing (void).
+static void charts(html_t *w, const charts_t *chosen)
+{
+    html_add(w, "<h2>%</h2>", tr("Charts"));
+    for (int slot = 0; slot < CHARTS_MAX; slot++) {
+        char number[12];
+        snprintf(number, sizeof(number), "%d", slot + 1);
+        html_add(w, "<label>%<select name=chart%>", number, number);
+        html_option(w, "", tr("None"), slot >= chosen->count);
+        for (int kind = 0; kind < CHART_KINDS; kind++) {
+            html_option(w, CHARTS[kind].id, tr(CHARTS[kind].title), slot < chosen->count && chosen->kind[slot] == kind);
+        }
+        html_raw(w, "</select></label>");
+    }
+}
+
 // See settings_html.h.
 void settings_html_write(html_t *w, const web_settings_t *s, const board_profile_t *profile)
 {
@@ -60,21 +77,15 @@ void settings_html_write(html_t *w, const web_settings_t *s, const board_profile
     for (int i = 0; i < PREFS_MODEL_COUNT; i++) html_option(w, PREFS_MODELS[i], MODELS[i], strcmp(PREFS_MODELS[i], s->model) == 0);
     html_raw(w, "</select>");
 
-    html_add(w, "<h2>%</h2>", tr("Charts"));
-    for (int slot = 0; slot < CHARTS_MAX; slot++) {
-        char number[12];
-        snprintf(number, sizeof(number), "%d", slot + 1);
-        html_add(w, "<label>%<select name=chart%>", number, number);
-        html_option(w, "", tr("None"), slot >= s->charts.count);
-        for (int kind = 0; kind < CHART_KINDS; kind++) {
-            html_option(w, CHARTS[kind].id, tr(CHARTS[kind].title), slot < s->charts.count && s->charts.kind[slot] == kind);
-        }
-        html_raw(w, "</select></label>");
+    if (!board_profile_small(profile)) {
+        charts(w, &s->charts);
+        settings_html_write_pages(w, &s->pages);
     }
-    settings_html_write_pages(w, &s->pages);
     html_add(w, "<h2>%</h2>", tr("Screen Refresh"));
-    refresh(w, "On battery, every", "refresh_battery", s->refresh.battery);
-    html_add(w, "<p class='m e'>%</p>", tr("Refreshing more often drains the battery faster."));
+    if (profile->battery) {
+        refresh(w, "On battery, every", "refresh_battery", s->refresh.battery);
+        html_add(w, "<p class='m e'>%</p>", tr("Refreshing more often drains the battery faster."));
+    }
     refresh(w, "On USB power, every", "refresh_usb", s->refresh.usb);
     html_add(w, "<p>%</p>", tr(profile->refresh));
     if (profile->always_on_option) {

@@ -13,6 +13,10 @@
       "path": "xiao75"
     },
     {
+      "name": "2.9-inch display",
+      "path": "xiao29"
+    },
+    {
       "name": "Shared code",
       "path": "shared"
     }

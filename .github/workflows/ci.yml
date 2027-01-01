@@ -5,7 +5,7 @@
 #   runs every platform's unit tests, on each push to main and each pull
 #   request: the Apache CGI scripts and the daemons (Python), the Indicator's
 #   host-side C tests, the Android JVM tests, the Windows MSTest suite, and the
-#   iOS and Mac XCTest suites. It also builds the three displays' firmware in
+#   iOS and Mac XCTest suites. It also builds every display's firmware in
 #   Espressif's Docker image. Nothing is built for release or published.
 #
 # Copyright (c) 2026 David Mercer
@@ -107,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        display: [indicator, reterminal, xiao75]
+        display: [indicator, reterminal, xiao75, xiao29]
     env:
       SENSECAP_INDICATOR_BSP_DIR: ${{ github.workspace }}/SenseCAP_Indicator_ESP32/components
     steps:

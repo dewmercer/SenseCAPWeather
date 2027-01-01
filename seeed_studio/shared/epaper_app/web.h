@@ -13,7 +13,7 @@
 // board: must stay valid. Returns: nothing (void).
 void web_init(const board_t *board);
 
-// Keeps a copy of the picture on the panel for the web page. picture: GFX_BYTES
+// Keeps a copy of the picture on the panel for the web page. picture: gfx_bytes()
 // bytes. Returns: nothing (void).
 void web_set_picture(const uint8_t *picture);
 

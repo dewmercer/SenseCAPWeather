@@ -20,10 +20,14 @@ typedef struct {
     const char *licenses;           // the text of its THIRD_PARTY_LICENSES.txt
 
     // The buttons: active low, and able to wake the chip (GPIO 0-21). Green, or
-    // the button that takes its place, refreshes, and starts setup when held.
+    // the button that takes its place, refreshes, and starts setup when held. A
+    // device with only one has GPIO_NUM_NC for left and right; its button then
+    // turns to the next page instead of refreshing.
     gpio_num_t button_left, button_right, button_green;
     gpio_num_t led;            // active low
-    gpio_num_t battery_enable; // high to connect the battery to ADC1 channel 0, through a divide-by-two
+    // High to connect the battery to ADC1 channel 0, through a divide-by-two.
+    // GPIO_NUM_NC if the battery can't be measured.
+    gpio_num_t battery_enable;
 
     // Sets up what only this device has, and switches off what isn't used. Called
     // once at start-up, first of all. Returns: nothing (void).
@@ -40,7 +44,7 @@ typedef struct {
 
     // Shows a picture: wakes the panel, sends it, refreshes and puts the panel
     // back to sleep, blocking for the whole refresh. The picture then stays up
-    // without power. picture: GFX_BYTES bytes in ui/gfx.h's format.
+    // without power. picture: gfx_bytes() bytes in ui/gfx.h's format.
     // Returns: ESP_OK, ESP_ERR_TIMEOUT if the panel stayed busy, or an SPI error.
     esp_err_t (*show)(const uint8_t *picture);
 } board_t;

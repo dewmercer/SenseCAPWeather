@@ -37,6 +37,8 @@ typedef struct {
 static button_state_t s_buttons[BUTTON_COUNT];
 // The pins of the green button and the LED; set by buttons_init().
 static gpio_num_t s_green, s_led;
+// Whether there's no other button; set by buttons_init().
+static bool s_only_green;
 // Presses not yet taken, as button_t values.
 static QueueHandle_t s_presses;
 
@@ -62,6 +64,7 @@ void buttons_init(const board_t *board)
     s_buttons[2] = (button_state_t){board->button_green, BUTTON_GREEN, 0};
     s_green = board->button_green;
     s_led = board->led;
+    s_only_green = board->button_left == GPIO_NUM_NC && board->button_right == GPIO_NUM_NC;
     s_presses = xQueueCreate(QUEUE_LENGTH, sizeof(button_t));
     configASSERT(s_presses != NULL);
     gpio_set_level(s_led, 1);
@@ -71,6 +74,7 @@ void buttons_init(const board_t *board)
     uint64_t woke = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1 ? esp_sleep_get_ext1_wakeup_status() : 0;
     ESP_ERROR_CHECK(gpio_install_isr_service(0));
     for (size_t i = 0; i < BUTTON_COUNT; i++) {
+        if (s_buttons[i].pin == GPIO_NUM_NC) continue;
         // Deep sleep leaves the pad held by the RTC controller.
         rtc_gpio_hold_dis(s_buttons[i].pin);
         rtc_gpio_deinit(s_buttons[i].pin);
@@ -100,6 +104,10 @@ button_t buttons_next(uint32_t wait_ms)
         if (held >= BUTTON_HOLD_MS) return BUTTON_GREEN_HELD;
         vTaskDelay(pdMS_TO_TICKS(HOLD_POLL_MS));
     }
+    if (s_only_green) {
+        buttons_wait(TURN_SETTLE_MS); // so a run of presses makes one redraw
+        return BUTTON_RIGHT;
+    }
     return BUTTON_GREEN;
 }
 
@@ -127,7 +135,7 @@ bool buttons_wait(uint32_t wait_ms)
 bool buttons_any_down(void)
 {
     for (size_t i = 0; i < BUTTON_COUNT; i++) {
-        if (gpio_get_level(s_buttons[i].pin) == 0) return true;
+        if (s_buttons[i].pin != GPIO_NUM_NC && gpio_get_level(s_buttons[i].pin) == 0) return true;
     }
     return false;
 }

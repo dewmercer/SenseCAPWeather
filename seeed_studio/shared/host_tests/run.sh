@@ -8,7 +8,8 @@
 #   of every e-paper display drawn with made-up data.
 #   Usage: bash seeed_studio/shared/host_tests/run.sh [DIRECTORY]
 #   With DIRECTORY, the reTerminal's pages are kept there as PNG files (needs
-#   Pillow) and the web pages as HTML, and the 7.5-inch kit's in DIRECTORY/xiao75.
+#   Pillow) and the web pages as HTML, the 7.5-inch kit's in DIRECTORY/xiao75, and the
+#   2.9-inch display's in DIRECTORY/xiao29.
 #   Needs cJSON's source: CJSON_DIR if set, else ESP-IDF's copy, else the
 #   system's libcjson (Debian/Ubuntu: libcjson-dev). Without it, only the tests
 #   that don't need it run, and the script fails unless SKIP_WITHOUT_CJSON=1.
@@ -83,7 +84,7 @@ build test_network -I"$top/indicator/main" "${device[@]}" "${cjson_args[@]}"
 
 # Everything that decides or draws something, for every e-paper display.
 pages=("$core"/format/*.c "$web"/{model,ui}/*.c "$epaper"/format/*.c "$epaper"/model/*.c "$epaper"/ui/*.c "$epaper"/fonts/*.c
-    "$epaper/third_party/qrcodegen/qrcodegen.c" "$top"/{reterminal,xiao75}/main/profile.c "$here/fake/unit_store.c")
+    "$epaper/third_party/qrcodegen/qrcodegen.c" "$top"/{reterminal,xiao75,xiao29}/main/profile.c "$here/fake/unit_store.c")
 build test_model "${pages[@]}" "${cjson_args[@]}"
 "$out/test_model"
 build preview "${pages[@]}" "${cjson_args[@]}"
@@ -103,3 +104,4 @@ for page in sorted(pathlib.Path(sys.argv[1]).glob("*.ppm")):
 }
 draw reterminal "${1:-}"
 draw xiao75 "${1:+$1/xiao75}"
+draw xiao29 "${1:+$1/xiao29}"

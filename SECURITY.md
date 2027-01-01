@@ -11,7 +11,7 @@ Only the maintainer sees the report.
 Helpful things to include:
 
 - which part is affected: an app (iPhone/iPad, Apple Watch, Mac, Windows,
-  Android), the SenseCAP Indicator, reTerminal E1002 or 7.5-inch kit
+  Android), the SenseCAP Indicator, reTerminal E1002, 7.5-inch kit or 2.9-inch display
   firmware, the Apache web page, or one of the daemons;
 - the version (shown in the app's **Settings → About**, or the release you
   downloaded);

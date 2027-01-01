@@ -10,7 +10,8 @@
 #include "model/settings_form.h"
 #include "ui/html.h"
 
-// Adds the units, forecast, charts, page order and refresh fields. w: the page.
+// Adds the units, forecast, charts, page order and refresh fields, without those
+// that mean nothing on a small screen or without a battery. w: the page.
 // s: current settings. profile: the device. Returns: nothing (void).
 void settings_html_write(html_t *w, const web_settings_t *s, const board_profile_t *profile);
 

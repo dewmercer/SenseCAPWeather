@@ -341,6 +341,13 @@ the kit yet.** Setting up and using it is as for the reTerminal above, except:
 To install the firmware, see [Flashing the Seeed Studio displays](seeed_studio/FLASHING.md).
 [The kit's page](seeed_studio/xiao75/README.md) has more about it.
 
+## The 2.9-inch four-colour display
+
+A small e-paper display you put together from three Seeed parts. It shows the
+readings, a five-day forecast and weather alerts, and runs on USB power. **It
+hasn't been run on the device yet.** [Its page](seeed_studio/xiao29/README.md)
+lists the parts and explains setting it up and using it.
+
 ## Languages
 
 The apps are available in English, French, German, Spanish, Italian,

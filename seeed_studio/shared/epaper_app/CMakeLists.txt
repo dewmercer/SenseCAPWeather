@@ -20,6 +20,7 @@ idf_component_register(
         "fonts/font_18.c"
         "fonts/font_24.c"
         "fonts/font_36.c"
+        "fonts/font_56.c"
         "fonts/font_zh_15.c"
         "fonts/font_zh_18.c"
         "fonts/font_zh_24.c"
@@ -38,6 +39,7 @@ idf_component_register(
         "net/nws_alerts_client.c"
         "storage/settings.c"
         "third_party/qrcodegen/qrcodegen.c"
+        "ui/banners.c"
         "ui/gfx.c"
         "ui/page_about.c"
         "ui/page_charts.c"
@@ -48,6 +50,7 @@ idf_component_register(
         "ui/pages.c"
         "ui/qr.c"
         "ui/settings_html.c"
+        "ui/small_pages.c"
         "ui/text_format.c"
         "ui/weather_icon.c"
     INCLUDE_DIRS

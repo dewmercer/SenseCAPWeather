@@ -136,7 +136,7 @@ With `DIRECTORY`, every page is also saved there as a PNG (needs Pillow), and th
 ## Layout
 
 Nearly everything is in [`../shared/`](../shared/README.md): the app itself in `epaper_app/`,
-which the [7.5-inch kit](../xiao75/README.md) also uses, and `weather_core/` and
+which the [7.5-inch kit](../xiao75/README.md) and [2.9-inch display](../xiao29/README.md) also use, and `weather_core/` and
 `device_web/` (the web pages), which every display uses. **After changing any of them, build every firmware that uses it.**
 
 `main/` holds only what's particular to this device:

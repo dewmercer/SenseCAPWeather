@@ -12,6 +12,7 @@
 #include "format/i18n.h"
 #include "model/page_order.h"
 #include "ui/gfx.h"
+#include "ui/small_pages.h"
 #include "ui/text_format.h"
 
 // Height of the header, rule included, pixels.
@@ -23,6 +24,13 @@
 static const char *const TITLES[PAGE_COUNT] = {"Dashboard", "Forecast", "Charts", "Station", "About"};
 
 _Static_assert(PAGE_ABOUT == PAGE_ORDER_COUNT, "every page but About can be moved");
+_Static_assert(PAGE_DASHBOARD == 0 && PAGE_FORECAST == 1 && PAGE_STATION == 3, "page_order_small() goes by these numbers");
+
+// Whether the picture being drawn is for a small screen. Takes no arguments. Returns: true if so.
+static bool small(void)
+{
+    return gfx_width() < BOARD_PROFILE_FULL_WIDTH;
+}
 
 // See pages.h.
 const char *pages_title(page_t page)
@@ -42,6 +50,10 @@ static void battery(int x, int y, int percent)
 // See pages.h.
 void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c)
 {
+    if (small()) {
+        small_pages_draw(page, s, c);
+        return;
+    }
     gfx_clear(INK_WHITE);
     gfx_text(12, 28, &FONT_24, INK_BLACK, ALIGN_LEFT, pages_title(page));
     for (int i = 0; i < PAGE_COUNT; i++) { // which page of how many
@@ -76,6 +88,10 @@ void pages_draw(page_t page, const snapshot_t *s, const page_context_t *c)
 // See pages.h.
 void pages_draw_notice(const char *heading, const char *text)
 {
+    if (small()) {
+        small_pages_draw_notice(heading, text);
+        return;
+    }
     gfx_clear(INK_WHITE);
     int lines = gfx_text_wrap(GFX_WIDTH / 2, 170, 700, 2, &FONT_36, INK_BLACK, ALIGN_CENTER, heading);
     gfx_text_wrap(GFX_WIDTH / 2, 190 + lines * FONT_36.line_height, 640, 6, &FONT_24, INK_BLACK, ALIGN_CENTER, text);

@@ -17,7 +17,10 @@ static const char *const SCREEN_CREDITS[] = {
 
 // See profile.h. Button 3 is this board's refresh button.
 const board_profile_t XIAO75_PROFILE = {
-    .colour = false,
+    .width = 800,
+    .height = 480,
+    .inks = 2,
+    .battery = true,
     .always_on_option = true, // it can see a computer on USB, but not a wall charger
     .user_agent = "SenseCAP_Weather-XIAO75/1.0 (self-hosted personal weather dashboard)",
     .network_name = "Weather-",

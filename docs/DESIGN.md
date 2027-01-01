@@ -741,8 +741,9 @@ HTTP and HTTPS, with a self-signed certificate for its current IP address. Until
 WPA2 network with a setup page, alongside Bluetooth pairing. See [seeed_studio/reterminal/README.md](../seeed_studio/reterminal/README.md).
 
 `seeed_studio/xiao75/` is the same app on Seeed's 7.5-inch black-and-white kit, with its own
-screen driver. Boards differ only in the `board_t` and `board_profile_t` their `main.c`
-passes to `epaper_app_run()`. See [seeed_studio/shared/README.md](../seeed_studio/shared/README.md) and [seeed_studio/xiao75/README.md](../seeed_studio/xiao75/README.md).
+screen driver. `seeed_studio/xiao29/` is the same app on a 2.9-inch four-colour screen, always on USB
+power, with its own small pages (`epaper_app/ui/small_pages.c`). Boards differ only in the `board_t` and `board_profile_t` their `main.c`
+passes to `epaper_app_run()`. See [seeed_studio/shared/README.md](../seeed_studio/shared/README.md) , [seeed_studio/xiao75/README.md](../seeed_studio/xiao75/README.md) and [seeed_studio/xiao29/README.md](../seeed_studio/xiao29/README.md).
 
 ---
 

@@ -13,14 +13,15 @@ anything. You publish them, with the release notes in `notes/`, as below.
 | `SenseCAP-Weather-<version>-Indicator-app.bin` | Just the Indicator app, flashed at `0x10000`, to update a device already running it without losing its settings |
 | `SenseCAP-Weather-<version>-reTerminal-E1002-full.bin`, `-app.bin` | The same two files for the reTerminal E1002. Built only when you pass `reterminal` |
 | `SenseCAP-Weather-<version>-7.5inch-kit-full.bin`, `-app.bin` | The same two files for the 7.5-inch black-and-white kit (`seeed_studio/xiao75/`). Built only when you pass `xiao75` |
-| `SenseCAP-Weather-<version>-Indicator-licenses.txt`, `-reTerminal-E1002-licenses.txt`, `-7.5inch-kit-licenses.txt` | The firmware's own licence (PolyForm Noncommercial) and those of the software in it, from its `THIRD_PARTY_LICENSES.txt`. Publish them with the `.bin` files |
+| `SenseCAP-Weather-<version>-2.9inch-full.bin`, `-app.bin` | The same two files for the 2.9-inch four-colour display (`seeed_studio/xiao29/`). Built only when you pass `xiao29` |
+| `SenseCAP-Weather-<version>-Indicator-licenses.txt`, `-reTerminal-E1002-licenses.txt`, `-7.5inch-kit-licenses.txt`, `-2.9inch-licenses.txt` | The firmware's own licence (PolyForm Noncommercial) and those of the software in it, from its `THIRD_PARTY_LICENSES.txt`. Publish them with the `.bin` files |
 | `SHA256SUMS.txt` | Their checksums |
 
 They're written to `build/release/<version>/`, which is gitignored. The
 version is `MARKETING_VERSION` in `macos/project.yml`, and the script
 stops if `<Version>` in the Windows `.csproj`, `versionName` in
 `android/app/build.gradle.kts` or `CONFIG_APP_PROJECT_VER` in
-`seeed_studio/indicator/sdkconfig.defaults`, `seeed_studio/reterminal/sdkconfig.defaults` or `seeed_studio/xiao75/sdkconfig.defaults`
+`seeed_studio/indicator/sdkconfig.defaults`, `seeed_studio/reterminal/sdkconfig.defaults`, `seeed_studio/xiao75/sdkconfig.defaults` or `seeed_studio/xiao29/sdkconfig.defaults`
 doesn't match it.
 
 ## One-time setup: the Android release key
@@ -79,7 +80,7 @@ in `macos/project.yml`), which notarization requires. The export uses
    targets), `ios/project.yml`, `windows/SenseCAP_Weather/SenseCAP_Weather.csproj`
    (`<Version>`), `android/app/build.gradle.kts` (`versionName`, and raise
    `versionCode` by one), `seeed_studio/indicator/sdkconfig.defaults`,
-   `seeed_studio/reterminal/sdkconfig.defaults` and `seeed_studio/xiao75/sdkconfig.defaults` (`CONFIG_APP_PROJECT_VER`), and
+   `seeed_studio/reterminal/sdkconfig.defaults`, `seeed_studio/xiao75/sdkconfig.defaults` and `seeed_studio/xiao29/sdkconfig.defaults` (`CONFIG_APP_PROJECT_VER`), and
    commit.
 2. Write `notes/v<version>.md`.
 3. Build:
@@ -88,7 +89,7 @@ in `macos/project.yml`), which notarization requires. The export uses
    NOTARY_PROFILE=sensecap-notary bash scripts/release/build_release.sh
    ```
 
-   Pass `mac`, `windows`, `android`, `indicator`, `reterminal` or `xiao75` to build only those; with none, the last two are left out. Without `NOTARY_PROFILE`, the
+   Pass `mac`, `windows`, `android`, `indicator`, `reterminal`, `xiao75` or `xiao29` to build only those; with none, the last three are left out. Without `NOTARY_PROFILE`, the
    `.dmg` is signed but not notarized, and macOS won't open the app from it.
    That's fine for a test build, but not for a release.
 4. Tag the commit and create the release with the downloads (from the repo

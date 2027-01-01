@@ -28,7 +28,7 @@ static void refresh_choice(const char *body, const char *key, uint16_t *minutes)
 // See settings_form.h.
 bool web_form_pages(const char *body, page_order_t *order)
 {
-    page_order_t chosen;
+    page_order_t chosen = {.count = PAGE_ORDER_COUNT};
     char key[8], value[2];
     for (int i = 0; i < PAGE_ORDER_COUNT; i++) {
         snprintf(key, sizeof(key), "page%d", i + 1);
@@ -44,15 +44,18 @@ bool web_form_pages(const char *body, page_order_t *order)
 bool web_form_settings(const char *body, web_settings_t *settings)
 {
     char ids[CHARTS_TEXT_MAX + 1] = "", key[8], value[32];
+    bool offered = false; // a small screen's form has no charts
     for (int i = 0; i < CHARTS_MAX; i++) {
         snprintf(key, sizeof(key), "chart%d", i + 1);
-        if (!web_form_value(body, key, value, 5) || value[0] == '\0') continue;
+        if (!web_form_value(body, key, value, 5)) continue;
+        offered = true;
+        if (value[0] == '\0') continue;
         strcat(ids, value);
         strcat(ids, ",");
     }
     const charts_t charts = charts_parse(ids);
-    if (charts.count == 0) return false;
-    settings->charts = charts;
+    if (offered && charts.count == 0) return false;
+    if (offered) settings->charts = charts;
 
     unit_form_read(body, &settings->units);
     refresh_choice(body, "refresh_battery", &settings->refresh.battery);

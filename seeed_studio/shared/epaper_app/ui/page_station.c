@@ -289,7 +289,7 @@ void page_station_draw(int top, const snapshot_t *s, const page_context_t *c)
     if (s->has_position) sun_moon(14, top, w, s, c);
     derived(right, top, w, s, c);
     records(14, lower, w, s, c);
-    wind_rose(right, lower, w, s, c->profile->colour);
+    wind_rose(right, lower, w, s, c->profile->inks > 2);
     gfx_rect(GFX_WIDTH / 2, top, 1, GFX_HEIGHT - top, INK_BLACK);
     gfx_rect(0, lower - 3, GFX_WIDTH, 1, INK_BLACK);
 }

@@ -35,12 +35,12 @@ from PIL import Image, ImageDraw, ImageFont
 # binary search).
 FULL = (list(range(0x20, 0x7F)) + list(range(0xA0, 0x100))
         + [0x152, 0x153, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x2212])
-# The largest size only ever shows a temperature.
+# The two largest sizes only ever show a temperature.
 DIGITS = sorted(ord(c) for c in "-.0123456789CF\u00b0")
 # Pixel sizes to generate, each with its characters.
-SIZES = {15: FULL, 18: FULL, 24: FULL, 36: FULL, 104: DIGITS}
+SIZES = {15: FULL, 18: FULL, 24: FULL, 36: FULL, 56: DIGITS, 104: DIGITS}
 
-# The Chinese font that goes with each size but the largest: its weight and pixel
+# The Chinese font that goes with each size but the two largest: its weight and pixel
 # size. Chinese needs more pixels than Latin, and lighter strokes when small.
 CHINESE = {15: ("DemiLight", 16), 18: ("Medium", 20), 24: ("Medium", 25), 36: ("Medium", 36)}
 # Where the Chinese text is, with its characters written as octal escapes.

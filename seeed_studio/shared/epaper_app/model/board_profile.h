@@ -10,9 +10,12 @@
 #include <stdbool.h>
 
 // One device. Texts marked (tr) are English keys for tr(), so each needs its
-// translations in format/i18n_strings.c and format/i18n_strings_zh.c.
+// translations in format/i18n_strings.c and format/i18n_strings_zh.c. Those about
+// the battery are NULL without one.
 typedef struct {
-    bool colour;              // the panel has six inks; false for black and white
+    int width, height;        // the screen, pixels: 800x480, or a smaller one whose width is a multiple of 8
+    int inks;                 // what the panel prints: 2 (black, white), 4 (and yellow, red) or 6 (and blue, green)
+    bool battery;             // it can run on a battery and measure it; false for one that's always plugged in
     bool always_on_option;    // offer "Always On", as the device can't tell when a wall charger is connected
     const char *user_agent;   // how it introduces itself to weather services; the National Weather Service requires it
     const char *network_name; // start of its own setup network's name, before 6 digits; at most 25 characters
@@ -23,3 +26,13 @@ typedef struct {
     const char *web_off;       // (tr) on the About page, when the web settings page is off
     const char *refresh;       // (tr) under the refresh intervals on the web settings page
 } board_profile_t;
+
+// Screens narrower than this get the small pages (ui/small_pages.h), pixels.
+#define BOARD_PROFILE_FULL_WIDTH 800
+
+// Whether a device's screen is too small for the full pages.
+// profile: must not be NULL. Returns: true if so.
+static inline bool board_profile_small(const board_profile_t *profile)
+{
+    return profile->width < BOARD_PROFILE_FULL_WIDTH;
+}

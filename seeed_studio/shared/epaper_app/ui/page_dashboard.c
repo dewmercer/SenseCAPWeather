@@ -12,10 +12,9 @@
 #include "format/feels_like.h"
 #include "format/i18n.h"
 #include "format/measurement.h"
-#include "format/station_health.h"
 #include "format/trend.h"
 #include "format/wind_rose.h"
-#include "model/schedule.h"
+#include "ui/banners.h"
 #include "ui/gfx.h"
 #include "ui/pages.h"
 #include "ui/text_format.h"
@@ -45,52 +44,17 @@ static void banner(int top, ink_t fill, const char *text, bool colour)
         gfx_rect(0, top, 4, BANNER_HEIGHT - 2, INK_BLACK);
         gfx_rect(GFX_WIDTH - 4, top, 4, BANNER_HEIGHT - 2, INK_BLACK);
     }
-    gfx_text_fit(12, top + 19, GFX_WIDTH - 24, &FONT_18, fill == INK_YELLOW ? INK_BLACK : INK_WHITE, ALIGN_LEFT, text);
+    gfx_text_fit(12, top + 19, GFX_WIDTH - 24, &FONT_18, banner_text_ink(fill), ALIGN_LEFT, text);
 }
 
-// Draws the banners, most important first: lost connection, alerts, station warnings.
-// top: first free y. Returns: the y below them.
+// Draws the notices. top: first free y. s, c: as for page_dashboard_draw().
+// Returns: the y below them.
 static int banners(int top, const snapshot_t *s, const page_context_t *c)
 {
-    int used = 0;
-    char text[160], when[40];
-    if (s->failures >= SCHEDULE_FAILURES_BEFORE_NOTICE) {
-        text_when(s->updated, c->now, s->utc_offset_s, when, sizeof(when));
-        snprintf(text, sizeof(text), tr("No connection since %s"), when);
-        banner(top + used++ * BANNER_HEIGHT, INK_BLACK, text, c->profile->colour);
-    }
-    char health[192];
-    size_t warnings = station_health_format(health, sizeof(health), (time_t)s->reading_time, s->has_status ? &s->status : NULL,
-                                            c->now, s->utc_offset_s, NULL);
-    // Without a connection the readings are bound to be old; don't say it twice.
-    if (used > 0) warnings = 0;
-    // Leave the station at least one line when there are several alerts.
-    int room = BANNERS_MAX - used - (warnings > 0 ? 1 : 0);
-    int shown = s->alerts.shown < room ? s->alerts.shown : room;
-    for (int i = 0; i < shown; i++) {
-        const nws_alert_t *alert = &s->alerts.items[i];
-        int n = snprintf(text, sizeof(text), "%s", alert->event);
-        if (alert->ends > 0) {
-            char until[64];
-            text_when(alert->ends, c->now, s->utc_offset_s, when, sizeof(when));
-            snprintf(until, sizeof(until), tr("Until %s"), when);
-            n += snprintf(text + n, sizeof(text) - (size_t)n, " \xC2\xB7 %s", until);
-        }
-        if (i == shown - 1 && s->alerts.total > shown) {
-            snprintf(text + n, sizeof(text) - (size_t)n, "  (+%d)", s->alerts.total - shown);
-        }
-        banner(top + used++ * BANNER_HEIGHT, alert->severity <= NWS_SEVERITY_SEVERE ? INK_RED : INK_YELLOW, text,
-               c->profile->colour);
-    }
-    char *line = health;
-    for (size_t i = 0; i < warnings && used < BANNERS_MAX; i++) {
-        char *end = strchr(line, '\n');
-        if (end != NULL) *end = '\0';
-        banner(top + used++ * BANNER_HEIGHT, INK_BLACK, line, c->profile->colour);
-        if (end == NULL) break;
-        line = end + 1;
-    }
-    return top + used * BANNER_HEIGHT;
+    static banner_t chosen[BANNERS_MAX];
+    const int count = banners_choose(s, c, BANNERS_MAX, chosen);
+    for (int i = 0; i < count; i++) banner(top + i * BANNER_HEIGHT, chosen[i].fill, chosen[i].text, c->profile->inks > 2);
+    return top + count * BANNER_HEIGHT;
 }
 
 // Draws the large temperature with feels-like, 24-hour range and trend.
